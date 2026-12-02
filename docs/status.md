@@ -2,7 +2,9 @@
 
 Terakhir diperbarui: 2 Desember 2026.
 
-Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujung secara lokal. **Belum ter-deploy ke staging** (lihat "Langkah berikutnya").
+Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujung.
+
+**Staging: https://tabur-web-production2mimbar.vercel.app** (Vercel tim `production2mimbar`, fungsi di Singapura; database Supabase `tabur-staging`, Singapura). Setiap push ke `main` otomatis ter-deploy. Migrasi berjalan otomatis saat build; data demo diisi otomatis bila database kosong.
 
 ## Cara mencoba
 
@@ -44,6 +46,6 @@ Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujun
 
 ## Langkah berikutnya
 
-1. Deploy staging: buat proyek Supabase (Postgres) dan Vercel, isi variabel lingkungan dari `.env.example`, jalankan `pnpm db:migrate && pnpm db:seed`.
+1. Bila nanti butuh domain sendiri (mis. `staging.tabur.id`), tambahkan di Vercel lalu perbarui `APP_URL`.
 2. Tunggu spesifikasi Thālib & kontrak Kursi Hikmah (lihat `TODO(kursi-hikmah)` di kode).
 3. Keputusan produser yang ditandai `TODO(produser)`.
