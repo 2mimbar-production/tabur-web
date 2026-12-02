@@ -1,7 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/cron/harian", "schedule": "0 1 * * *" },
-    { "path": "/api/cron/jobs", "schedule": "30 1 * * *" }
-  ]
+    {
+      "path": "/api/cron/harian",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/jobs",
+      "schedule": "30 1 * * *"
+    }
+  ],
+  "buildCommand": "pnpm vercel-build"
 }
