@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Web Tabur · build demo v0.1
 
-## Getting Started
+Gedung Tabur (`tabur.id`): tiket seminar + sedekah, pembayaran kelas, Kebun Tabur, etalase karya, Tabur Amal Club, toko pre-order, chat box, dan dashboard mentor/pengampu/host/owner. Ruang kelas ada di Kursi Hikmah (sistem mitra) dengan akun induk Thālib.
 
-First, run the development server:
+- Spesifikasi: [`SPEC.md`](SPEC.md) · aturan kerja: [`CLAUDE.md`](CLAUDE.md)
+- Keputusan teknis: [`docs/keputusan.md`](docs/keputusan.md)
+- Yang sudah bisa dicoba + akun demo: [`docs/status.md`](docs/status.md)
+- Acuan tampilan: [`reference/master-web-dan-simulasi.html`](reference/master-web-dan-simulasi.html)
+
+## Menjalankan secara lokal
+
+Butuh Node 22, pnpm 10, dan PostgreSQL 16.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local        # isi SESSION_SECRET (≥ 32 karakter) dan DATABASE_URL
+createdb tabur && createdb tabur_test
+pnpm db:migrate && pnpm db:seed
+pnpm dev                          # http://localhost:3000 → /masuk untuk akun demo
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Perintah                                             | Fungsi                                                                     |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| `pnpm dev`                                           | Server pengembangan                                                        |
+| `pnpm build` / `pnpm start`                          | Build & jalankan produksi                                                  |
+| `pnpm lint` · `pnpm typecheck` · `pnpm format`       | Kualitas kode                                                              |
+| `pnpm test`                                          | Vitest (unit + integrasi; DB uji `TEST_DATABASE_URL`, bawaan `tabur_test`) |
+| `pnpm test:e2e`                                      | Playwright (menjalankan `pnpm start`; jalankan `pnpm build` dulu)          |
+| `pnpm db:generate`                                   | Buat migrasi dari `src/db/schema.ts`                                       |
+| `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:reset` | Migrasi, seed data demo, keduanya                                          |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Struktur
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+  app/                 rute (situs) + demo/kursi-hikmah + embed/chat + api
+  components/          UI umum, chat, kebun (SVG isometrik), PWA
+  features/            tiket, kelas, kebun, chat, kurasi, amal, toko, owner, demo
+  integrations/        thalib, kursi-hikmah, payments (Midtrans), tarahum, push
+    <nama>/types.ts    interface · mock.ts · real.ts · index.ts (pilih lewat env)
+  content/kamus.ts     semua teks tampilan & istilah metafora
+  config/kebun.ts      aturan game kebun
+  config/program.ts    angka aturan (10/5/50, nominal, backoff)
+  db/schema.ts         skema Drizzle
+  lib/analytics.ts     track()
+drizzle/               migrasi SQL
+tests/                 unit, integration, e2e
+```
 
-## Learn More
+## Integrasi (adapter)
 
-To learn more about Next.js, take a look at the following resources:
+Dipilih lewat env `INTEGRATION_*` (`mock` | `real`; pembayaran juga `sandbox`). Demo memakai `mock`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Thālib**: login demo; `real` = OIDC + PKCE (`/api/auth/thalib/login`). _Menunggu spesifikasi._
+- **Kursi Hikmah**: `openEnrollment()` + webhook `POST /api/integrations/kursi-hikmah/events` (HMAC-SHA256 di `X-Signature`, idempoten per `id`). Tiruan ruang kelas: `/demo/kursi-hikmah/[slug]`.
+- **Midtrans** (dua merchant): notifikasi `POST /api/payments/midtrans/notify` (SHA-512 `signature_key`, idempoten per `order_id`). Tiruan Snap: `/demo/bayar/[orderId]`. URL _finish_ Snap: `/bayar/hasil`.
+- **Tarahum**: progres Amal Club (snapshot di `amal_snapshots`, cron harian).
+- **Web Push**: VAPID; `mock` menampilkan notifikasi di aplikasi.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy staging (Vercel + Supabase)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Buat database Postgres (Supabase), ambil connection string _pooler_ (port 6543) → `DATABASE_URL`.
+2. Impor repo ke Vercel, isi env dari `.env.example` (`DEMO_MODE=true`, `APP_URL` = URL staging, `SESSION_SECRET`, `KH_WEBHOOK_SECRET`, `CRON_SECRET`).
+3. Jalankan `pnpm db:migrate && pnpm db:seed` dengan `DATABASE_URL` staging.
+4. Bila Deployment Protection aktif, isi `VERCEL_AUTOMATION_BYPASS_SECRET` agar tiruan bisa memanggil endpoint sendiri.

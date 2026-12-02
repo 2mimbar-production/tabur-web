@@ -1,0 +1,212 @@
+import "server-only";
+import { and, count, eq, inArray, ne } from "drizzle-orm";
+import { db, type Tx } from "@/db";
+import { donations, seminars, tickets, type Seminar, type TicketField, type User } from "@/db/schema";
+import { payments } from "@/integrations/payments";
+import { track } from "@/lib/analytics";
+import { orderId as makeOrderId, randomCode } from "@/lib/format";
+import { k } from "@/content/kamus";
+import { program } from "@/config/program";
+
+export class TicketError extends Error {}
+
+export async function getSeminarBySlug(slug: string) {
+  const [s] = await db.select().from(seminars).where(eq(seminars.slug, slug)).limit(1);
+  return s ?? null;
+}
+
+export async function listOpenSeminars() {
+  return db.select().from(seminars).where(ne(seminars.status, "draf")).orderBy(seminars.createdAt);
+}
+
+export async function ticketCount(seminarId: string, tx?: Tx) {
+  const [r] = await (tx ?? db).select({ n: count() }).from(tickets).where(eq(tickets.seminarId, seminarId));
+  return r?.n ?? 0;
+}
+
+export async function getUserTicket(seminarId: string, userId: string) {
+  const [t] = await db
+    .select()
+    .from(tickets)
+    .where(and(eq(tickets.seminarId, seminarId), eq(tickets.userId, userId)))
+    .limit(1);
+  return t ?? null;
+}
+
+/** Validasi isian khusus tiket sesuai konfigurasi seminar (ticket_fields). */
+export function validateAnswers(fields: TicketField[], raw: Record<string, unknown>) {
+  const answers: Record<string, string | boolean> = {};
+  for (const f of fields) {
+    const v = raw[f.key];
+    if (f.type === "checkbox") {
+      const b = v === true || v === "on" || v === "true";
+      if (f.required && !b) throw new TicketError(k.tiket.errors.wajib(f.label));
+      answers[f.key] = b;
+      continue;
+    }
+    const s = typeof v === "string" ? v.trim().slice(0, 300) : "";
+    if (f.required && !s) throw new TicketError(k.tiket.errors.wajib(f.label));
+    if (s && f.options && !f.options.includes(s)) throw new TicketError(k.tiket.errors.pilihan(f.label));
+    if (s) answers[f.key] = s;
+  }
+  return answers;
+}
+
+export type RegisterResult = { kind: "ticket"; ticketId: string } | { kind: "payment"; redirectUrl: string };
+
+/**
+ * Alur tiket (SPEC §6.1). Keputusan demo: bila memilih sedekah, tiket terbit
+ * SETELAH sedekah lunas. Isian disimpan di donations.ticket_draft.
+ */
+export async function registerTicket(input: {
+  user: User;
+  seminarSlug: string;
+  answers: Record<string, unknown>;
+  agreeHangus: boolean;
+  sedekah: number | null;
+  utm: Record<string, string>;
+}): Promise<RegisterResult> {
+  const s = await getSeminarBySlug(input.seminarSlug);
+  if (!s || s.status !== "buka") throw new TicketError(k.tiket.errors.tutup);
+  if (!input.agreeHangus) throw new TicketError(k.tiket.errors.hangus);
+  const answers = validateAnswers(s.ticketFields, input.answers);
+  if (await getUserTicket(s.id, input.user.id)) throw new TicketError(k.tiket.errors.sudahPunya);
+  if ((await ticketCount(s.id)) >= s.capacity) throw new TicketError(k.tiket.errors.penuh);
+
+  if (input.sedekah && input.sedekah > 0) {
+    const amount = Math.round(input.sedekah);
+    if (amount < 1000 || amount > 100_000_000) throw new TicketError(k.tiket.errors.nominal);
+    const oid = makeOrderId("SDK");
+    await db.insert(donations).values({
+      userId: input.user.id,
+      seminarId: s.id,
+      kind: "sedekah_tiket",
+      amount,
+      akadText: k.sedekah.akad,
+      orderId: oid,
+      status: "pending",
+      ticketDraft: { answers, agreeHangus: true, utm: input.utm },
+    });
+    const tx = await payments.tarahum.createTransaction({
+      orderId: oid,
+      amount,
+      customer: { firstName: input.user.name, email: input.user.email, phone: input.user.phone ?? undefined },
+      items: [{ id: "sedekah-tiket", name: k.sedekah.itemName, price: amount, quantity: 1 }],
+    });
+    return { kind: "payment", redirectUrl: tx.redirectUrl };
+  }
+
+  const t = await issueTicket({ seminar: s, userId: input.user.id, answers, utm: input.utm });
+  return { kind: "ticket", ticketId: t.id };
+}
+
+export async function issueTicket(input: {
+  seminar: Seminar;
+  userId: string;
+  answers: Record<string, string | boolean>;
+  utm?: Record<string, string>;
+  tx?: Tx;
+}) {
+  const runner = input.tx ?? db;
+  const [t] = await runner
+    .insert(tickets)
+    .values({
+      seminarId: input.seminar.id,
+      userId: input.userId,
+      code: `TBR-${randomCode(6)}`,
+      answers: input.answers,
+      agreeHangus: true,
+    })
+    .onConflictDoNothing({ target: [tickets.seminarId, tickets.userId] })
+    .returning();
+  const ticket = t ?? (await getUserTicket(input.seminar.id, input.userId))!;
+  if (t) {
+    await track(
+      "ticket.created",
+      {
+        seminarId: input.seminar.id,
+        sumber: input.answers.sumber ?? null,
+        pernahKajian: input.answers.pernah_kajian ?? null,
+        utm: input.utm ?? {},
+      },
+      input.userId,
+      input.tx,
+    );
+  }
+  return ticket;
+}
+
+/** Dipanggil saat notifikasi sedekah tiket berstatus paid. */
+export async function onSedekahPaid(donationId: string, tx: Tx) {
+  const [d] = await tx.select().from(donations).where(eq(donations.id, donationId)).limit(1);
+  if (!d || d.kind !== "sedekah_tiket") return;
+  await tx.update(donations).set({ inviteEligible: true }).where(eq(donations.id, d.id));
+  await track("donation.paid", { amount: d.amount, ticketId: d.ticketId }, d.userId, tx);
+  if (!d.seminarId || d.ticketId) return;
+  const [s] = await tx.select().from(seminars).where(eq(seminars.id, d.seminarId)).limit(1);
+  if (!s) return;
+  // Sedekah sudah lunas: tiket tetap diterbitkan walau kuota terisi saat pembayaran berlangsung.
+  // TODO(produser): konfirmasi kebijakan bila kuota penuh di tengah pembayaran.
+  const t = await issueTicket({
+    seminar: s,
+    userId: d.userId,
+    answers: d.ticketDraft?.answers ?? {},
+    utm: d.ticketDraft?.utm,
+    tx,
+  });
+  await tx.update(donations).set({ ticketId: t.id }).where(eq(donations.id, d.id));
+}
+
+/** Check-in hari H oleh host (scan QR atau ketik kode). */
+export async function checkIn(code: string, hostId: string) {
+  const clean = code.trim().toUpperCase();
+  const [t] = await db.select().from(tickets).where(eq(tickets.code, clean)).limit(1);
+  if (!t) throw new TicketError(k.host.checkin.tidakDitemukan);
+  if (t.status === "hadir") throw new TicketError(k.host.checkin.sudahHadir);
+  if (t.status === "hangus") throw new TicketError(k.host.checkin.hangus);
+  await db.update(tickets).set({ status: "hadir", checkedInAt: new Date() }).where(eq(tickets.id, t.id));
+  await track("ticket.checked_in", { seminarId: t.seminarId, by: hostId }, t.userId);
+  return t;
+}
+
+/** Tutup seminar: semua tiket aktif menjadi hangus (SPEC §6.1 butir 6). */
+export async function closeSeminar(seminarId: string) {
+  return db.transaction(async (tx) => {
+    await tx.update(seminars).set({ status: "selesai" }).where(eq(seminars.id, seminarId));
+    const expired = await tx
+      .update(tickets)
+      .set({ status: "hangus" })
+      .where(and(eq(tickets.seminarId, seminarId), eq(tickets.status, "aktif")))
+      .returning({ id: tickets.id, userId: tickets.userId });
+    for (const t of expired) await track("ticket.expired", { seminarId }, t.userId, tx);
+    return expired.length;
+  });
+}
+
+/** Undangan khusus: pemberi sedekah yang lunas untuk seminar ini. */
+export async function inviteEligible(userId: string, seminarId: string) {
+  const [d] = await db
+    .select({ id: donations.id })
+    .from(donations)
+    .where(and(eq(donations.userId, userId), eq(donations.seminarId, seminarId), eq(donations.inviteEligible, true)))
+    .limit(1);
+  return !!d;
+}
+
+export async function seminarStats(seminarIds: string[]) {
+  if (seminarIds.length === 0) return {};
+  const rows = await db
+    .select({ seminarId: tickets.seminarId, status: tickets.status, n: count() })
+    .from(tickets)
+    .where(inArray(tickets.seminarId, seminarIds))
+    .groupBy(tickets.seminarId, tickets.status);
+  const out: Record<string, { aktif: number; hadir: number; hangus: number; total: number }> = {};
+  for (const r of rows) {
+    const o = (out[r.seminarId] ??= { aktif: 0, hadir: 0, hangus: 0, total: 0 });
+    o[r.status] = r.n;
+    o.total += r.n;
+  }
+  return out;
+}
+
+export const sedekahOptions = program.sedekahOptions;

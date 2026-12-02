@@ -1,0 +1,52 @@
+import Link from "next/link";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { notifications } from "@/db/schema";
+import { getCurrentUser } from "@/lib/auth/session";
+import { env } from "@/lib/env";
+import { k } from "@/content/kamus";
+import { SiteHeader } from "@/components/layout/site-header";
+import { LiveLayer } from "@/components/live-layer";
+import { totalUnread } from "@/features/chat/service";
+import { cartCount } from "@/features/toko/service";
+
+export default async function SitusLayout({ children }: { children: React.ReactNode }) {
+  const user = await getCurrentUser();
+  let notifUnread = 0;
+  let chatUnread = 0;
+  let cart = 0;
+  if (user) {
+    const [r] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(notifications)
+      .where(and(eq(notifications.userId, user.id), isNull(notifications.readAt)));
+    notifUnread = r?.n ?? 0;
+    [chatUnread, cart] = await Promise.all([totalUnread(user), cartCount(user.id)]);
+  }
+  return (
+    <>
+      <a
+        href="#isi"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2"
+      >
+        {k.app.lewati}
+      </a>
+      {env.demoMode && (
+        <div className="bg-warn-bg px-4 py-1.5 text-center text-xs text-warn-ink">
+          <b>{k.app.demoBadge}.</b> {k.demo.banner}
+        </div>
+      )}
+      <SiteHeader user={user} notifUnread={notifUnread} cart={cart} />
+      <main id="isi" className="pb-safe mx-auto w-full max-w-6xl px-4 pt-6">
+        {children}
+      </main>
+      <footer className="mx-auto hidden max-w-6xl px-4 py-8 text-center text-xs text-ink-soft md:block">
+        {k.app.footer} ·{" "}
+        <Link href="/kebijakan-privasi" className="underline">
+          {k.app.kebijakan}
+        </Link>
+      </footer>
+      <LiveLayer loggedIn={!!user} initialChatUnread={chatUnread} />
+    </>
+  );
+}

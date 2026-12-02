@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Master Web Tabur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+  --page:#ffffff;
+  --page-alt:#212121;
+  --ink:#151515;
+  --ink-soft:#5b5b5b;
+  --panel:#ffffff;
+  --panel-ink:#1b1b1b;
+  --panel-soft:#6a6a6a;
+  --panel-line:#d6d6d6;
+  --panel-grad:linear-gradient(90deg,#ffffff 0%,#e3e3e3 100%);
+  --shadow:0 2px 0 rgba(0,0,0,.04);
+  /* brand, tetap di kedua mode */
+  --g-deep:#1d7316;
+  --g-teal:#218b66;
+  --mint-a:#d4e5b8;
+  --mint-b:#b2dfb0;
+  --mint-ink:#173f0e;
+  --leaf:#b9ea9a;
+  --dark:#212121;
+  --gray-a:#c3c3c3;
+  --gray-b:#dddddd;
+  --todo:#f6c445;
+  --asumsi:#8fc4f2;
+  --putus:#f27ab4;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Archivo","Arial Black","Helvetica Neue",Arial,sans-serif;
+  --logo:"Fraunces",Georgia,"Times New Roman",serif;
+  --script:"Pinyon Script","Snell Roundhand","Apple Chancery",cursive;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --page:#161616;
+    --page-alt:#0f0f0f;
+    --ink:#f1f1f1;
+    --ink-soft:#a9a9a9;
+    --panel:#1f1f1f;
+    --panel-ink:#efefef;
+    --panel-soft:#a3a3a3;
+    --panel-line:#343434;
+    --panel-grad:linear-gradient(90deg,#1f1f1f 0%,#2a2a2a 100%);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#161616;
+  --page-alt:#0f0f0f;
+  --ink:#f1f1f1;
+  --ink-soft:#a9a9a9;
+  --panel:#1f1f1f;
+  --panel-ink:#efefef;
+  --panel-soft:#a3a3a3;
+  --panel-line:#343434;
+  --panel-grad:linear-gradient(90deg,#1f1f1f 0%,#2a2a2a 100%);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--leaf);outline-offset:3px;border-radius:8px}
+p{margin:0 0 .6em}
+p:last-child{margin-bottom:0}
+ul,ol{margin:.2em 0 0;padding-left:1.15em}
+li{margin:.15em 0}
+
+/* ---------- slide ---------- */
+.slide{padding:clamp(48px,7vw,104px) clamp(14px,4vw,56px)}
+.slide.dk{background:var(--page-alt);--ink:#f1f1f1;--ink-soft:#a9a9a9}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:clamp(20px,3vw,36px)}
+.num{font-family:var(--display);font-weight:800;font-size:15px;color:var(--ink-soft);letter-spacing:.01em;margin-bottom:6px}
+.title{font-family:var(--display);font-weight:800;letter-spacing:-.035em;line-height:.95;font-size:clamp(38px,6.4vw,84px);margin:0;color:var(--ink)}
+.lede{max-width:560px;color:var(--ink-soft);font-size:15.5px;margin:0}
+
+/* ---------- bento ---------- */
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(12px,1.6vw,22px)}
+.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s9{grid-column:span 9}.s12{grid-column:span 12}
+@media (max-width:980px){
+  .s2,.s3{grid-column:span 6}
+  .s4,.s5,.s7,.s8,.s9{grid-column:span 12}
+  .s6{grid-column:span 12}
+  .t6{grid-column:span 6}
+}
+@media (max-width:560px){
+  .s2,.s3,.t6{grid-column:span 12}
+  .m6{grid-column:span 6}
+}
+
+.card{position:relative;border-radius:clamp(24px,2.8vw,40px);padding:clamp(20px,2.6vw,38px);overflow:hidden;min-width:0}
+.card h3{font-family:var(--display);font-weight:800;letter-spacing:-.03em;line-height:1;font-size:clamp(24px,2.7vw,36px);margin:0 0 .5em}
+.card h4{font-family:var(--display);font-weight:800;letter-spacing:-.02em;font-size:18px;margin:0 0 .25em;line-height:1.2}
+.card .small{font-size:13.5px}
+.big{font-family:var(--display);font-weight:900;letter-spacing:-.05em;line-height:.9;font-size:clamp(56px,7vw,104px)}
+.mid{font-family:var(--display);font-weight:900;letter-spacing:-.04em;line-height:.95;font-size:clamp(34px,4vw,56px)}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+.c-green{background:linear-gradient(135deg,var(--g-deep),var(--g-teal));color:#eaf7e2}
+.c-green h3,.c-green .big,.c-green .mid{color:#e9ffdc}
+.c-green .soft{color:#cfe9c9}
+.c-mint{background:linear-gradient(135deg,var(--mint-a),var(--mint-b));color:var(--mint-ink)}
+.c-mint h3,.c-mint .mid,.c-mint .big{background:linear-gradient(90deg,#123d0c,#2c7417);-webkit-background-clip:text;background-clip:text;color:transparent}
+.c-dark{background:var(--dark);color:#cfcfcf;border:1px solid #2e2e2e}
+.c-dark h3{color:var(--leaf)}
+.c-dark h4{color:#fff}
+.c-gray{background:linear-gradient(135deg,var(--gray-a),var(--gray-b));color:#1c1c1c}
+.c-gray h3,.c-gray .big,.c-gray .mid{background:linear-gradient(90deg,#0d0d0d,#555);-webkit-background-clip:text;background-clip:text;color:transparent}
+.c-panel{background:var(--panel-grad);color:var(--panel-ink);border:1px solid var(--panel-line)}
+.c-panel .soft{color:var(--panel-soft)}
+.c-photo{background:radial-gradient(120% 90% at 20% 10%,#2a5a25 0%,#0d2a0e 55%,#061407 100%);color:#fff;min-height:170px}
+.c-photo .script{font-family:var(--script);font-size:clamp(44px,5vw,64px);line-height:1;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.4)}
+
+.dots{position:absolute;top:clamp(20px,2.6vw,36px);right:clamp(20px,2.6vw,36px);width:40px;height:40px;background:radial-gradient(circle,currentColor 2.7px,transparent 3.2px) 0 0/13.3px 13.3px;opacity:.28}
+.rule{height:1px;background:currentColor;opacity:.18;margin:18px calc(-1 * clamp(20px,2.6vw,38px)) 20px}
+.soft{color:var(--ink-soft)}
+
+/* ---------- tanda status ---------- */
+.tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:700;font-size:12px;line-height:1;padding:6px 10px 6px 8px;border-radius:999px;color:#1b1b1b;vertical-align:middle;white-space:nowrap}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:#1b1b1b;opacity:.55}
+.t-todo{background:var(--todo)}
+.t-asumsi{background:var(--asumsi)}
+.t-putus{background:var(--putus)}
+.fill{display:block;border:2px dashed rgba(246,196,69,.85);border-radius:16px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.45}
+.fill b{font-family:var(--display)}
+.c-panel .fill,.c-mint .fill,.c-gray .fill{border-color:#c99a14}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* ---------- cover ---------- */
+.cover{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-top:clamp(40px,6vw,80px)}
+.logo{display:inline-flex;align-items:flex-end;font-family:var(--logo);font-weight:800;font-size:clamp(84px,15vw,200px);line-height:.8;letter-spacing:-.02em}
+.logo .t{background:linear-gradient(90deg,#10300f,#163e12);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo .bur{background:linear-gradient(90deg,#1b4a12,#2f7d15);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo svg{width:.6em;height:.78em;margin:0 .02em -.04em}
+.newlogo{display:block;width:clamp(200px,28vw,360px);height:auto}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .newlogo{filter:brightness(2.8) saturate(.4)}}
+:root[data-theme="dark"] .newlogo{filter:brightness(2.8) saturate(.4)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo .t{background:linear-gradient(90deg,#7fc56a,#8fd474);-webkit-background-clip:text;background-clip:text}:root:not([data-theme="light"]) .logo .bur{background:linear-gradient(90deg,#8fd474,#b9ea9a);-webkit-background-clip:text;background-clip:text}}
+:root[data-theme="dark"] .logo .t{background:linear-gradient(90deg,#7fc56a,#8fd474);-webkit-background-clip:text;background-clip:text}
+:root[data-theme="dark"] .logo .bur{background:linear-gradient(90deg,#8fd474,#b9ea9a);-webkit-background-clip:text;background-clip:text}
+.cover-sub{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.4vw,30px);letter-spacing:-.02em;margin:clamp(18px,3vw,30px) 0 6px}
+.cover-note{color:var(--ink-soft);max-width:620px}
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 18px;margin:0;padding:0;list-style:none}
+.toc a{display:flex;gap:10px;text-decoration:none;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:14.5px}
+.toc a span{font-family:var(--display);font-weight:800;color:var(--leaf);min-width:22px}
+.toc a:hover{color:var(--leaf)}
+
+/* ---------- komponen ---------- */
+.quote{font-family:var(--display);font-weight:800;letter-spacing:-.025em;line-height:1.08;font-size:clamp(26px,3.6vw,48px)}
+.pillar .script{font-family:var(--script);font-size:clamp(46px,5vw,64px);line-height:.9;display:block;margin-bottom:8px}
+.c-mint .script{color:#1f5b12}
+.c-dark .script{color:var(--leaf)}
+.c-green .script{color:#ecffe0}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:640px){.split{grid-template-columns:1fr}}
+.inout h4{display:flex;align-items:center;gap:8px}
+.mark{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:800;color:#1b1b1b;flex:none}
+.mark.in{background:var(--leaf)}
+.mark.out{background:#e0e0e0}
+
+.ladder{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:12px}
+.ladder .arrow{align-self:center;font-family:var(--display);font-weight:900;font-size:28px;color:var(--ink-soft)}
+@media (max-width:860px){.ladder{grid-template-columns:1fr}.ladder .arrow{transform:rotate(90deg);justify-self:center}}
+
+.bars{display:flex;justify-content:space-around;align-items:flex-end;gap:14px;height:240px;margin-top:10px}
+.bar-g{display:flex;flex-direction:column;align-items:center;gap:10px;flex:1}
+.bar-row{display:flex;align-items:flex-end;gap:5px;height:200px}
+.bar{width:clamp(26px,3.4vw,46px);border-radius:14px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-family:var(--display);font-weight:800;font-size:13px;color:#fff}
+.bar.v{writing-mode:vertical-rl;transform:rotate(180deg);padding:10px 0;justify-content:flex-start;align-items:center}
+.bar-g small{color:var(--panel-soft);font-size:13px}
+
+.funnel{display:flex;flex-direction:column;gap:10px}
+.fstep{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-radius:20px;font-family:var(--display);font-weight:800}
+.fstep span{font-family:var(--sans);font-weight:500;font-size:13.5px;opacity:.85}
+
+.timeline{position:relative;list-style:none;margin:0;padding:0 0 0 28px}
+.timeline::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:#6a8f5f}
+.timeline li{position:relative;margin:0 0 18px}
+.timeline li::before{content:"";position:absolute;left:-26px;top:5px;width:14px;height:14px;border-radius:50%;background:#6a8f5f;border:3px solid var(--panel)}
+.timeline li:last-child{margin-bottom:0}
+.timeline b{font-family:var(--display);display:block}
+.c-dark .timeline li::before{border-color:var(--dark);background:var(--leaf)}
+.c-dark .timeline::before{background:#4c6b45}
+.c-dark .timeline b{color:#fff}
+
+.cycle{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.cycle{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.cycle{grid-template-columns:1fr}}
+.cyc{border-radius:24px;padding:18px}
+.cyc .wk{font-family:var(--display);font-weight:900;font-size:26px;letter-spacing:-.03em;line-height:1;margin-bottom:6px}
+
+.journey-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.journey{display:grid;grid-template-columns:repeat(8,minmax(170px,1fr));gap:12px;min-width:1440px}
+.jstep{border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.jstep .n{font-family:var(--display);font-weight:900;font-size:30px;line-height:1;opacity:.9}
+.jstep h4{margin:0}
+.jstep .who{margin-top:auto;font-size:12.5px;opacity:.8;padding-top:8px;border-top:1px solid currentColor;border-top-color:rgba(127,127,127,.35)}
+
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.kv dt{font-family:var(--display);font-weight:800}
+.kv dd{margin:0}
+
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--panel-line);vertical-align:top}
+th{font-family:var(--display);font-weight:800;font-size:13px;color:var(--panel-soft)}
+td:first-child{font-family:var(--display);font-weight:800;white-space:nowrap}
+
+.check{list-style:none;padding:0;margin:0}
+.check li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid rgba(127,127,127,.22);font-size:14.5px}
+.check li:last-child{border-bottom:0}
+.box{width:18px;height:18px;border-radius:5px;border:2px solid currentColor;opacity:.6;flex:none;margin-top:3px}
+
+footer{padding:40px clamp(14px,4vw,56px);text-align:center;color:var(--ink-soft);font-size:13px}
+
+.map{display:grid;grid-template-columns:1fr minmax(200px,.8fr) 1fr;gap:16px;align-items:stretch}
+.bldg{border-radius:26px;padding:clamp(18px,2.4vw,28px);display:flex;flex-direction:column;gap:8px}
+.bldg h3{margin:0}
+.rooms{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:8px}
+.rooms li{background:rgba(255,255,255,.14);border-radius:14px;padding:9px 12px;font-size:14.5px;line-height:1.4}
+.c-mint .rooms li{background:rgba(255,255,255,.45)}
+.rooms li.shared{outline:2px dashed currentColor;outline-offset:-2px;background:transparent}
+.halls{display:flex;flex-direction:column;justify-content:center;gap:12px}
+.hall{position:relative;border:1px solid var(--panel-line);border-radius:16px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:3px;font-size:13.5px;line-height:1.4}
+.hall b{font-family:var(--display);font-size:15px}
+.hall span{color:var(--panel-soft)}
+.hall::before,.hall::after{content:"";position:absolute;top:50%;width:16px;border-top:2px dashed var(--g-deep)}
+.hall::before{right:100%}.hall::after{left:100%}
+.cardkey{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:14.5px}
+.key{width:34px;height:22px;border-radius:5px;background:linear-gradient(135deg,var(--g-deep),var(--g-teal));flex:none}
+.phases{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.phase ul{margin:10px 0 0;padding-left:18px;font-size:14.5px;line-height:1.5}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:900px){.map{grid-template-columns:1fr}.hall::before,.hall::after{display:none}.phases{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.phases{grid-template-columns:1fr}}
+
+/* ===== Simulasi web ===== */
+.sitemap{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.sitemap button{font:600 13.5px var(--sans);padding:8px 14px;border-radius:999px;border:1px solid var(--panel-line);background:var(--panel);color:var(--panel-ink);cursor:pointer}
+.sitemap button.on{background:var(--g-deep);border-color:var(--g-deep);color:#fff}
+.simnote{font-size:13.5px;color:var(--ink-soft);margin:12px 0 0}
+#proto{--G:#1e5a14;--G2:#2f7a1f;--LEAF:#b9ea9a;--CR:#f7f9f2;--INK:#1b2616;--SOFT:#5c6b55;--LINE:#dfe5d5;
+  position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--panel-line);background:var(--CR);color:var(--INK);
+  font-family:var(--sans);box-shadow:0 30px 60px -30px rgba(0,0,0,.35);isolation:isolate}
+#proto *{box-sizing:border-box}
+#proto h1,#proto h2,#proto h3,#proto h4{margin:0;font-family:var(--display);color:inherit;letter-spacing:-.02em;line-height:1.1}
+#proto p{margin:0}
+#proto ul{margin:0;padding:0;list-style:none}
+#proto li{margin:0}
+#proto button{font-family:inherit;color:inherit;cursor:pointer}
+#proto button:focus-visible,#proto [tabindex]:focus-visible{outline:3px solid #f6c445;outline-offset:2px}
+.pbar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#e8ece2;border-bottom:1px solid #d6dccb}
+.pbar .dots3{display:flex;gap:6px}.pbar .dots3 i{width:11px;height:11px;border-radius:50%;background:#c9cfbf;display:block}
+.purl{flex:1;min-width:0;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;color:#4b5844;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:8px;align-items:center}
+.purl svg{flex:none}
+#pv{height:min(800px,84vh);overflow:auto;position:relative;scroll-behavior:smooth}
+.ph{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:10px 20px;background:rgba(247,249,242,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--LINE)}
+.plogo{background:none;border:0;padding:0;display:flex}.plogo img{height:30px;width:auto;display:block}
+.pnav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}.pnav::-webkit-scrollbar{display:none}
+.pnav button{background:none;border:0;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:500;white-space:nowrap;color:var(--SOFT)}
+.pnav button.on{background:#e3eed8;color:var(--G);font-weight:700}
+.pright{display:flex;gap:8px;align-items:center}
+.pcart{position:relative;background:#fff;border:1px solid var(--LINE);width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.pcart span{position:absolute;top:-4px;right:-4px;background:#d2343f;color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+.pava{width:38px;height:38px;border-radius:50%;border:0;background:var(--G);color:#fff !important;font-weight:800}
+.pg{padding:22px 20px 40px;display:flex;flex-direction:column;gap:22px;max-width:1100px;margin:0 auto}
+.btn{font-weight:650;font-size:14.5px;border-radius:999px;padding:11px 20px;border:0;display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--G);color:#fff !important}
+.btn.ghost{background:transparent;border:1.5px solid var(--G);color:var(--G) !important}
+.btn.light{background:#fff;color:var(--G) !important}
+.btn.sm{padding:7px 14px;font-size:13px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.lnk{background:none;border:0;color:var(--G) !important;font-weight:650;font-size:14px;padding:4px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#e3eed8;color:var(--G);font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px}
+.pill.y{background:#fff3cd;color:#7a5a00}.pill.w{background:rgba(255,255,255,.18);color:#fff}
+.muted{color:var(--SOFT);font-size:14px}
+.pcard{background:#fff;border:1px solid var(--LINE);border-radius:22px;padding:20px}
+.hero{border-radius:28px;background:linear-gradient(135deg,#1e5a14,#2b8a5e);color:#f0fbe8;padding:clamp(22px,4vw,44px);display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:center;overflow:hidden;position:relative}
+.hero h1{font-size:clamp(34px,5.4vw,60px);font-weight:900;margin:12px 0 10px}
+.hero p{max-width:460px;line-height:1.55;opacity:.92}
+.hero .row{margin:20px 0 10px}
+.hero small{opacity:.75}
+.hero-art svg{width:100%;height:auto;display:block}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.steps3 .pcard{display:flex;gap:14px;align-items:flex-start}
+.steps3 .n{width:36px;height:36px;border-radius:12px;background:#e3eed8;color:var(--G);font:900 18px var(--display);display:grid;place-items:center;flex:none}
+.steps3 h4{font-size:17px;margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.mini{cursor:pointer;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.mini .mscene{background:linear-gradient(#bfe6ff,#eaf7ff);aspect-ratio:1000/430;overflow:hidden}
+.mini .mscene svg{width:100%;height:auto;display:block;margin-top:-6%}
+.mini .mfoot{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.sechead h3{font-size:22px}
+.karyas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.kcard{background:#fff;border:1px solid var(--LINE);border-radius:20px;padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column}
+.kcard .kc{height:92px;position:relative}
+.kcard .kc span{position:absolute;left:14px;bottom:10px}
+.kcard .kb2{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.kcard h4{font-size:17px;line-height:1.2}
+.prog{height:10px;background:#e7ede0;border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,#2f7a1f,#7cc85f);border-radius:99px;transition:width .6s}
+.stepper{display:flex;gap:6px;flex-wrap:wrap}
+.stepper span{font-size:12.5px;font-weight:650;padding:6px 12px;border-radius:999px;background:#eef2e8;color:var(--SOFT)}
+.stepper span.on{background:var(--G);color:#fff}.stepper span.ok{background:#e3eed8;color:var(--G)}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:600}
+.fld input,.fld select,.fld textarea{font:400 15px var(--sans);padding:11px 14px;border-radius:14px;border:1.5px solid var(--LINE);background:#fbfcf8;color:var(--INK)}
+.fld textarea{min-height:96px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--G2)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form .full{grid-column:1/-1}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--LINE);background:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
+.chip.on{border-color:var(--G);background:#e3eed8;color:var(--G) !important}
+.sum{display:flex;flex-direction:column;gap:10px;font-size:14.5px}
+.sum div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--LINE);padding-bottom:8px}
+.sum div:last-child{border:0}
+.ticket{display:grid;grid-template-columns:1fr auto;border-radius:24px;overflow:hidden;background:#fff;border:1px solid var(--LINE)}
+.ticket .tl{padding:24px;background:linear-gradient(135deg,#1e5a14,#2b8a5e);color:#f0fbe8;display:flex;flex-direction:column;gap:8px}
+.ticket .tr{padding:20px;display:flex;flex-direction:column;align-items:center;gap:8px;border-left:2px dashed var(--LINE)}
+.rund{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.rund div{background:#f3f6ee;border-radius:14px;padding:10px 12px;font-size:13px}
+.rund b{display:block;font-size:14px}
+.weeks{display:flex;flex-direction:column;gap:8px}
+.weeks div{display:flex;gap:12px;align-items:center;padding:10px 12px;background:#f3f6ee;border-radius:14px;font-size:14px}
+.weeks b{font:900 15px var(--display);color:var(--G);min-width:64px}
+.pay{display:flex;flex-direction:column;gap:8px}
+.pay button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1.5px solid var(--LINE);background:#fff;border-radius:16px;padding:14px 16px;font-weight:600}
+.pay button.on{border-color:var(--G);background:#f0f7ea}
+.ok-big{width:72px;height:72px;border-radius:50%;background:#e3eed8;display:grid;place-items:center;margin:0 auto}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.pfoot{padding:18px 20px 70px;border-top:1px solid var(--LINE);font-size:13px;color:var(--SOFT);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+/* lorong */
+.lorong{min-height:100%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#244a5a,#0f2530);color:#eaf4f6;padding:30px;text-align:center}
+.lorong .lw{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:420px}
+.door{width:90px;height:120px;border-radius:46px 46px 8px 8px;background:linear-gradient(#f6c445,#e9973b);box-shadow:0 0 60px rgba(246,196,69,.55);animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 90px rgba(246,196,69,.85)}}
+.ldots{display:flex;gap:6px}.ldots i{width:8px;height:8px;border-radius:50%;background:#eaf4f6;animation:ld 1s infinite}.ldots i:nth-child(2){animation-delay:.15s}.ldots i:nth-child(3){animation-delay:.3s}
+@keyframes ld{50%{opacity:.25}}
+/* Kursi Hikmah */
+.kh{background:#f4f6f8;min-height:100%;color:#14232b}
+.khh{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 20px;background:#0f2a36;color:#e8f1f4;flex-wrap:wrap}
+.khlogo{font:800 18px var(--display);letter-spacing:-.01em}
+.khbadge{display:inline-flex;align-items:center;gap:6px;background:#e3eed8;color:#1e5a14;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.khh .sp{flex:1}
+.khh .btn.ghost{border-color:#9fc2cf;color:#e8f1f4 !important}
+.khb{display:grid;grid-template-columns:1fr 300px;gap:18px;padding:20px;max-width:1100px;margin:0 auto}
+.khcard{background:#fff;border:1px solid #dde4e8;border-radius:18px;padding:18px}
+.khtitle h2{font-size:30px;margin:6px 0 12px}
+.mod{display:flex;flex-direction:column;gap:12px}
+.mod h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#4d6470;font-family:var(--sans);font-weight:700}
+.vid{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center}
+.vid .scr{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#173f0e,#2b8a5e);display:grid;place-items:center}
+.done{color:#1e5a14;font-weight:700;font-size:13.5px;display:inline-flex;gap:6px;align-items:center}
+.khside{display:flex;flex-direction:column;gap:14px}
+.kabar li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;padding:6px 0;border-bottom:1px dashed #dde4e8}
+.kabar li:last-child{border:0}
+.courses{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.course{background:#fff;border:1px solid #dde4e8;border-radius:16px;overflow:hidden}
+.course .cv{height:70px}
+.course div:last-child{padding:12px 14px;font-size:14px}
+/* Kebun */
+.kbw{display:grid;grid-template-columns:1fr 320px;gap:0;min-height:100%;background:#eaf3df}
+.scene{position:relative;background:linear-gradient(#a9dcff 0%,#d9f1ff 55%,#eaf7ff 100%);overflow:hidden;min-height:420px;display:flex;align-items:center}
+.scene>svg{width:100%;height:auto;display:block;position:relative;z-index:1;margin-top:40px}
+.cloud{position:absolute;z-index:0;width:120px;height:36px;background:#fff;border-radius:40px;opacity:.85;animation:drift linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:56px;height:56px;left:16px;top:-26px}.cloud::after{width:42px;height:42px;left:58px;top:-18px}
+@keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(1300px)}}
+.hud{position:absolute;z-index:3;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;pointer-events:none}
+.hud>*{pointer-events:auto}
+.lvcard{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);border-radius:16px;padding:6px 14px 6px 6px;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+.lvb{width:40px;height:40px;border-radius:12px;background:linear-gradient(#f6c445,#e9973b);color:#5a3200;font:900 16px var(--display);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 0 #b8701f}
+.lvcard b{font-size:14px;display:block}
+.xp{width:120px;height:8px;background:#e7ede0;border-radius:9px;overflow:hidden;margin-top:4px}.xp i{display:block;height:100%;background:#7cc85f}
+.res{display:flex;gap:6px;flex-wrap:wrap}
+.res span{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);border-radius:999px;padding:5px 12px 5px 6px;font-weight:800;font-size:14px;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+.res span small{font-weight:600;color:var(--SOFT);font-size:12px}
+.res svg{width:24px;height:24px}
+.kfoot{position:absolute;z-index:3;left:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap}
+.gbtn{border:0;border-radius:14px;padding:9px 14px;font-weight:800;font-size:13.5px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.12);display:inline-flex;gap:6px;align-items:center}
+.gbtn.go{background:linear-gradient(#8bd65f,#4fa83a);color:#fff !important;box-shadow:0 4px 0 #2f7a1f}
+.gbtn.wa{background:linear-gradient(#7cc7ff,#3c95e0);color:#fff !important;box-shadow:0 4px 0 #2a6fae}
+.gbtn.br{background:linear-gradient(#e0a46a,#b8702f);color:#fff !important;box-shadow:0 4px 0 #8a4f1c}
+.gbtn.yl{background:linear-gradient(#ffd866,#f0a830);color:#5a3200 !important;box-shadow:0 4px 0 #b8701f}
+.gbtn[disabled]{filter:grayscale(1);opacity:.5;cursor:not-allowed}
+.plot{cursor:pointer}
+.plot:hover .soil{filter:brightness(1.12)}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3.6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.bob{animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.floaty{position:absolute;z-index:4;font:900 18px var(--display);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 8px rgba(0,0,0,.25);pointer-events:none;animation:fl 1.3s ease-out forwards;transform:translate(-50%,-50%)}
+@keyframes fl{to{opacity:0;margin-top:-60px}}
+.kpanel{background:#fffdf6;border-left:1px solid #e2dccb;display:flex;flex-direction:column;min-height:0}
+.ktabs{display:flex;gap:4px;padding:10px;background:#f3ecd9}
+.ktabs button{flex:1;border:0;border-radius:12px;padding:9px 6px;font-weight:800;font-size:13px;background:transparent;color:#7a6a45 !important}
+.ktabs button.on{background:#fff;color:#3d2e0c !important;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.kbody{padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.quest{display:flex;flex-direction:column;gap:8px;background:#fff;border:1.5px solid #ece4cf;border-radius:16px;padding:12px}
+.quest.ok{background:#f1f8ea;border-color:#cfe6bd}
+.quest .qt{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
+.quest .rw{font-size:12.5px;font-weight:700;color:#8a5a00;background:#fff3cd;border-radius:999px;padding:3px 9px;align-self:flex-start}
+.seedlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seedbtn{border:1.5px solid #ece4cf;background:#fff;border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700}
+.seedbtn small{font-weight:500;color:var(--SOFT)}
+.stage{display:flex;gap:6px}.stage i{flex:1;height:8px;border-radius:9px;background:#ece4cf}.stage i.on{background:#7cc85f}
+.need{display:flex;gap:8px;font-size:13px;font-weight:700}
+.need span{flex:1;background:#fff;border:1.5px solid #ece4cf;border-radius:12px;padding:8px;text-align:center}
+.need span.ok{background:#f1f8ea;border-color:#cfe6bd;color:#1e5a14}
+.draft{font-size:12px;color:#8a5a00;background:#fff8e1;border-radius:10px;padding:8px 10px}
+/* chat */
+.pchatb{position:absolute;z-index:20;right:16px;bottom:16px;width:56px;height:56px;border-radius:50%;border:0;background:var(--G);color:#fff !important;display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.is-kh .pchatb{background:#0f2a36}
+.pchatb .bd{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#d2343f;border:2px solid #fff}
+.pchat{position:absolute;z-index:21;right:16px;bottom:84px;width:min(360px,calc(100% - 32px));height:min(480px,calc(100% - 140px));background:#fff;border-radius:22px;box-shadow:0 24px 50px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--LINE)}
+.pch{padding:14px 16px;background:var(--G);color:#fff}
+.is-kh .pch{background:#0f2a36}
+.pch b{font-size:15px}.pch small{display:block;opacity:.8;font-size:12px;margin-top:2px}
+.prooms{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--LINE);overflow-x:auto}
+.prooms button{border:0;background:#f0f3ec;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:650;white-space:nowrap}
+.prooms button.on{background:#e3eed8;color:var(--G) !important}
+.pmsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#fafbf7}
+.msg{max-width:82%;background:#fff;border:1px solid var(--LINE);border-radius:16px 16px 16px 4px;padding:8px 12px;font-size:14px;line-height:1.4}
+.msg b{display:block;font-size:12px;color:var(--G)}
+.msg.me{align-self:flex-end;background:#e3eed8;border-color:#cfe6bd;border-radius:16px 16px 4px 16px}
+.pform{display:flex;gap:8px;padding:10px;border-top:1px solid var(--LINE)}
+.pform input{flex:1;min-width:0;border:1.5px solid var(--LINE);border-radius:999px;padding:9px 14px;font:400 14px var(--sans);background:#fff;color:var(--INK)}
+/* toast & modal */
+.ptoast{position:absolute;z-index:30;left:50%;top:64px;transform:translateX(-50%);background:#1b2616;color:#fff;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100% - 32px);animation:tin .25s ease-out}
+@keyframes tin{from{opacity:0;transform:translate(-50%,-8px)}}
+.pmodal{position:absolute;z-index:25;inset:0;background:rgba(20,30,16,.45);display:grid;place-items:center;padding:20px}
+.pmodal .pcard{max-width:560px;width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.ph-line{height:10px;border-radius:6px;background:#edf1e7}
+.prod{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.prod .pcard{display:flex;flex-direction:column;gap:10px;padding:14px}
+.prod .pv{aspect-ratio:4/3;border-radius:16px;display:grid;place-items:center}
+.ms{display:flex;flex-direction:column;gap:10px}
+.ms div{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#f3f6ee;font-size:14px}
+.ms i{width:26px;height:26px;border-radius:50%;border:2px solid var(--G);flex:none;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:var(--G)}
+.ms .on i{background:var(--G);color:#fff}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toggle{display:flex;gap:10px;align-items:center;font-size:14px}
+.toggle input{width:20px;height:20px;accent-color:#1e5a14}
+@media (max-width:900px){
+ .kbw{grid-template-columns:1fr}.kpanel{border-left:0;border-top:1px solid #e2dccb}
+ .khb{grid-template-columns:1fr}.two,.grid2{grid-template-columns:1fr}
+ .courses{grid-template-columns:1fr 1fr}
+}
+@media (max-width:640px){
+ .hero{grid-template-columns:1fr}.hero-art{display:none}
+ .steps3,.form,.acc,.rund{grid-template-columns:1fr}
+ .ticket{grid-template-columns:1fr}.ticket .tr{border-left:0;border-top:2px dashed var(--LINE)}
+ .vid{grid-template-columns:1fr}.courses{grid-template-columns:1fr}
+ .ph{padding:8px 12px;gap:8px}.plogo img{height:24px}
+ .pg{padding:16px 14px 40px}
+ .scene{min-height:0}.scene>svg{margin-top:70px}.lvcard{padding:4px 10px 4px 4px}.lvb{width:32px;height:32px;font-size:14px}.lvcard b{font-size:12.5px}.kfoot .gbtn{padding:7px 10px;font-size:12px}
+ .xp{width:80px}.res span{font-size:13px;padding:4px 10px 4px 5px}.res span small{display:none}.res svg{width:20px;height:20px}
+}
+@media (prefers-reduced-motion:reduce){.sway,.bob,.cloud,.door,.ldots i{animation:none}}
+.login{min-height:100%;display:grid;place-items:center;padding:30px;background:radial-gradient(circle at 30% 20%,#e3eed8,#f7f9f2 60%)}
+.btn.thalib{background:#0f2a36;color:#fff !important;width:100%;padding:13px 20px}
+.th{width:26px;height:26px;border-radius:8px;background:#f6c445;color:#0f2a36;display:grid;place-items:center;font-weight:900;font-size:16px}
+.thcard{background:#f3f6ee}
+.akad{margin-top:16px;background:#f3f6ee;border-radius:14px;padding:12px 14px;font-size:14px}
+.akad b{display:block;margin-bottom:4px}
+.toggle.full{grid-column:1/-1}
+.empty{position:absolute;z-index:3;left:50%;top:56%;transform:translate(-50%,-50%);background:rgba(255,255,255,.94);border-radius:18px;padding:12px 18px;text-align:center;display:flex;flex-direction:column;gap:2px;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+.empty span{font-size:13px;color:var(--SOFT)}
+.pnotif{position:absolute;z-index:40;top:56px;right:14px;width:min(340px,calc(100% - 28px));display:flex;gap:12px;align-items:flex-start;background:rgba(250,250,250,.97);border:1px solid #ddd;border-radius:18px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.25);animation:nin .3s ease-out}
+.pnotif img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid #e5e5e5;padding:4px;flex:none}
+.pnotif div{display:flex;flex-direction:column;gap:1px;font-size:13.5px;min-width:0}
+.pnotif small{color:#777;font-size:11.5px}
+.pnotif span{color:#333}
+@keyframes nin{from{opacity:0;transform:translateY(-12px)}}
+.pchat{width:min(460px,calc(100% - 32px))}
+.pcwrap{flex:1;min-height:0;display:grid;grid-template-columns:132px 1fr}
+.pchat .prooms{flex-direction:column;border-bottom:0;border-right:1px solid var(--LINE);padding:10px 8px;overflow:auto;background:#f3f5ef}
+.pchat .prooms small{font-size:11px;font-weight:700;color:var(--SOFT);text-transform:uppercase;letter-spacing:.06em;padding:2px 6px 6px}
+.pchat .prooms button{text-align:left;white-space:normal;border-radius:10px;background:transparent}
+.pchat .prooms button.on{background:#e3eed8}
+.pcmain{display:flex;flex-direction:column;min-width:0;min-height:0}
+.dash{display:flex;flex-direction:column;gap:10px}
+.drow{background:#fff;border:1.5px solid var(--LINE);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.drow.on{border-color:#9fd27f;background:#f6fbf1}
+.dmain{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.dmain .toggle{align-items:flex-start}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kpis .pcard{display:flex;flex-direction:column;gap:4px}
+.kv2{font:900 30px var(--display);letter-spacing:-.02em}
+@media (max-width:640px){.kpis{grid-template-columns:1fr 1fr}.pcwrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}.pchat .prooms{padding:6px 8px}.pchat .prooms button{padding:6px 10px}.pchat .prooms{flex-direction:row;border-right:0;border-bottom:1px solid var(--LINE)}.pchat .prooms small{display:none}.pchat .prooms button{white-space:nowrap}}
+</style></head><body>
+<!-- ================= COVER ================= -->
+<header class="slide cover" style="min-height:auto">
+  <div class="wrap">
+    <img class="newlogo" src="data:image/png;base64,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" alt="tabur" width="604" height="170">
+    <h1 class="title" style="margin-top:28px">Master Web Tabur</h1>
+    <p class="cover-sub">Satu kartu, dua gedung · tabur.id</p>
+    <p class="cover-note">Pegangan produser untuk tim web Tabur dan tim Kursi Hikmah: fungsi tiap gedung, akun Thālib, aliran data, peran, kurasi karya, Kebun Tabur, tahapan, dan keputusan yang masih terbuka. Diperbarui dengan keputusan 2 Desember 2026.</p>
+    <div class="tags">
+      <span class="tag t-todo">Perlu diisi produser</span>
+      <span class="tag t-asumsi">Asumsi, perlu divalidasi</span>
+      <span class="tag t-putus">Perlu keputusan bersama</span>
+    </div>
+    <p style="margin-top:18px"><a href="#simulasi" style="display:inline-flex;gap:8px;align-items:center;background:var(--g-deep);color:#fff;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:999px">Coba simulasi web →</a></p>
+    <div class="bento" style="margin-top:clamp(28px,4vw,48px)">
+      <div class="card c-green s3 m6"><h4>Pemilik</h4><p class="soft">Produser Tabur</p></div>
+      <div class="card c-mint s3 m6"><h4>Mitra teknis</h4><p>Tim Kursi Hikmah</p></div>
+      <div class="card c-gray s3 m6"><h4>Alamat</h4><p>tabur.id</p></div>
+      <div class="card c-dark s3 m6"><h4>Status</h4><p>Draf, 2 Desember 2026</p></div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= 1 KONSEP ================= -->
+<section class="slide dk" id="konsep">
+  <div class="wrap">
+    <div class="head"><div><div class="num">1</div><h2 class="title">Satu kartu, dua gedung</h2></div><p class="lede">Satu akun Thālib membuka seluruh ekosistem. Kelas Tabur dibeli di Web Tabur dan dipelajari di Kursi Hikmah; semua yang lain terjadi di Web Tabur.</p></div>
+    <div class="card c-panel" style="padding:clamp(18px,2.6vw,34px)">
+      <div class="map">
+        <div class="bldg c-green">
+          <h3>Gedung Tabur</h3>
+          <p>tabur.id · pintu masuk dan rumah semua aktivitas di luar kelas</p>
+          <ul class="rooms">
+            <li>Tiket seminar + sedekah</li>
+            <li>Pembayaran kelas (Midtrans)</li>
+            <li>Kebun Tabur</li>
+            <li>Etalase karya</li>
+            <li>Tabur Amal Club</li>
+            <li>Toko (pre-order)</li>
+            <li>Dashboard mentor, pengampu, host, owner</li>
+            <li class="shared">Chat box</li>
+          </ul>
+        </div>
+        <div class="halls" aria-label="Tiga lorong penghubung">
+          <div class="hall"><b>Akun Thālib</b><span>Satu akun untuk seluruh ekosistem, basis data di Kursi Hikmah</span></div>
+          <div class="hall"><b>Data langsung</b><span>Bayar → kelas terbuka; status kelas → kebun, dashboard, analitik</span></div>
+          <div class="hall"><b>Chat</b><span>Satu chat box yang sama di dua gedung</span></div>
+        </div>
+        <div class="bldg c-mint">
+          <h3>Gedung Kursi Hikmah</h3>
+          <p>Ruang kelas, dan pemegang akun Thālib</p>
+          <ul class="rooms">
+            <li>Ruang kelas Tabur: video, live, pengumpulan ide dan karya</li>
+            <li>Saran kelas lain dari tim Kursi Hikmah saat peserta belajar</li>
+            <li class="shared">Chat box</li>
+          </ul>
+        </div>
+      </div>
+      <div class="cardkey"><span class="key"></span><b>Kelas Tabur tidak tampil di katalog Kursi Hikmah.</b> Kelas Tabur hanya bisa diakses lewat tabur.id.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2 FUNGSI ================= -->
+<section class="slide" id="fungsi">
+  <div class="wrap">
+    <div class="head"><div><div class="num">2</div><h2 class="title">Fungsi Web Tabur</h2></div><p class="lede">Urutan fase mengikuti kebutuhan Siklus Panen pertama.</p></div>
+    <div class="card c-panel s12">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Fungsi</th><th>Yang dilakukan pengguna</th><th>Gedung</th><th>Fase</th></tr></thead>
+        <tbody>
+          <tr><td>Akun Thālib</td><td>Masuk sekali dari Tabur, berlaku di seluruh ekosistem</td><td>Basis data di Kursi Hikmah</td><td>1</td></tr>
+          <tr><td>Tiket offline</td><td>Daftar seminar gratis tanpa mengisi ulang data akun, sedekah opsional, check-in QR. Tiket hangus bila tidak hadir</td><td>Tabur</td><td>1</td></tr>
+          <tr><td>Pembayaran kelas</td><td>Membayar lewat Midtrans, lalu kelas dibuka Kursi Hikmah. Tanpa refund</td><td>Tabur → Kursi Hikmah</td><td>2</td></tr>
+          <tr><td>Chat box</td><td>Forum umum, grup per mentor, chat pribadi ke mentor, notifikasi PWA</td><td>Keduanya</td><td>2</td></tr>
+          <tr><td>Kebun Tabur</td><td>Lahan kosong sejak daftar; menanam benih ayat, merawat dengan menulis, buah muncul dari karya</td><td>Tabur</td><td>2–3, game penuh di fase 4</td></tr>
+          <tr><td>Kurasi dan rapor</td><td>Mentor memilih 10 dan menulis catatan; pengampu memilih 5; peserta menerima rapor</td><td>Tabur</td><td>3</td></tr>
+          <tr><td>Kunjungi kebun teman</td><td>Melihat judul buah teman, meminta izin mencicipi untuk membaca</td><td>Tabur</td><td>3</td></tr>
+          <tr><td>Etalase karya</td><td>Membaca karya yang dipublikasikan host. Mekanisme publikasi menyusul</td><td>Tabur</td><td>3</td></tr>
+          <tr><td>Tabur Amal Club</td><td>Wakaf pendidikan Madrasah Al-Fatih, progres diperbarui otomatis dari Tarahum</td><td>Tabur, bersama Tarahum</td><td>4</td></tr>
+          <tr><td>Toko</td><td>Pre-order produk Tabur</td><td>Tabur</td><td>4</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3 LORONG ================= -->
+<section class="slide dk" id="lorong">
+  <div class="wrap">
+    <div class="head"><div><div class="num">3</div><h2 class="title">Akun, data, dan chat</h2></div><p class="lede">Tiga penghubung antar gedung yang menentukan pengalaman peserta.</p></div>
+    <div class="bento">
+      <div class="card c-green s4">
+        <h3>Akun Thālib</h3>
+        <ul><li>Akun induk ekosistem, seperti akun Google. Dipegang Kursi Hikmah.</li><li>Peserta bisa masuk dari Tabur; basis datanya tetap satu di Kursi Hikmah.</li><li>Data akun (nama, kontak, jenis kelamin, dan lainnya) tidak diminta ulang di formulir mana pun.</li></ul>
+        <div class="tags"><span class="tag t-putus">Spesifikasi teknis Thālib dari tim Kursi Hikmah</span></div>
+      </div>
+      <div class="card c-mint s4">
+        <h3>Data</h3>
+        <h4>Tabur → Kursi Hikmah</h4>
+        <ul><li>Pembayaran Midtrans terkonfirmasi → Kursi Hikmah membuka kelas</li></ul>
+        <h4 style="margin-top:10px">Kursi Hikmah → Tabur, langsung</h4>
+        <ul><li>Video yang sedang disimak</li><li>Tahap kelas peserta</li><li>Semua status peserta di kelas</li><li>Ide dan karya yang dikumpulkan</li></ul>
+        <p class="small" style="margin-top:8px">Karya terbaik dipindahkan ke tampilan umum hanya oleh admin (host).</p>
+      </div>
+      <div class="card c-dark s4">
+        <span class="dots"></span>
+        <h3>Chat</h3>
+        <div class="rule"></div>
+        <ul><li>Dibangun sendiri, acuannya Discord.</li><li>Forum diskusi umum, grup per mentor, chat pribadi ke mentor.</li><li>Satu layanan yang tampil di kedua gedung.</li><li>Notifikasi muncul di perangkat peserta atas nama Tabur lewat PWA.</li></ul>
+        <div class="tags"><span class="tag t-putus">Pemisahan ikhwan dan akhwat</span></div>
+      </div>
+      <div class="card c-panel s12">
+        <h3>Notifikasi PWA</h3>
+        <div class="split">
+          <div><p>Bisa direalisasikan. PWA membuat tabur.id bisa dipasang di layar utama HP seperti aplikasi, lalu mengirim notifikasi atas nama Tabur lewat web push, tanpa aplikasi di Play Store atau App Store.</p></div>
+          <ul><li><b>Android dan desktop:</b> berjalan di Chrome, Edge, dan Firefox.</li><li><b>iPhone:</b> hanya setelah peserta memasang tabur.id ke layar utama (iOS 16.4 ke atas). Perlu panduan pasang yang jelas saat kelas dibuka.</li><li>Peserta harus menekan izin notifikasi. Mintalah di momen yang tepat, misalnya saat masuk grup mentor.</li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4 PERAN ================= -->
+<section class="slide" id="peran">
+  <div class="wrap">
+    <div class="head"><div><div class="num">4</div><h2 class="title">Peran pengguna</h2></div><p class="lede">Lima peran, masing-masing dengan tampilan dan hak akses sendiri.</p></div>
+    <div class="bento">
+      <div class="card c-green s4"><h3>Petani</h3><p class="small soft">Peserta · nama sementara</p><ul><li>Tiket, kelas, kebun, rapor, etalase, amal, toko</li><li>Chat forum, grup, dan pesan pribadi ke mentornya</li></ul></div>
+      <div class="card c-mint s4"><h3>Mentor</h3><ul><li>Dashboard karya kelompoknya</li><li>Memilih 10 karya terbaik dan menulis catatan rapor</li><li>Mengelola grup mentor di chat</li></ul></div>
+      <div class="card c-gray s4"><h3>Pengampu</h3><p class="small">Ustadz Budi Ashari</p><ul><li>Dashboard 10 karya pilihan mentor</li><li>Memilih 5 karya terbaik</li></ul></div>
+      <div class="card c-dark s6"><span class="dots"></span><h3>Host</h3><div class="rule"></div><ul><li>Pengelola konten web: halaman, seminar, kelas, toko</li><li>Satu-satunya yang memindahkan karya ke tampilan umum</li><li>Moderasi forum umum</li></ul></div>
+      <div class="card c-panel s6"><h3>Owner</h3><ul><li>Pengelola analitik dan sistem web</li><li>Mengatur peran dan akses</li><li>Membaca KPI dan klasifikasi peserta</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 5 KARYA ================= -->
+<section class="slide dk" id="karya">
+  <div class="wrap">
+    <div class="head"><div><div class="num">5</div><h2 class="title">Alur karya dan rapor</h2></div><p class="lede">Dari karya dikumpulkan sampai rapor diterima. Tidak ada batas minimal panjang tulisan, karena ini latihan.</p></div>
+    <div class="journey-wrap" tabindex="0" aria-label="Alur karya, bisa digeser">
+      <div class="journey" style="grid-template-columns:repeat(6,minmax(180px,1fr));min-width:1140px">
+        <div class="jstep c-green"><span class="n">1</span><h4>Dikumpulkan</h4><p class="small">Petani mengumpulkan karya di ruang kelas Kursi Hikmah.</p><span class="who">Petani</span></div>
+        <div class="jstep c-green"><span class="n">2</span><h4>Buah muncul</h4><p class="small">Karya tampil sebagai buah di kebunnya. Pengunjung hanya melihat judul; membaca harus minta izin mencicipi.</p><span class="who">Kebun Tabur</span></div>
+        <div class="jstep c-mint"><span class="n">3</span><h4>10 terbaik</h4><p class="small">Karya masuk dashboard mentor, sudah terkelompok. Mentor memilih 10 terbaik.</p><span class="who">Mentor</span></div>
+        <div class="jstep c-mint"><span class="n">4</span><h4>Catatan rapor</h4><p class="small">Mentor wajib menulis catatan untuk setiap petani di kelompoknya.</p><span class="who">Mentor</span></div>
+        <div class="jstep c-gray"><span class="n">5</span><h4>5 terbaik</h4><p class="small">10 pilihan masuk dashboard pengampu. Ustadz Budi memilih 5.</p><span class="who">Pengampu</span></div>
+        <div class="jstep c-green"><span class="n">6</span><h4>Rapor</h4><p class="small">Petani menerima rapor berisi catatan mentor dan hasil kurasi. Publikasi dibicarakan menyusul.</p><span class="who">Petani, host</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 6 KEBUN ================= -->
+<section class="slide" id="kebun">
+  <div class="wrap">
+    <div class="head"><div><div class="num">6</div><h2 class="title">Kebun Tabur</h2></div><p class="lede">Dikembangkan sebagai game tersendiri dengan tampilan yang lebih nyaman. Disetujui Ustadz Budi.</p></div>
+    <div class="bento">
+      <div class="card c-green s4"><h3>Benih = ayat</h3><p>Jenis benih adalah bidang ilmu ayatnya. Ayat tentang pendidikan adalah benih kurma.</p><span class="fill" style="border-color:rgba(255,255,255,.5)">Daftar jenis benih menyusul.</span></div>
+      <div class="card c-mint s4"><h3>Cara tanam</h3><p>Istilah resmi untuk metode tadabbur. Tanaman <b>dirawat dengan terus menuliskan karya</b>.</p></div>
+      <div class="card c-gray s4"><h3>Buah = karya</h3><p>Setiap karya yang dikumpulkan muncul sebagai buah. Teman yang berkunjung hanya melihat judulnya dan bisa meminta izin mencicipi.</p></div>
+      <div class="card c-panel s6"><h3>Lahan kosong</h3><p>Pengguna yang belum ikut kelas hanya melihat lahan kosong. Tidak ada tanam benih di seminar offline.</p></div>
+      <div class="card c-dark s6"><span class="dots"></span><h3>Yang menyusul</h3><div class="rule"></div><ul><li>Aturan game dari produser</li><li>Daftar jenis benih per bidang ilmu</li><li>Kunjungi kebun teman di fase 3</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 7 TIKET ================= -->
+<section class="slide dk" id="tiket">
+  <div class="wrap">
+    <div class="head"><div><div class="num">7</div><h2 class="title">Tiket dan sedekah</h2></div><p class="lede">Mudah diisi, tetapi tetap lengkap untuk basis data tiket.</p></div>
+    <div class="bento">
+      <div class="card c-green s6"><h3>Formulir tiket</h3><h4>Terisi otomatis dari Thālib</h4><p>Nama, email, WhatsApp, jenis kelamin, tanggal lahir, kota.</p><h4 style="margin-top:10px">Diisi khusus tiket</h4><ul><li>Pekerjaan atau status</li><li>Tahu seminar dari mana</li><li>Pernah ikut kajian Ustadz Budi?</li><li>Persetujuan: tiket hangus bila tidak hadir</li></ul><div class="tags"><span class="tag t-asumsi">Isian khusus tiket</span></div></div>
+      <div class="card c-mint s6"><h3>Sedekah</h3><ul><li><b>Akad:</b> sedekah untuk menunjang kebutuhan pendidikan di Madrasah Al-Fatih.</li><li>Transaksi langsung ke Midtrans milik Tarahum.</li><li>Pemberi sedekah direncanakan mendapat undangan khusus ke pertemuan offline berikutnya, tanpa berebut tiket.</li><li>Tiket tetap gratis.</li></ul></div>
+      <div class="card c-panel s12"><h3>Hari H</h3><p>Check-in dengan QR tiket. Tiket peserta yang tidak hadir hangus. Tidak ada tanam benih di lokasi; survei kepuasan tetap diisi setelah sesi Ustadz Budi.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 8 PEMBAYARAN ================= -->
+<section class="slide" id="bayar">
+  <div class="wrap">
+    <div class="head"><div><div class="num">8</div><h2 class="title">Pembayaran kelas</h2></div></div>
+    <div class="bento">
+      <div class="card c-green s4"><h3>Di Web Tabur</h3><p>Lewat Midtrans, tidak lewat Kursi Hikmah. Uang masuk ke rekening Media2Mimbar.</p></div>
+      <div class="card c-mint s4"><h3>Kelas terbuka</h3><p>Kursi Hikmah membuka kelas setelah menerima konfirmasi pembayaran.</p></div>
+      <div class="card c-dark s4"><span class="dots"></span><h3>Aturan</h3><div class="rule"></div><ul><li>Tidak ada refund kelas</li><li>Pembagian hasil di luar sistem web</li><li>Harga kelas menyusul</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 9 KPI ================= -->
+<section class="slide dk" id="kpi">
+  <div class="wrap">
+    <div class="head"><div><div class="num">9</div><h2 class="title">Pelacakan KPI</h2></div><p class="lede">KPI di master program hanya bisa diukur kalau web mencatat kejadian yang tepat sejak hari pertama. Daftar ini yang perlu dipasang tim web.</p></div>
+    <div class="card c-panel s12">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>KPI</th><th>Kejadian yang dicatat</th><th>Dibaca</th></tr></thead>
+        <tbody>
+          <tr><td>Peserta seminar 500</td><td>Tiket dibuat, check-in QR, tiket hangus</td><td>Owner, event</td></tr>
+          <tr><td>Konversi seminar ke kelas 10%</td><td>Pembayaran kelas sukses, dikaitkan dengan tiket dan hadir tidaknya</td><td>Owner, marketing</td></tr>
+          <tr><td>Kelas dari YouTube 20%</td><td>Sumber kunjungan dari link khusus di deskripsi video</td><td>Marketing</td></tr>
+          <tr><td>Penyelesaian kelas 60%</td><td>Video disimak, tahap kelas, ide dan karya dikumpulkan (data langsung dari Kursi Hikmah)</td><td>Owner, mentor</td></tr>
+          <tr><td>Kepuasan seminar 4 dari 5</td><td>Jawaban survei</td><td>Event</td></tr>
+          <tr><td>Retensi 30%</td><td>Akun Thālib yang ikut kelas siklus berikutnya</td><td>Marketing</td></tr>
+          <tr><td>Tabur Amal Club</td><td>Sedekah tiket dan wakaf (data Tarahum)</td><td>Owner, Tarahum</td></tr>
+          <tr><td>Klasifikasi peserta</td><td>Simpatisan, kader, ahli dari aktivitas kelas dan kurasi</td><td>Owner, class manager</td></tr>
+        </tbody>
+      </table></div>
+      <p class="soft" style="margin-top:12px">Data peserta kelas masuk analitik Web Tabur selama mereka tergabung di program Tabur, dan dibaca melalui dashboard owner.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 10 PERJALANAN ================= -->
+<section class="slide" id="perjalanan">
+  <div class="wrap">
+    <div class="head"><div><div class="num">10</div><h2 class="title">Perjalanan petani</h2></div><p class="lede">Dari tiket gratis sampai rapor. Geser ke samping untuk melihat semua.</p></div>
+    <div class="journey-wrap" tabindex="0" aria-label="Perjalanan peserta, bisa digeser">
+      <div class="journey">
+        <div class="jstep c-green"><span class="n">1</span><h4>Masuk dengan Thālib</h4><p class="small">Kebun langsung ada, masih lahan kosong.</p><span class="who">Tabur</span></div>
+        <div class="jstep c-green"><span class="n">2</span><h4>Tiket dan sedekah</h4><p class="small">Data akun tidak diisi ulang.</p><span class="who">Tabur</span></div>
+        <div class="jstep c-green"><span class="n">3</span><h4>Bayar kelas</h4><p class="small">Midtrans, lalu kelas dibuka.</p><span class="who">Tabur</span></div>
+        <div class="jstep c-mint"><span class="n">4</span><h4>Belajar</h4><p class="small">Video, live, ide. Statusnya terkirim langsung.</p><span class="who">Kursi Hikmah</span></div>
+        <div class="jstep c-green"><span class="n">5</span><h4>Menanam</h4><p class="small">Ayat pilihannya menjadi benih di kebun.</p><span class="who">Tabur</span></div>
+        <div class="jstep c-mint"><span class="n">6</span><h4>Merawat</h4><p class="small">Menulis karya terus-menerus; tiap karya menjadi buah.</p><span class="who">Kursi Hikmah → Tabur</span></div>
+        <div class="jstep c-green"><span class="n">7</span><h4>Kurasi</h4><p class="small">Mentor memilih 10, pengampu memilih 5.</p><span class="who">Tabur</span></div>
+        <div class="jstep c-green"><span class="n">8</span><h4>Rapor</h4><p class="small">Catatan mentor, lalu siklus berikutnya.</p><span class="who">Tabur</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 11 TAHAPAN ================= -->
+<section class="slide dk" id="tahapan">
+  <div class="wrap">
+    <div class="head"><div><div class="num">11</div><h2 class="title">Empat fase pembangunan</h2></div><p class="lede">H adalah hari seminar perdana. Tanggalnya menyusul, jadi tenggat ditulis relatif terhadap H.</p></div>
+    <div class="phases">
+      <div class="card c-green phase"><div class="wk">Fase 1</div><h4>Sebelum seminar</h4><p class="small">H-45 sampai H-7</p><ul><li>Fondasi dua gedung, login Thālib, lima peran</li><li>Landing tabur.id</li><li>Tiket, sedekah Midtrans Tarahum, check-in QR</li><li>Pencatatan KPI dasar</li></ul></div>
+      <div class="card c-mint phase"><div class="wk">Fase 2</div><h4>Sebelum kelas</h4><p class="small">H sampai H+1</p><ul><li>Pembayaran kelas Midtrans</li><li>Data langsung dari Kursi Hikmah</li><li>Chat box dan notifikasi PWA</li><li>Kebun: lahan, tanam benih ayat, buah dari karya</li></ul></div>
+      <div class="card c-gray phase"><div class="wk">Fase 3</div><h4>Sebelum panen</h4><p class="small">H+22 sampai H+50</p><ul><li>Dashboard mentor dan pengampu</li><li>Rapor</li><li>Kunjungi kebun teman</li><li>Etalase dan alat publikasi host</li></ul></div>
+      <div class="card c-dark phase"><div class="wk" style="color:var(--leaf)">Fase 4</div><h4>Setelah siklus 1</h4><p class="small">Menyusul</p><ul><li>Game Kebun Tabur penuh</li><li>Tabur Amal Club, data otomatis Tarahum</li><li>Toko pre-order</li><li>Aplikasi Qur’an untuk tadabbur</li><li>Kelas on demand (diakhirkan)</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 12 WHAT IF ================= -->
+<section class="slide" id="risiko">
+  <div class="wrap">
+    <div class="head"><div><div class="num">12</div><h2 class="title">What if</h2></div><p class="lede">Hal yang paling mungkin membuat peserta bingung atau kecewa, dan antisipasinya.</p></div>
+    <div class="card c-panel s12">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>What if</th><th>Antisipasi</th><th>Penentu</th></tr></thead>
+        <tbody>
+          <tr><td>Sudah bayar, kelas belum terbuka</td><td>Pengecekan ulang otomatis ke Kursi Hikmah, tombol buka akses manual untuk host</td><td>Tim web, Kursi Hikmah</td></tr>
+          <tr><td>Peserta minta refund</td><td>Aturan tanpa refund tampil jelas dan disetujui sebelum membayar</td><td>Finance</td></tr>
+          <tr><td>Data langsung terputus</td><td>Antrean kirim ulang, data disusulkan begitu sambungan pulih</td><td>Tim web, Kursi Hikmah</td></tr>
+          <tr><td>Notifikasi tidak sampai di iPhone</td><td>Panduan pasang tabur.id ke layar utama, email sebagai cadangan</td><td>Tim web</td></tr>
+          <tr><td>Mentor terlambat mengkurasi</td><td>Tenggat dan pengingat di dashboard, rekap untuk class manager</td><td>Class manager</td></tr>
+          <tr><td>Peserta keberatan karyanya dibaca teman</td><td>Izin mencicipi bisa ditolak; pengaturan privasi kebun</td><td>Produser</td></tr>
+          <tr><td>Kursi Hikmah berubah arah</td><td>Kesepakatan tertulis tentang data Thālib dan karya peserta</td><td>Executive director</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 13 KEPUTUSAN ================= -->
+<section class="slide dk" id="keputusan">
+  <div class="wrap">
+    <div class="head"><div><div class="num">13</div><h2 class="title">Yang masih terbuka</h2></div></div>
+    <div class="bento">
+      <div class="card c-panel s6">
+        <span class="tag t-putus">Perlu keputusan bersama</span>
+        <ul class="check" style="margin-top:14px">
+          <li><span class="box"></span>Spesifikasi teknis Thālib dan aliran data langsung (dari tim Kursi Hikmah)</li>
+          <li><span class="box"></span>Kesepakatan tertulis tentang data peserta</li>
+          <li><span class="box"></span>Publikasi karya terbaik</li>
+          <li><span class="box"></span>Pemisahan ruang chat ikhwan dan akhwat</li>
+          <li><span class="box"></span>Isi milestone Tabur Amal Club bersama Tarahum</li>
+        </ul>
+      </div>
+      <div class="card c-panel s6">
+        <span class="tag t-todo">Perlu diisi produser</span>
+        <ul class="check" style="margin-top:14px">
+          <li><span class="box"></span>Aturan game Kebun Tabur</li>
+          <li><span class="box"></span>Daftar jenis benih per bidang ilmu</li>
+          <li><span class="box"></span>Harga kelas</li>
+          <li><span class="box"></span>Nama final untuk peserta (sementara: petani)</li>
+          <li><span class="box"></span>Nama menu di web dari Kamus Metafora</li>
+          <li><span class="box"></span>Isian khusus formulir tiket</li>
+          <li><span class="box"></span>Kriteria klasifikasi peserta untuk analitik</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 14 BRIEF ================= -->
+<section class="slide" id="brief">
+  <div class="wrap">
+    <div class="head"><div><div class="num">14</div><h2 class="title">Brief per tim</h2></div></div>
+    <div class="bento">
+      <div class="card c-green s6"><h3>Tim Web Tabur</h3><h4>Dari master</h4><p>tabur.id dengan fungsi di atas, login Thālib, Midtrans, chat ala Discord, PWA, lima peran dan dashboard, Kebun Tabur, pencatatan KPI, empat fase.</p><h4>Dijawab tim</h4><p class="soft">Stack, arsitektur, estimasi tiap fase.</p></div>
+      <div class="card c-mint s6"><h3>Tim Kursi Hikmah</h3><h4>Dari master</h4><p>Akun Thālib, membuka kelas setelah konfirmasi Midtrans, mengirim status kelas secara langsung, ruang kelas bernuansa Tabur, saran kelas lain saat peserta belajar.</p><h4>Dijawab tim</h4><p>Spesifikasi Thālib dan aliran data, estimasi waktu.</p></div>
+      <div class="card c-dark s6"><span class="dots"></span><h3>Tarahum</h3><div class="rule"></div><p>Midtrans Tarahum untuk sedekah tiket dengan akad pendidikan Madrasah Al-Fatih, data progres otomatis ke Web Tabur, isi milestone.</p></div>
+      <div class="card c-gray s6"><h3>Finance</h3><p>Midtrans atas rekening Media2Mimbar, aturan tanpa refund, pembagian hasil di luar sistem, harga kelas, pre-order toko.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 10 SIMULASI ================= -->
+<section class="slide" id="simulasi">
+  <div class="wrap">
+    <div class="head"><div><div class="num">15</div><h2 class="title">Simulasi Web Tabur</h2></div><p class="lede">Contoh halaman yang bisa diklik. Semua data contoh dan tidak ada yang terkirim. Coba alurnya: masuk dengan Thālib, ambil tiket, bayar kelas, kirim ide dan karya di Kursi Hikmah, lihat kebun berbuah, lalu kurasi lewat dashboard mentor, pengampu, dan host.</p></div>
+    <div id="simwrap">
+      <div class="sitemap" aria-label="Lompat ke halaman">
+        <button data-go="masuk">Masuk Thālib</button><button data-go="home">Beranda</button><button data-go="tiket">Tiket seminar</button><button data-go="kelas">Bayar kelas</button><button data-go="kh">Ruang kelas Kursi Hikmah</button><button data-go="kebun">Kebun Tabur</button><button data-go="teman">Kebun teman</button><button data-go="rapor">Rapor</button><button data-go="mentor">Dashboard mentor</button><button data-go="pengampu">Dashboard pengampu</button><button data-go="host">Dashboard host</button><button data-go="owner">Dashboard owner</button><button data-go="etalase">Etalase</button><button data-go="amal">Amal Club</button><button data-go="toko">Toko</button>
+      </div>
+      <div id="proto">
+        <div class="pbar"><span class="dots3"><i></i><i></i><i></i></span><span class="purl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5c6b55" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="purl">tabur.id</span></span></div>
+        <div id="pv"></div>
+        <div id="pchatw"></div>
+      </div>
+      <p class="simnote">Harga, tanggal, isi milestone wakaf, angka di dashboard owner, nama ayat, dan jenis benih masih contoh. Aturan game menyusul, dan tampilan game akan dikembangkan khusus. Gaya visual Kursi Hikmah di sini hanya ilustrasi. Notifikasi yang muncul di pojok kanan atas meniru notifikasi PWA di perangkat.</p>
+    </div>
+  </div>
+</section>
+
+<footer>tabur · Master Web · Draf 2 Desember 2026</footer>
+
+<script>
+(()=>{
+const wrap=document.getElementById('simwrap'), root=document.getElementById('proto'), view=document.getElementById('pv'), urlEl=document.getElementById('purl');
+if(!root) return;
+const LOGO=(document.querySelector('.newlogo')||{}).src||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
+
+/* ---------- data ---------- */
+const BENIH={
+ labu:{nama:'Labu',bidang:'Psikologi',shape:'ground',daun:'#5aa443',buah:'#ee8a2a'},
+ kurma:{nama:'Kurma',bidang:'Pendidikan',shape:'palm',daun:'#5f9a34',buah:'#9a5320'},
+ delima:{nama:'Delima',bidang:'Keluarga',shape:'round',daun:'#3f8f3a',buah:'#d6323f'},
+ anggur:{nama:'Anggur',bidang:'Ekonomi',shape:'vine',daun:'#4f9a3e',buah:'#6b3fa0'}
+};
+const AYAT=[{t:'Ayat pilihan 1 (contoh)',b:'labu'},{t:'Ayat pilihan 2 (contoh)',b:'delima'},{t:'Ayat pilihan 3 (contoh)',b:'kurma'}];
+const STAGE=['Benih','Tunas','Pohon muda','Berbuah'];
+const COL=[['#f6c445','#ee8a2a'],['#b9ea9a','#2f7a1f'],['#8fc4f2','#2b6cb0'],['#f27ab4','#b83280'],['#d4e5b8','#1e5a14'],['#e0c3a0','#8a4f1c']];
+// karya kelompok 3 (contoh) + karya milik Faiz ditambahkan saat simulasi
+const GROUP=[
+ {id:'n',a:'Nadia',j:'Luka yang Mengajari Sabar',f:'Esai',cat:'Ayat dipahami dengan baik, alur tulisan bisa lebih ringkas.'},
+ {id:'r',a:'Rafi',j:'Yang Patah Tumbuh Lagi',f:'Puisi',cat:'Diksi kuat. Hubungkan lebih jelas dengan ayatnya.'},
+ {id:'s',a:'Salma',j:'Sumur yang Tak Pernah Kering',f:'Cerpen',cat:'Imajinasi bagus. Perkuat bagian penutup.'},
+ {id:'d',a:'Dimas',j:'Catatan Tadabbur di Kereta',f:'Esai',cat:'Pengamatan sehari-hari dikaitkan dengan ayat secara wajar.'},
+ {id:'ai',a:'Aisyah',j:'Hujan yang Datang Pelan',f:'Puisi',cat:'Ringkas dan menyentuh. Coba gali satu ayat lebih dalam.'}
+];
+const FRIEND={nama:'Nadia',plots:[{k:1,b:'labu',st:3,buah:['Luka yang Mengajari Sabar','Doa yang Tertunda']},{k:6,b:'delima',st:2,buah:[]},{k:8,b:'kurma',st:1,buah:[]}]};
+const ROOMS=[
+ {n:'# forum-umum',m:[{f:'Host Tabur',t:'Selamat datang di forum umum Tabur. Silakan saling menyapa.'},{f:'Rafi',t:'Ada yang sudah menyimak video 2? Bagian akhirnya dalam sekali.'}]},
+ {n:'# grup-mentor-3',m:[{f:'Mentor',t:'Silakan tulis satu ayat dari tema yang paling menyentuhmu pekan ini.'},{f:'Nadia',t:'Saya masih merenungkan ayat tentang sabar.'}]},
+ {n:'@ Mentor (pribadi)',m:[{f:'Mentor',t:'Kalau ada yang ingin ditanyakan tentang karyamu, tulis di sini ya.'}]}
+];
+const S={route:'masuk',logged:false,chat:false,room:1,cart:0,unread:true,modal:null,
+ t:{step:0,status:'',src:'Instagram',pernah:'',hangus:false,sed:25000,done:false},
+ k:{step:0,pay:'QRIS',owned:false,agree1:false,agree2:false},
+ q:{v1:false,v2:false,live:false,ide:false},
+ g:{lv:1,xp:0,inv:[],plots:Array(12).fill(null),sel:null,tab:'kegiatan',cicip:{}},
+ karya:[], draft:{j:'',isi:''}, ide:{a:0,isi:''},
+ mentor:{pick:{n:true,r:true},cat:{},sent:false}, pengampu:{pick:{},done:false}, host:{pub:{}},
+ amal:{n:50000,pct:38}};
+GROUP.forEach(x=>S.mentor.cat[x.id]=x.cat);
+const URLS={masuk:'tabur.id/masuk',home:'tabur.id',tiket:'tabur.id/seminar',kelas:'tabur.id/kelas',kebun:'tabur.id/kebun',teman:'tabur.id/kebun/nadia',etalase:'tabur.id/etalase',amal:'tabur.id/amal-club',toko:'tabur.id/toko',akun:'tabur.id/akun',rapor:'tabur.id/rapor',mentor:'tabur.id/mentor',pengampu:'tabur.id/pengampu',host:'tabur.id/host',owner:'tabur.id/owner',lorong:'kursihikmah.id/masuk?dari=tabur',kh:'kursihikmah.id/kelas/tabur-siklus-1'};
+const NAV=[['home','Beranda'],['tiket','Seminar'],['kelas','Kelas'],['kebun','Kebun'],['etalase','Etalase'],['amal','Amal Club'],['toko','Toko']];
+const ROLE={mentor:'Mode mentor',pengampu:'Mode pengampu',host:'Mode host',owner:'Mode owner'};
+
+/* ---------- icons ---------- */
+const I={
+ seed:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#eef6e4"/><ellipse cx="12" cy="12" rx="3.5" ry="5" transform="rotate(-25 12 12)" fill="#9a6a2a"/></svg>',
+ fruit:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fde3e5"/><circle cx="12" cy="14" r="5.5" fill="#d6323f"/><path d="M12 8.5c0-2 1-3 3-3.5" stroke="#4f9a3e" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="10" cy="12.5" r="1.3" fill="#fff" opacity=".6"/></svg>',
+ tree:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#e3f2d6"/><rect x="11" y="12" width="2" height="7" fill="#7a4e2a"/><circle cx="12" cy="10" r="5" fill="#4fa83a"/></svg>',
+ chat:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>',
+ x:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ cart:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 11h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
+ check:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+ play:'<svg width="34" height="34" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="rgba(255,255,255,.9)"/><path d="M10 8l6 4-6 4z" fill="#1e5a14"/></svg>'
+};
+
+/* ---------- kebun drawing ---------- */
+const TW=64,TH=32,OX=500,OY=150;
+const T=(i,j)=>[OX+(i-j)*TW,OY+(i+j)*TH];
+const PLOT=k=>[1+(k%4),1+Math.floor(k/4)];
+function dia(x,y,s=1){return `${x},${y-TH*s} ${x+TW*s},${y} ${x},${y+TH*s} ${x-TW*s},${y}`}
+function plantSVG(b,st,x,y,k,nb){
+ const B=BENIH[b]; if(!B) return '';
+ const d=`style="animation-delay:-${(k*0.37)%3}s"`;
+ if(st===0) return `<ellipse cx="${x}" cy="${y}" rx="15" ry="6" fill="#5b3a1f"/><ellipse cx="${x}" cy="${y-4}" rx="4" ry="5.5" transform="rotate(-20 ${x} ${y-4})" fill="#e2c07a"/>`;
+ if(st===1) return `<g class="sway" ${d}><path d="M${x} ${y} q-2 -14 0 -28" stroke="#3f7f2a" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="${x-9}" cy="${y-25}" rx="10" ry="5" transform="rotate(-25 ${x-9} ${y-25})" fill="${B.daun}"/><ellipse cx="${x+9}" cy="${y-29}" rx="10" ry="5" transform="rotate(25 ${x+9} ${y-29})" fill="${B.daun}"/></g>`;
+ const big=st===3, s=big?1.25:1; let g=`<ellipse cx="${x}" cy="${y+2}" rx="${24*s}" ry="${8*s}" fill="rgba(0,0,0,.15)"/>`;
+ if(B.shape==='round'){
+  const cy=y-48*s;
+  g+=`<g class="sway" ${d}><path d="M${x-5} ${y} L${x-3} ${y-36*s} L${x+3} ${y-36*s} L${x+5} ${y}Z" fill="#7a4e2a"/>
+  <circle cx="${x-14*s}" cy="${cy+6}" r="${17*s}" fill="${B.daun}"/><circle cx="${x+14*s}" cy="${cy+6}" r="${17*s}" fill="${B.daun}"/>
+  <circle cx="${x}" cy="${cy-8*s}" r="${21*s}" fill="${B.daun}"/><circle cx="${x-6*s}" cy="${cy-14*s}" r="${9*s}" fill="#fff" opacity=".18"/>`;
+  if(big) [[-18,4],[14,10],[0,-6],[22,-8],[-8,14],[-22,-10]].forEach(([dx,dy])=>{g+=`<circle cx="${x+dx*s}" cy="${cy+dy*s}" r="5.2" fill="${B.buah}" stroke="rgba(0,0,0,.15)"/>`});
+  g+='</g>';
+ } else if(B.shape==='palm'){
+  const tx=x+5, ty=y-66*s;
+  g+=`<g class="sway" ${d}><path d="M${x} ${y} Q${x+8} ${y-34*s} ${tx} ${ty}" stroke="#8b6038" stroke-width="${8*s}" fill="none" stroke-linecap="round"/>
+  <path d="M${x+1} ${y-14*s} h8 M${x+3} ${y-30*s} h8 M${x+4} ${y-46*s} h7" stroke="#6e4a2a" stroke-width="2"/>`;
+  [[-38,8],[-26,-14],[0,-24],[26,-14],[38,8],[-10,16],[14,16]].forEach(([dx,dy])=>{g+=`<path d="M${tx} ${ty} Q${tx+dx*.6*s} ${ty+dy*s-14} ${tx+dx*s} ${ty+dy*s+8}" stroke="${B.daun}" stroke-width="${7*s}" fill="none" stroke-linecap="round"/>`});
+  if(big) [[-6,8],[0,12],[6,8],[-3,16],[4,17]].forEach(([dx,dy])=>{g+=`<circle cx="${tx+dx}" cy="${ty+dy}" r="4" fill="${B.buah}"/>`});
+  g+='</g>';
+ } else if(B.shape==='ground'){
+  g+=`<g class="sway" ${d}><path d="M${x-26} ${y-4} q14 -18 26 -6 t26 -4" stroke="#3f7f2a" stroke-width="3" fill="none"/>`;
+  [[-20,-10],[0,-16],[20,-10],[-8,-2],[12,-2]].forEach(([dx,dy])=>{g+=`<ellipse cx="${x+dx*s}" cy="${y+dy*s}" rx="${13*s}" ry="${8*s}" fill="${B.daun}" stroke="rgba(0,0,0,.08)"/>`});
+  if(!big) g+=`<circle cx="${x+4}" cy="${y-22}" r="5" fill="#f6c445"/><circle cx="${x+4}" cy="${y-22}" r="2" fill="#e9973b"/>`;
+  else [[-14,4,14],[14,2,12]].forEach(([dx,dy,r])=>{g+=`<ellipse cx="${x+dx}" cy="${y+dy-6}" rx="${r}" ry="${r*.75}" fill="${B.buah}" stroke="#b85f12" stroke-width="1.5"/><path d="M${x+dx} ${y+dy-6-r*.75} v${r*1.5}" stroke="#b85f12" stroke-width="1.3"/><path d="M${x+dx} ${y+dy-6-r*.75} l2 -5" stroke="#4f7a1f" stroke-width="3" stroke-linecap="round"/>`});
+  g+='</g>';
+ } else {
+  g+=`<g class="sway" ${d}><path d="M${x-22} ${y+4} V${y-48*s} M${x+22} ${y-4} V${y-56*s} M${x-26} ${y-46*s} L${x+26} ${y-54*s}" stroke="#8b6038" stroke-width="4" stroke-linecap="round"/>`;
+  [[-16,-46],[-4,-50],[8,-52],[18,-54],[-10,-36],[12,-40]].forEach(([dx,dy])=>{g+=`<circle cx="${x+dx}" cy="${y+dy*s}" r="${9*s}" fill="${B.daun}"/>`});
+  if(big) [[-10,-34],[12,-38]].forEach(([dx,dy])=>{[[0,0],[-4,4],[4,4],[0,8],[-2,12],[2,12]].forEach(([a,b2])=>{g+=`<circle cx="${x+dx+a}" cy="${y+dy+b2}" r="3.4" fill="${B.buah}"/>`})});
+  g+='</g>';
+ }
+ if(big&&nb) g+=`<g class="bob"><circle cx="${x+26}" cy="${y-100}" r="14" fill="#fff" stroke="#f0a830" stroke-width="3"/><text x="${x+26}" y="${y-95}" text-anchor="middle" font-size="14" font-weight="900" fill="#b8701f" font-family="Archivo,Inter,sans-serif">${nb}</text></g>`;
+ return g;
+}
+function lumbung(x,y){return `<g>
+ <ellipse cx="${x}" cy="${y+6}" rx="58" ry="20" fill="rgba(0,0,0,.15)"/>
+ <polygon points="${x},${y+20} ${x+48},${y-4} ${x+48},${y-64} ${x},${y-40}" fill="#c76a35"/>
+ <polygon points="${x},${y-40} ${x+48},${y-64} ${x+24},${y-92}" fill="#c76a35"/>
+ <polygon points="${x-48},${y-4} ${x},${y+20} ${x},${y-40} ${x-48},${y-64}" fill="#e07f44"/>
+ <polygon points="${x-24},${y-116} ${x+24},${y-92} ${x+52},${y-62} ${x+2},${y-86}" fill="#7a2e1d"/>
+ <polygon points="${x-52},${y-62} ${x+2},${y-36} ${x+26},${y-92} ${x-26},${y-118}" fill="#9b3b24"/>
+ <polygon points="${x-34},${y-6} ${x-12},${y+5} ${x-12},${y-30} ${x-34},${y-41}" fill="#fff4e0"/>
+ <path d="M${x-34} ${y-41} L${x-12} ${y+5} M${x-12} ${y-30} L${x-34} ${y-6}" stroke="#c76a35" stroke-width="3"/></g>`}
+function sumur(x,y){return `<g><ellipse cx="${x}" cy="${y+4}" rx="34" ry="12" fill="rgba(0,0,0,.15)"/>
+ <path d="M${x-26} ${y-14} v16 a26 11 0 0 0 52 0 v-16" fill="#9aa3a8"/><ellipse cx="${x}" cy="${y-14}" rx="26" ry="11" fill="#b9c2c7"/><ellipse cx="${x}" cy="${y-14}" rx="18" ry="7" fill="#3c95e0"/>
+ <path d="M${x-22} ${y-12} V${y-58} M${x+22} ${y-12} V${y-58}" stroke="#7a4e2a" stroke-width="4"/>
+ <polygon points="${x-32},${y-54} ${x},${y-74} ${x+32},${y-54}" fill="#9b3b24"/></g>`}
+function papan(x,y,nm){return `<g><path d="M${x} ${y} V${y-40}" stroke="#7a4e2a" stroke-width="5"/><rect x="${x-50}" y="${y-64}" width="100" height="28" rx="6" fill="#e2b77a" stroke="#8b6038" stroke-width="3"/><text x="${x}" y="${y-45}" font-size="13" font-weight="800" text-anchor="middle" fill="#5a3a14" font-family="Archivo,Inter,sans-serif">${esc(nm)}</text></g>`}
+function pohonHias(x,y,c){return `<ellipse cx="${x}" cy="${y+2}" rx="20" ry="7" fill="rgba(0,0,0,.13)"/><g class="sway" style="animation-delay:-${(x%7)/2}s"><rect x="${x-3}" y="${y-30}" width="6" height="30" fill="#7a4e2a"/><circle cx="${x}" cy="${y-42}" r="20" fill="${c}"/><circle cx="${x-8}" cy="${y-48}" r="8" fill="#fff" opacity=".15"/></g>`}
+function kebunSVG(plots,inter,nama,sel){
+ let s='';
+ s+=`<polygon points="116,${OY+5*TH} 500,${OY+11*TH} 500,${OY+11*TH+46} 116,${OY+5*TH+46}" fill="#9a6538"/>`;
+ s+=`<polygon points="500,${OY+11*TH} 884,${OY+5*TH} 884,${OY+5*TH+46} 500,${OY+11*TH+46}" fill="#7d4f2a"/>`;
+ s+=`<polygon points="116,${OY+5*TH} 500,${OY+11*TH} 500,${OY+11*TH+10} 116,${OY+5*TH+10}" fill="#6fb04a"/><polygon points="500,${OY+11*TH} 884,${OY+5*TH} 884,${OY+5*TH+10} 500,${OY+11*TH+10}" fill="#5e9a3e"/>`;
+ for(let i=0;i<6;i++)for(let j=0;j<6;j++){const [x,y]=T(i,j);s+=`<polygon points="${dia(x,y)}" fill="${(i+j)%2?'#8fd063':'#86c85a'}" stroke="#7dbb52" stroke-width=".8"/>`;}
+ [[0,3,10,-6],[5,2,-14,4],[3,5,8,6],[0,1,-10,2],[4,0,12,-4],[2,0,-6,8]].forEach(([i,j,dx,dy],n)=>{const [x,y]=T(i,j);s+=`<circle cx="${x+dx}" cy="${y+dy}" r="3" fill="${['#fff','#f6c445','#f27ab4'][n%3]}"/>`});
+ const items=[];
+ plots.forEach((p,k)=>{const [i,j]=PLOT(k);const [x,y]=T(i,j);
+  const isSel=inter&&sel===k;
+  let h=`<g class="${inter?'plot':''}" ${inter?`data-act="plot" data-i="${k}" role="button" tabindex="0" aria-label="Petak ${k+1}${p?': '+BENIH[p.b].nama+', '+STAGE[p.st]:': kosong'}"`:''}>`;
+  h+=`<polygon points="${x-TW*.82},${y} ${x},${y+TH*.82} ${x},${y+TH*.82+6} ${x-TW*.82},${y+6}" fill="#6b4423"/><polygon points="${x},${y+TH*.82} ${x+TW*.82},${y} ${x+TW*.82},${y+6} ${x},${y+TH*.82+6}" fill="#5a381c"/>`;
+  h+=`<polygon class="soil" points="${dia(x,y,.82)}" fill="#9c6a3d" ${isSel?'stroke="#fff" stroke-width="3.5" stroke-dasharray="7 5"':''}/>`;
+  h+=`<path d="M${x-30} ${y-6} l26 13 M${x-14} ${y-14} l26 13 M${x+2} ${y-22} l26 13" stroke="rgba(0,0,0,.12)" stroke-width="2"/>`;
+  if(p) h+=plantSVG(p.b,p.st,x,y+4,k,p.buah.length);
+  else if(isSel) h+=`<g class="bob"><circle cx="${x}" cy="${y-24}" r="13" fill="#fff"/><path d="M${x-6} ${y-24}h12M${x} ${y-30}v12" stroke="#2f7a1f" stroke-width="3" stroke-linecap="round"/></g>`;
+  h+='</g>';items.push([i+j,h]);});
+ const [lx,ly]=T(0,4);items.push([4.5,lumbung(lx,ly+8)]);
+ const [wx,wy]=T(5,1);items.push([6.1,sumur(wx,wy)]);
+ const [bx,by]=T(4,5);items.push([9.1,papan(bx,by+6,nama)]);
+ [[0,0,'#4fa83a'],[5,4,'#5fb046'],[0,2,'#3f9a3a'],[5,5,'#6cbb4e'],[2,5,'#4fa83a']].forEach(([i,j,c])=>{const [x,y]=T(i,j);items.push([i+j+.05,pohonHias(x,y+6,c)])});
+ items.sort((a,b)=>a[0]-b[0]).forEach(it=>s+=it[1]);
+ return s;
+}
+
+/* ---------- helpers ---------- */
+let toastT,notifT;
+function toast(m){let el=root.querySelector('.ptoast');if(el)el.remove();el=document.createElement('div');el.className='ptoast';el.setAttribute('role','status');el.textContent=m;root.appendChild(el);clearTimeout(toastT);toastT=setTimeout(()=>el.remove(),2600)}
+function notify(title,body){let el=root.querySelector('.pnotif');if(el)el.remove();el=document.createElement('div');el.className='pnotif';el.setAttribute('role','status');
+ el.innerHTML=`<img src="${LOGO}" alt=""><div><small>tabur.id · sekarang</small><b>${esc(title)}</b><span>${esc(body)}</span></div>`;root.appendChild(el);clearTimeout(notifT);notifT=setTimeout(()=>el.remove(),4200)}
+function floaty(k,txt){const sc=root.querySelector('.scene>svg');if(!sc)return;const [i,j]=PLOT(k);const [x,y]=T(i,j);const r=sc.getBoundingClientRect(),pr=sc.parentElement.getBoundingClientRect();
+ const el=document.createElement('div');el.className='floaty';el.textContent=txt;el.style.left=(r.left-pr.left+x/1000*r.width)+'px';el.style.top=(r.top-pr.top+(y-50)/580*r.height)+'px';sc.parentElement.appendChild(el);setTimeout(()=>el.remove(),1300)}
+function addXP(n){const g=S.g;g.xp+=n;while(g.xp>=g.lv*100){g.xp-=g.lv*100;g.lv++;setTimeout(()=>toast(`Naik level! Kebunmu sekarang Lv ${g.lv}`),700)}}
+function stepper(arr,cur){return `<div class="stepper">${arr.map((s,i)=>`<span class="${i===cur?'on':i<cur?'ok':''}">${i+1}. ${s}</span>`).join('')}</div>`}
+function qr(seed){let h=7;for(const c of seed)h=(h*31+c.charCodeAt(0))>>>0;const N=21;let s=`<svg width="150" height="150" viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges" role="img" aria-label="QR contoh"><rect width="${N}" height="${N}" fill="#fff"/>`;
+ const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#1b2616"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#1b2616"/>`;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;h=(h*1103515245+12345)>>>0;if((h>>16)&1)s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#1b2616"/>`}
+ return s+fin(0,0)+fin(14,0)+fin(0,14)+'</svg>'}
+// semua karya kelompok 3: contoh + milik Faiz
+function allKarya(){return GROUP.concat(S.karya.map((k,i)=>({id:'f'+i,a:'Faiz',j:k.j,f:'Karya',mine:true,cat:''})))}
+function published(){return allKarya().filter(k=>S.host.pub[k.id])}
+function kcard(k,i){const c=COL[i%COL.length];return `<button class="kcard" data-act="read" data-v="${k.id}"><div class="kc" style="background:linear-gradient(135deg,${c[0]},${c[1]})"><span class="pill w">${esc(k.f)}</span></div><div class="kb2"><h4>${esc(k.j)}</h4><span class="muted">${esc(k.a)} · Siklus Panen 1</span></div></button>`}
+function firstPlant(){return S.g.plots.findIndex(p=>p)}
+
+/* ---------- shared actions ---------- */
+function doIde(){if(S.q.ide)return;S.q.ide=true;const a=AYAT[S.ide.a];S.g.inv.push({ayat:a.t,b:a.b});addXP(15);
+ toast(`Ide terkirim. Benih ${BENIH[a.b].nama} (${a.t}) masuk kantong benihmu.`)}
+function doKarya(judul){const j=(judul||'').trim()||('Karya '+(S.karya.length+1));let k=firstPlant();
+ if(k<0){toast('Tanam benih ayatmu dulu di Kebun Tabur');return false}
+ S.karya.push({j,plot:k});const p=S.g.plots[k];p.buah.push(j);p.st=3;addXP(25);S.draft={j:'',isi:''};
+ toast(`Karya terkumpul. Buah "${j}" muncul di kebunmu.`);return true}
+
+/* ---------- pages ---------- */
+function header(){const role=ROLE[S.route];return `<div class="ph"><button class="plogo" data-go="home" aria-label="Beranda Tabur"><img src="${LOGO}" alt="tabur"></button>
+ ${role?`<span class="pill y">${role}</span><span style="flex:1"></span>`:`<nav class="pnav" aria-label="Menu Tabur">${NAV.map(([r,l])=>`<button data-go="${r}" class="${S.route===r?'on':''}">${l}</button>`).join('')}</nav>`}
+ <div class="pright"><button class="pcart" data-go="toko" aria-label="Keranjang">${I.cart}${S.cart?`<span>${S.cart}</span>`:''}</button><button class="pava" data-go="akun" aria-label="Akun">F</button></div></div>`}
+function foot(){return `<div class="pfoot"><span>Kelas Tabur hanya di tabur.id, ruang kelasnya di Kursi Hikmah. Satu akun Thālib.</span><span>Simulasi · data contoh</span></div>`}
+const P={};
+P.masuk=()=>`<div class="login"><div class="pcard center" style="max-width:420px;padding:32px 26px"><img src="${LOGO}" alt="tabur" style="height:44px"><h2 style="font-size:26px">Masuk ke Tabur</h2><p class="muted">Satu akun untuk seluruh ekosistem, termasuk ruang kelas di Kursi Hikmah.</p>
+ <button class="btn thalib" data-act="login"><span class="th">ث</span>Masuk dengan Thālib</button><button class="lnk" data-act="login">Belum punya akun Thālib? Daftar</button><small class="muted">Simulasi: tidak ada data yang dikirim.</small></div></div>`;
+P.home=()=>{const g=S.g;const planted=g.plots.filter(Boolean).length;return `<div class="pg">
+ <div class="hero"><div><span class="pill w">Siklus Panen 1</span><h1>Indahkan Lukamu</h1>
+ <p>Seminar offline bersama Ustadz Budi Ashari, lalu kelas tadabbur 8 pekan sampai kamu memanen karyamu sendiri.</p>
+ <div class="row"><button class="btn light" data-go="tiket">Daftar tiket gratis</button><button class="btn ghost" style="border-color:#e9ffdc;color:#e9ffdc !important" data-go="kelas">Lihat kelas</button></div><small>Tanggal dan lokasi menyusul</small></div>
+ <div class="hero-art"><svg viewBox="0 0 300 240" aria-hidden="true"><circle cx="150" cy="130" r="100" fill="rgba(255,255,255,.08)"/><path d="M70 190 Q150 160 230 190" stroke="#b9ea9a" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <ellipse cx="110" cy="70" rx="7" ry="10" transform="rotate(-25 110 70)" fill="#e9ffdc"/><ellipse cx="128" cy="104" rx="7" ry="10" transform="rotate(-25 128 104)" fill="#e9ffdc"/><ellipse cx="146" cy="138" rx="7" ry="10" transform="rotate(-25 146 138)" fill="#e9ffdc"/>
+ <path d="M190 182 V140" stroke="#e9ffdc" stroke-width="5" stroke-linecap="round"/><path d="M190 158 C176 158 166 148 164 134 C178 134 188 144 190 158Z" fill="#b9ea9a"/><path d="M190 148 C204 148 214 136 216 122 C202 122 192 132 190 148Z" fill="#e9ffdc"/></svg></div></div>
+ <div class="steps3"><div class="pcard"><span class="n">1</span><div><h4>Menabur</h4><p class="muted">Seminar offline gratis bersama Ustadz Budi.</p></div></div>
+ <div class="pcard"><span class="n">2</span><div><h4>Memupuk</h4><p class="muted">Kelas 8 pekan. Ayat yang kamu pilih menjadi benih di kebunmu.</p></div></div>
+ <div class="pcard"><span class="n">3</span><div><h4>Membesarkan</h4><p class="muted">Rawat dengan terus menulis. Setiap karya menjadi buah.</p></div></div></div>
+ <div class="grid2"><div class="pcard mini" data-go="kebun" role="button" tabindex="0"><div class="mscene"><svg viewBox="0 0 1000 580" aria-hidden="true">${kebunSVG(g.plots,false,'Kebun Faiz')}</svg></div>
+ <div class="mfoot"><div><h3 style="font-size:20px">Kebunmu</h3><span class="muted">${planted?`Lv ${g.lv} · ${planted} tanaman · ${S.karya.length} buah`:'Masih lahan kosong'}</span></div><span class="btn pri sm">Buka kebun</span></div></div>
+ <div class="pcard" style="display:flex;flex-direction:column;gap:12px"><span class="pill">Tabur Amal Club</span><h3 style="font-size:22px">Wakaf pendidikan Madrasah Al-Fatih</h3><p class="muted">Bersama Tarahum. Progres diperbarui otomatis.</p>
+ <div class="prog"><i style="width:${S.amal.pct}%"></i></div><span class="muted"><b style="color:var(--INK)">${S.amal.pct}%</b> menuju milestone 1 (contoh)</span><button class="btn ghost sm" style="align-self:flex-start" data-go="amal">Ikut beramal</button></div></div>
+ <div class="pcard row" style="justify-content:space-between"><div><h3 style="font-size:20px">Toko Tabur</h3><p class="muted">Pre-order jurnal tadabbur, tote bag, dan lainnya.</p></div><button class="btn pri sm" data-go="toko">Lihat toko</button></div></div>`};
+
+P.tiket=()=>{const t=S.t;const st=['Pilih seminar','Lengkapi tiket','Sedekah','Konfirmasi'];
+ if(t.done) return `<div class="pg"><div class="center"><span class="pill">Pendaftaran berhasil</span><h2 style="font-size:30px">Sampai jumpa di seminar, Faiz</h2><p class="muted">E-tiket juga dikirim ke email dan WhatsApp.</p></div>
+ <div class="ticket" style="max-width:720px;margin:0 auto;width:100%"><div class="tl"><span class="pill w">E-tiket · Seminar perdana</span><h2 style="font-size:30px">Indahkan Lukamu</h2><span>Bersama Ustadz Budi Ashari</span><span style="opacity:.8">Tanggal, waktu, dan lokasi menyusul</span><span style="opacity:.8">Faiz Ramadhan · Ikhwan</span></div>
+ <div class="tr">${qr('faiz'+t.src)}<small class="muted">Tunjukkan saat check-in</small></div></div>
+ <div class="pcard" style="max-width:720px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:8px"><p style="font-size:14.5px">Tiket hangus jika kamu tidak hadir di hari H.</p>${t.sed?`<p style="font-size:14.5px"><b>Jazakallahu khairan.</b> Sedekah ${rp(t.sed)} untuk Madrasah Al-Fatih tercatat. Kamu akan mendapat undangan khusus ke pertemuan offline berikutnya, tanpa perlu berebut tiket.</p>`:''}</div></div>`;
+ let b='';
+ if(t.step===0) b=`<div class="pcard"><span class="pill">Seminar perdana · gratis</span><h2 style="font-size:28px;margin:10px 0 6px">Indahkan Lukamu</h2><p class="muted">Bersama Ustadz Budi Ashari · Tanggal dan lokasi menyusul · Kuota terbatas</p>
+ <div class="rund"><div><b>Pembukaan</b>20 menit</div><div><b>Bedah tadabbur</b>75 menit</div><div><b>Survei</b>5 menit</div><div><b>Tarahum</b>15 menit</div><div><b>Dialektika</b>45 menit</div><div><b>Spill kelas</b>20 menit</div></div>
+ <div class="row" style="margin-top:16px"><button class="btn pri" data-act="t-next">Pilih seminar ini</button></div></div>`;
+ if(t.step===1) b=`<div class="two"><div class="pcard"><div class="form">
+ <label class="fld">Pekerjaan atau status<select data-bind="t.status"><option value="">Pilih</option>${['Pelajar','Mahasiswa','Pekerja','Ibu rumah tangga','Lainnya'].map(v=>`<option ${t.status===v?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label class="fld">Tahu seminar dari<select data-bind="t.src">${['Instagram','YouTube','TikTok','Teman','Kursi Hikmah'].map(v=>`<option ${t.src===v?'selected':''}>${v}</option>`).join('')}</select></label>
+ <div class="fld full">Pernah ikut kajian Ustadz Budi?<div class="chips">${['Sering','Pernah','Belum pernah'].map(v=>`<button class="chip ${t.pernah===v?'on':''}" data-act="t-pernah" data-v="${v}">${v}</button>`).join('')}</div></div>
+ <label class="toggle full"><input type="checkbox" data-act="t-hangus" ${t.hangus?'checked':''}> Saya paham tiket hangus jika saya tidak hadir di hari H.</label></div>
+ <div class="row" style="margin-top:16px"><button class="btn ghost" data-act="t-back">Kembali</button><button class="btn pri" data-act="t-next" ${t.hangus?'':'disabled'}>Lanjut</button></div></div>
+ <div class="pcard thcard"><span class="pill">Dari akun Thālib</span><div class="sum" style="margin-top:10px"><div><span>Nama</span><b>Faiz Ramadhan</b></div><div><span>Email</span><b>faiz@contoh.id</b></div><div><span>WhatsApp</span><b>0812 xxxx xxxx</b></div><div><span>Jenis kelamin</span><b>Ikhwan</b></div><div><span>Kota</span><b>Bekasi</b></div></div><p class="muted" style="margin-top:8px">Tidak perlu diisi ulang. Ubah di akun Thālib.</p></div></div>`;
+ if(t.step===2) b=`<div class="two"><div class="pcard"><h3 style="font-size:22px">Ikut bersedekah?</h3><p class="muted" style="margin:6px 0 14px">Opsional. Tiket tetap gratis.</p>
+ <div class="chips">${[0,10000,25000,50000,100000].map(v=>`<button class="chip ${t.sed===v?'on':''}" data-act="t-sed" data-v="${v}">${v?rp(v):'Nanti saja'}</button>`).join('')}</div>
+ <div class="akad"><b>Akad</b><p>Sedekah ini untuk menunjang kebutuhan pendidikan di Madrasah Al-Fatih, disalurkan melalui Tarahum.</p></div>
+ <div class="row" style="margin-top:16px"><button class="btn ghost" data-act="t-back">Kembali</button><button class="btn pri" data-act="t-next">Lanjut</button></div></div>
+ <div class="pcard" style="background:#f3f6ee"><b>Untuk pemberi sedekah</b><p class="muted" style="margin-top:6px">Undangan khusus ke pertemuan offline berikutnya, tanpa perlu berebut tiket.</p><p class="muted" style="margin-top:10px">Pembayaran langsung ke Midtrans milik Tarahum.</p></div></div>`;
+ if(t.step===3) b=`<div class="two"><div class="pcard"><div class="sum"><div><span>Seminar</span><b>Indahkan Lukamu</b></div><div><span>Nama</span><b>Faiz Ramadhan</b></div><div><span>Status</span><b>${t.status||'-'}</b></div><div><span>Tiket</span><b>Gratis</b></div><div><span>Sedekah Madrasah Al-Fatih</span><b>${t.sed?rp(t.sed):'-'}</b></div></div>
+ <div class="row" style="margin-top:16px"><button class="btn ghost" data-act="t-back">Kembali</button><button class="btn pri" data-act="t-submit">${t.sed?'Bayar sedekah (Midtrans Tarahum) dan daftar':'Daftar sekarang'}</button></div></div>
+ <div class="pcard" style="background:#f3f6ee"><b>Setelah daftar</b><ul class="muted" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"><li>E-tiket dengan QR untuk check-in</li><li>Pengingat menjelang hari H</li><li>Tiket hangus bila tidak hadir</li></ul></div></div>`;
+ return `<div class="pg"><div><h2 style="font-size:30px;margin-bottom:12px">Daftar seminar</h2>${stepper(st,t.step)}</div>${b}</div>`};
+
+P.kelas=()=>{const k=S.k;let b='';
+ if(k.owned&&k.step<3) k.step=3;
+ if(k.step===0) b=`<div class="two"><div class="pcard" style="display:flex;flex-direction:column;gap:12px"><div style="height:140px;border-radius:16px;background:linear-gradient(135deg,#1e5a14,#2b8a5e);display:grid;place-items:center;color:#e9ffdc;font:900 28px var(--display)">Indahkan Lukamu</div>
+ <span class="pill">Siklus Panen 1 · 8 pekan</span><h3 style="font-size:24px">Kelas tadabbur tematik</h3><ul class="muted" style="display:flex;flex-direction:column;gap:6px"><li>2 video Ustadz Budi Ashari, sekitar 1 jam</li><li>Live dan bimbingan mentor per kelompok</li><li>Dari ide ke karya, bentuk bebas, tanpa batas minimal panjang</li><li>Rapor berisi catatan mentor</li></ul>
+ <div class="row" style="justify-content:space-between"><b style="font-size:20px">Harga menyusul</b><button class="btn pri" data-act="k-step" data-v="1">Lihat detail</button></div></div>
+ <div class="pcard" style="background:#f3f6ee"><b>Hanya di tabur.id</b><p class="muted" style="margin-top:6px">Kelas Tabur dibeli di sini dan dipelajari di ruang kelas Kursi Hikmah dengan akun Thālib yang sama.</p></div></div>`;
+ if(k.step===1) b=`<div class="two"><div class="pcard"><h3 style="font-size:22px;margin-bottom:12px">Alur 8 pekan</h3><div class="weeks">
+ <div><b>Pekan 1–3</b>Melihat dan membongkar: video Ustadz Budi, live bersama mentor</div><div><b>Pekan 4</b>Ide: memilih ayat, ayat menjadi benih di kebunmu</div><div><b>Pekan 5–6</b>Menulis karya; setiap karya menjadi buah</div><div><b>Pekan 7</b>Kurasi oleh mentor dan pengampu</div><div><b>Pekan 8</b>Panen: rapor dan 5 karya terbaik</div></div></div>
+ <div class="pcard" style="display:flex;flex-direction:column;gap:12px"><b>Tanpa ujian</b><p class="muted">Selesai berarti video disimak dan karya dikumpulkan.</p>
+ <button class="btn pri" data-act="k-step" data-v="2">Ambil kelas</button><button class="btn ghost" data-act="k-step" data-v="0">Kembali</button></div></div>`;
+ if(k.step===2) b=`<div class="two"><div class="pcard"><h3 style="font-size:22px;margin-bottom:12px">Bayar lewat Midtrans</h3><div class="pay">${['QRIS','Virtual account','E-wallet','Kartu kredit'].map(m=>`<button class="${k.pay===m?'on':''}" data-act="k-pay" data-v="${m}">${m}<span>${k.pay===m?I.check:''}</span></button>`).join('')}</div></div>
+ <div class="pcard"><div class="sum"><div><span>Kelas</span><b>Indahkan Lukamu</b></div><div><span>Harga</span><b>Menyusul</b></div><div><span>Metode</span><b>${k.pay}</b></div></div>
+ <label class="toggle" style="margin-top:14px"><input type="checkbox" data-act="k-agree1" ${k.agree1?'checked':''}> Saya paham kelas tidak dapat di-refund.</label>
+ <label class="toggle" style="margin-top:8px"><input type="checkbox" data-act="k-agree2" ${k.agree2?'checked':''}> Selama tergabung di program Tabur, data kelas saya masuk analitik Web Tabur.</label>
+ <button class="btn pri" style="width:100%;margin-top:16px" data-act="k-confirm" ${k.agree1&&k.agree2?'':'disabled'}>Bayar (simulasi)</button><button class="btn ghost" style="width:100%;margin-top:8px" data-act="k-step" data-v="1">Kembali</button></div></div>`;
+ if(k.step===3) b=`<div class="pcard center" style="padding:36px 20px"><div class="ok-big"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#1e5a14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+ <h2 style="font-size:28px">Pembayaran terkonfirmasi</h2><p class="muted" style="max-width:440px">Kursi Hikmah sudah membuka kelasmu. Kamu juga sudah masuk grup mentor di chat. Izinkan notifikasi supaya pesan mentor muncul di perangkatmu.</p><div class="row"><button class="btn pri" data-act="k-enter">Masuk ruang kelas</button><button class="btn ghost" data-act="notif-allow">Izinkan notifikasi</button></div></div>`;
+ return `<div class="pg"><div><h2 style="font-size:30px;margin-bottom:12px">Kelas Tabur</h2>${stepper(['Pilih kelas','Detail','Bayar','Selesai'],k.step)}</div>${b}</div>`};
+
+P.lorong=()=>`<div class="lorong"><div class="lw"><div class="door"></div><span class="khbadge">Dari Tabur</span><h2 style="font-size:28px">Kamu memasuki Kursi Hikmah, ruang belajar Tabur</h2><p style="opacity:.8">Akun Thālib yang sama, tidak perlu masuk ulang.</p><div class="ldots"><i></i><i></i><i></i></div></div></div>`;
+
+P.kh=()=>{const q=S.q;const steps=[q.v1,q.v2,q.live,q.ide,S.karya.length>0];const n=steps.filter(Boolean).length;
+ const vid=(id,t,d)=>`<div class="khcard vid"><div class="scr">${I.play}</div><div style="display:flex;flex-direction:column;gap:6px"><b>${t}</b><span class="muted">${d}</span>${q[id]?`<span class="done">${I.check} Sudah disimak</span>`:`<button class="btn pri sm" style="align-self:flex-start" data-act="kh" data-v="${id}">Tandai sudah disimak</button>`}</div></div>`;
+ return `<div class="kh"><div class="khh"><span class="khlogo">Kursi Hikmah</span><span class="khbadge">Kelas Tabur</span><span class="sp"></span><button class="btn ghost sm" data-go="kebun">Kebun Tabur</button><button class="btn ghost sm" data-go="home">Kembali ke Tabur</button></div>
+ <div class="khb"><div style="display:flex;flex-direction:column;gap:14px"><div class="khtitle"><span class="muted">Siklus Panen 1 · Tadabbur tematik</span><h2>Indahkan Lukamu</h2><div class="prog"><i style="width:${Math.round(n/5*100)}%"></i></div><span class="muted" style="display:block;margin-top:6px">${n} dari 5 langkah</span></div>
+ <div class="mod"><h4>Pekan 1–3 · Melihat dan membongkar</h4>${vid('v1','Video 1 · Ustadz Budi Ashari','Sekitar 30 menit')}${vid('v2','Video 2 · Ustadz Budi Ashari','Sekitar 30 menit')}
+ <div class="khcard row" style="justify-content:space-between"><div><b>Live bersama mentor</b><p class="muted">Jadwal menyusul</p></div>${q.live?`<span class="done">${I.check} Hadir</span>`:`<button class="btn pri sm" data-act="kh" data-v="live">Hadir</button>`}</div></div>
+ <div class="mod"><h4>Pekan 4 · Ide</h4><div class="khcard" style="display:flex;flex-direction:column;gap:10px">${q.ide?`<span class="done">${I.check} Ide terkirim. ${esc(AYAT[S.ide.a].t)} menjadi benih ${BENIH[AYAT[S.ide.a].b].nama} di kebunmu.</span>`:`<label class="fld">Ayat yang kamu pilih<select data-bind="ide.a">${AYAT.map((a,i)=>`<option value="${i}" ${+S.ide.a===i?'selected':''}>${a.t} · bidang ${BENIH[a.b].bidang}</option>`).join('')}</select></label><label class="fld">Ide yang muncul<textarea data-bind="ide.isi" placeholder="Tulis idemu di sini">${esc(S.ide.isi)}</textarea></label><button class="btn pri sm" style="align-self:flex-start" data-act="kh" data-v="ide">Kirim ide</button>`}</div></div>
+ <div class="mod"><h4>Pekan 5–6 · Karya</h4><div class="khcard" style="display:flex;flex-direction:column;gap:10px">${S.karya.length?`<span class="done">${I.check} ${S.karya.length} karya terkumpul. Rawat terus tanamanmu dengan menulis.</span>`:''}
+ <label class="fld">Judul karya<input data-bind="draft.j" value="${esc(S.draft.j)}" placeholder="Judul karyamu" autocomplete="off"></label><label class="fld">Karyamu, bentuk bebas, tanpa batas minimal<textarea data-bind="draft.isi" placeholder="Tulis atau tempel karyamu">${esc(S.draft.isi)}</textarea></label>
+ <button class="btn pri sm" style="align-self:flex-start" data-act="kh" data-v="karya" ${q.ide?'':'disabled'}>${S.karya.length?'Kumpulkan karya lagi':'Kumpulkan karya'}</button>${q.ide?'':'<span class="muted">Terbuka setelah ide dikirim</span>'}</div></div>
+ <div class="mod"><h4>Pekan 7–8 · Kurasi dan rapor</h4><div class="khcard row" style="justify-content:space-between"><div><b>${S.pengampu.done?'Rapor sudah terbit':'Menunggu kurasi'}</b><p class="muted">Mentor memilih 10 karya, Ustadz Budi memilih 5. Rapor dikirim ke Web Tabur.</p></div>${S.pengampu.done?`<button class="btn ghost sm" style="border-color:#1e5a14;color:#1e5a14 !important" data-go="rapor">Lihat rapor</button>`:''}</div></div></div>
+ <div class="khside"><div class="khcard"><b>Data langsung ke Tabur</b><p class="muted" style="margin:4px 0 8px">Status belajarmu terkirim saat itu juga.</p><ul class="kabar">
+ ${[['Video yang sedang disimak',q.v2?'Video 2 selesai':q.v1?'Video 2':'Video 1'],['Tahap kelas',S.karya.length?'Karya':q.ide?'Ide → karya':q.v1?'Membongkar':'Melihat'],['Ide',q.ide?'Terkirim':'Belum'],['Karya',S.karya.length+' terkumpul']].map(([a,b2])=>`<li><span>${a}<br><small class="muted">${b2}</small></span></li>`).join('')}</ul></div>
+ <div class="khcard"><b>Mentormu</b><p class="muted">Grup Mentor 3. Chat pribadi ke mentor ada di chat box, sama dengan di Tabur.</p></div></div></div>
+ <div style="padding:0 20px 80px;max-width:1100px;margin:0 auto"><div class="sechead"><h3 style="font-size:20px">Saran dari Kursi Hikmah</h3></div><div class="courses">
+ ${[['Kelas A','#c9dde6','#0f2a36'],['Kelas B','#f3e3c3','#8a4f1c'],['Kelas C','#dfe8d4','#1e5a14']].map(([t,a,c])=>`<div class="course"><div class="cv" style="background:linear-gradient(135deg,${a},${c})"></div><div><b>${t}</b><p class="muted">Rekomendasi tim Kursi Hikmah (contoh)</p></div></div>`).join('')}</div></div></div>`};
+
+function kebunHUD(nama,lv,xp,stats){return `<div class="hud"><div class="lvcard"><span class="lvb">${lv}</span><div><b>${esc(nama)}</b><div class="xp"><i style="width:${xp}%"></i></div></div></div><div class="res">${stats.map(([ic,n,l])=>`<span>${ic}<b>${n}</b><small>${l}</small></span>`).join('')}</div></div>`}
+const CLOUDS=[[30,0,38],[110,-14,55],[200,-30,46]].map(([t,dl,du])=>`<div class="cloud" style="top:${t}px;animation-duration:${du}s;animation-delay:${dl}s"></div>`).join('');
+P.kebun=()=>{const g=S.g;const owned=S.k.owned;const planted=g.plots.filter(Boolean).length;
+ const stats=[[I.seed,g.inv.length,'Benih'],[I.tree,planted,'Tanaman'],[I.fruit,S.karya.length,'Buah']];
+ let body='';
+ if(!owned) body=`<b>Lahan kosong</b><p class="muted">Kebunmu sudah ada sejak kamu punya akun. Benih pertama ditanam di kelas: ayat yang kamu pilih menjadi benih.</p><button class="gbtn go" data-go="kelas">Lihat kelas</button>`;
+ else if(g.tab==='kegiatan'){const acts=[
+   ['Simak video 1 dan 2',S.q.v1&&S.q.v2,'Status terkirim langsung dari Kursi Hikmah','video'],
+   ['Kirim ide: pilih ayat',S.q.ide,'Ayatmu menjadi benih di kantong','ide'],
+   ['Tanam benih ayat',planted>0,'Cara tanam: ketuk petak tanah lalu pilih benih',null],
+   ['Rawat dengan menulis karya',S.karya.length>0,'Setiap karya menjadi buah. Boleh terus-menerus','karya']];
+  body=`<p class="muted">Kegiatan kelas yang menumbuhkan kebunmu. Aturan game lengkap menyusul.</p>${acts.map(([j,ok,ket,v])=>`<div class="quest ${ok?'ok':''}"><div class="qt"><span>${j}</span>${ok?`<span class="done">${I.check}</span>`:''}</div><span class="muted" style="font-size:12.5px">${ket}</span>${v&&(!ok||v==='karya')?`<div class="row"><button class="gbtn" style="padding:6px 10px;font-size:12.5px" data-act="k-go-kh">Kerjakan di kelas</button><button class="gbtn go" style="padding:6px 10px;font-size:12.5px" data-act="simq" data-v="${v}" ${(v==='karya'&&!planted)?'disabled':''}>Simulasikan</button></div>`:''}</div>`).join('')}`;}
+ else if(g.tab==='lahan'){const p=g.sel==null?undefined:g.plots[g.sel];
+  if(g.sel==null) body=`<p class="muted">Ketuk petak tanah untuk menanam benih ayat atau melihat tanamanmu.</p>`;
+  else if(!p) body=`<b>Petak ${g.sel+1} · kosong</b><p class="muted">Pilih benih ayat dari kantongmu.</p>${g.inv.length?`<div class="seedlist">${g.inv.map((s,i)=>`<button class="seedbtn" data-act="plant" data-v="${i}"><svg width="44" height="44" viewBox="-30 -50 60 60">${plantSVG(s.b,1,0,0,0)}</svg>${BENIH[s.b].nama}<small>${esc(s.ayat)}</small></button>`).join('')}</div>`:`<p class="draft">Kantong benihmu kosong. Benih didapat saat kamu memilih ayat di tahap ide.</p>`}`;
+  else {const B=BENIH[p.b];body=`<div style="display:flex;gap:12px;align-items:center"><svg width="70" height="80" viewBox="-45 -110 90 120" aria-hidden="true">${plantSVG(p.b,p.st,0,0,0)}</svg><div><b style="font-size:17px">${B.nama}</b><p class="muted">${esc(p.ayat)} · bidang ${B.bidang}</p></div></div>
+   <div class="stage">${STAGE.map((_,i)=>`<i class="${i<=p.st?'on':''}"></i>`).join('')}</div>
+   <b>Buah (${p.buah.length})</b>${p.buah.length?p.buah.map(j=>`<div class="quest"><span>${esc(j)}</span></div>`).join(''):'<p class="muted">Belum berbuah. Rawat dengan menulis karya.</p>'}
+   <button class="gbtn yl" data-act="k-go-kh">Rawat: tulis karya</button>`;}}
+ else if(g.tab==='teman') body=`<b>Kunjungi kebun teman</b><p class="muted">Fase 3. Kamu hanya melihat judul buahnya; untuk membaca, minta izin mencicipi.</p><button class="gbtn go" data-go="teman">Kunjungi kebun Nadia</button>`;
+ return `<div class="kbw"><div class="scene">${CLOUDS}${kebunHUD('Kebun Faiz',g.lv,Math.min(100,g.xp/(g.lv*100)*100),stats)}
+ <svg viewBox="0 0 1000 580" role="group" aria-label="Kebun Tabur">${kebunSVG(g.plots,owned,'Kebun Faiz',g.sel)}</svg>
+ ${owned?'':`<div class="empty"><b>Lahan kosong</b><span>Benih pertama ditanam di kelas</span></div>`}</div>
+ <aside class="kpanel">${owned?`<div class="ktabs">${[['kegiatan','Kegiatan'],['lahan','Lahan'],['teman','Teman']].map(([v,l])=>`<button class="${g.tab===v?'on':''}" data-act="ktab" data-v="${v}">${l}</button>`).join('')}</div>`:''}<div class="kbody">${body}<p class="draft">Daftar jenis benih dan aturan game menyusul. Tampilan game akan dikembangkan khusus.</p></div></aside></div>`};
+
+P.teman=()=>{const plots=Array(12).fill(null);FRIEND.plots.forEach(p=>plots[p.k]={b:p.b,st:p.st,buah:p.buah,ayat:''});
+ const fr=FRIEND.plots.flatMap(p=>p.buah.map(j=>({j,b:p.b})));
+ return `<div class="kbw"><div class="scene">${CLOUDS}${kebunHUD('Kebun Nadia',3,40,[[I.tree,3,'Tanaman'],[I.fruit,fr.length,'Buah']])}
+ <svg viewBox="0 0 1000 580" role="img" aria-label="Kebun Nadia">${kebunSVG(plots,false,'Kebun Nadia')}</svg></div>
+ <aside class="kpanel"><div class="kbody"><span class="pill y">Fase 3</span><b>Buah di kebun Nadia</b><p class="muted">Hanya judul yang terlihat. Minta izin untuk mencicipi.</p>
+ ${fr.map((f,i)=>{const st=S.g.cicip[i];return `<div class="quest"><div class="qt"><span>${esc(f.j)}</span></div><span class="muted" style="font-size:12.5px">Buah ${BENIH[f.b].nama}</span>${st==='ok'?`<button class="gbtn go" data-act="cicip-baca" data-v="${i}">Baca karya</button>`:st==='wait'?'<span class="muted">Menunggu izin Nadia…</span>':`<button class="gbtn yl" data-act="cicip" data-v="${i}">Minta izin mencicipi</button>`}</div>`}).join('')}
+ <button class="gbtn" data-go="kebun">Kembali ke kebunku</button></div></aside></div>`};
+
+P.etalase=()=>{const list=published();
+ return `<div class="pg"><div><h2 style="font-size:30px">Etalase karya</h2><p class="muted" style="margin:6px 0 14px">Karya yang dipindahkan host ke tampilan umum. Mekanisme publikasi masih dibicarakan.</p></div>
+ ${list.length?`<div class="karyas">${list.map(kcard).join('')}</div>`:`<div class="pcard center" style="padding:36px"><b>Belum ada karya yang dipublikasikan</b><p class="muted">Coba alurnya: dashboard mentor → pengampu → host.</p><button class="btn ghost sm" data-go="mentor">Buka dashboard mentor</button></div>`}</div>`};
+
+P.amal=()=>`<div class="pg"><div class="two"><div class="pcard" style="display:flex;flex-direction:column;gap:14px"><span class="pill">Tabur Amal Club · bersama Tarahum</span><h2 style="font-size:28px">Wakaf pendidikan Madrasah Al-Fatih</h2>
+ <div class="prog" style="height:14px"><i style="width:${S.amal.pct}%"></i></div><span class="muted"><b style="color:var(--INK)">${S.amal.pct}%</b> menuju milestone 1 · diperbarui otomatis dari Tarahum</span>
+ <div class="ms">${['Milestone 1','Milestone 2','Milestone 3'].map((m,i)=>`<div><i>${i+1}</i><span><b>${m}</b><br><span class="muted">Isi dan target diisi bersama Tarahum</span></span></div>`).join('')}</div></div>
+ <div class="pcard" style="display:flex;flex-direction:column;gap:12px"><b>Ikut berwakaf</b><div class="chips">${[25000,50000,100000,250000].map(v=>`<button class="chip ${S.amal.n===v?'on':''}" data-act="amal-n" data-v="${v}">${rp(v)}</button>`).join('')}</div>
+ <button class="btn pri" data-act="amal-go">Wakaf ${rp(S.amal.n)} (simulasi)</button><p class="muted">Sedekah saat daftar tiket seminar juga tercatat di sini.</p></div></div></div>`;
+
+const PROD=[['Jurnal tadabbur','#d4e5b8','#1e5a14'],['Tote bag Tabur','#f3e3c3','#8a4f1c'],['Kaos Menabur','#c9dde6','#0f2a36'],['Stiker benih','#fde3e5','#d6323f']];
+P.toko=()=>`<div class="pg"><div><h2 style="font-size:30px">Toko Tabur</h2><p class="muted" style="margin-top:6px">Pre-order. Harga menyusul.</p></div>
+ <div class="prod">${PROD.map(([n,a,c],i)=>`<div class="pcard"><div class="pv" style="background:linear-gradient(135deg,${a},${c})"><img src="${LOGO}" alt="" style="width:55%;filter:brightness(0) invert(1);opacity:.9"></div><b>${n}</b><span class="muted">Harga menyusul</span><button class="btn ghost sm" data-act="cart" data-v="${i}">Pre-order</button></div>`).join('')}</div></div>`;
+
+P.akun=()=>{const g=S.g,k=S.k,t=S.t;return `<div class="pg"><div class="pcard" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span class="pava" style="width:64px;height:64px;font-size:26px;display:grid;place-items:center;border-radius:50%">F</span><div><h2 style="font-size:26px">Faiz Ramadhan</h2><span class="muted">Petani · akun Thālib faiz@contoh.id</span></div></div>
+ <div class="acc"><div class="pcard" style="display:flex;flex-direction:column;gap:8px"><span class="pill">Di Tabur</span><div class="sum"><div><span>Tiket seminar</span><b>${t.done?'Terdaftar':'Belum'}</b></div><div><span>Kebun</span><b>${g.plots.some(Boolean)?'Lv '+g.lv:'Lahan kosong'}</b></div><div><span>Rapor</span><b>${S.pengampu.done?'Terbit':'Belum'}</b></div></div>${S.pengampu.done?`<button class="btn pri sm" style="align-self:flex-start" data-go="rapor">Lihat rapor</button>`:''}</div>
+ <div class="pcard" style="display:flex;flex-direction:column;gap:8px;background:#eef3f6;border-color:#dde4e8"><span class="pill" style="background:#0f2a36;color:#fff">Di Kursi Hikmah</span><div class="sum"><div><span>Kelas aktif</span><b>${k.owned?'Indahkan Lukamu':'Belum ada'}</b></div><div><span>Karya</span><b>${S.karya.length}</b></div></div>${k.owned?`<button class="btn pri sm" style="align-self:flex-start" data-act="k-enter">Masuk ruang kelas</button>`:''}</div></div>
+ <div class="pcard"><p class="muted">Selama tergabung di program Tabur, data kelasmu masuk analitik Web Tabur. Kebijakan privasi mengikuti UU Pelindungan Data Pribadi.</p></div></div>`};
+
+P.rapor=()=>{const mine=allKarya().filter(k=>k.mine);const cat=S.mentor.cat.faiz||'Catatan mentor tampil di sini setelah mentor menulisnya.';
+ return `<div class="pg"><div><span class="pill">Rapor · Siklus Panen 1</span><h2 style="font-size:30px;margin-top:8px">Rapor Faiz</h2></div>
+ ${S.pengampu.done?'':`<div class="pcard"><p class="muted">Rapor terbit setelah kurasi pengampu selesai. Coba alurnya lewat dashboard mentor dan pengampu.</p></div>`}
+ <div class="two"><div class="pcard" style="display:flex;flex-direction:column;gap:10px"><b>Catatan mentor</b><p>${esc(cat)}</p><b style="margin-top:8px">Karya</b>${mine.length?mine.map(k=>`<div class="quest"><div class="qt"><span>${esc(k.j)}</span></div><span class="muted" style="font-size:12.5px">${S.pengampu.pick[k.id]&&S.pengampu.done?'5 karya terbaik pilihan Ustadz Budi':S.mentor.pick[k.id]&&S.mentor.sent?'10 karya terbaik pilihan mentor':'Terkumpul'}</span></div>`).join(''):'<p class="muted">Belum ada karya.</p>'}</div>
+ <div class="pcard" style="background:#f3f6ee;display:flex;flex-direction:column;gap:8px"><b>Kebun</b><span class="muted">Lv ${S.g.lv} · ${S.g.plots.filter(Boolean).length} tanaman · ${S.karya.length} buah</span><b style="margin-top:8px">Kegiatan</b><span class="muted">Video ${[S.q.v1,S.q.v2].filter(Boolean).length}/2 · Live ${S.q.live?'hadir':'-'} · Ide ${S.q.ide?'terkirim':'-'}</span></div></div></div>`};
+
+P.mentor=()=>{const list=allKarya();const m=S.mentor;const n=Object.values(m.pick).filter(Boolean).length;
+ return `<div class="pg"><div><h2 style="font-size:30px">Dashboard mentor</h2><p class="muted" style="margin-top:6px">Karya Kelompok 3, sudah terkelompok otomatis. Pilih 10 terbaik dan tulis catatan untuk rapor setiap petani.</p></div>
+ <div class="pcard row" style="justify-content:space-between"><b>${n} dari 10 dipilih</b>${m.sent?`<span class="done">${I.check} Terkirim ke pengampu</span>`:`<button class="btn pri sm" data-act="m-send" ${n?'':'disabled'}>Kirim ke pengampu</button>`}</div>
+ <div class="dash">${list.map(k=>`<div class="drow ${m.pick[k.id]?'on':''}"><div class="dmain"><label class="toggle"><input type="checkbox" data-act="m-pick" data-v="${k.id}" ${m.pick[k.id]?'checked':''} ${m.sent?'disabled':''}> <span><b>${esc(k.j)}</b><br><small class="muted">${esc(k.a)} · ${esc(k.f)}</small></span></label><button class="lnk" data-act="read" data-v="${k.id}">Baca</button></div>
+ <label class="fld">Catatan rapor untuk ${esc(k.a)}<textarea data-bind="mcat.${k.mine?'faiz':k.id}" placeholder="Wajib diisi" ${m.sent?'disabled':''}>${esc(m.cat[k.mine?'faiz':k.id]||'')}</textarea></label></div>`).join('')}</div>
+ ${list.some(k=>k.mine)?'':'<p class="muted">Karya Faiz muncul di sini setelah dikumpulkan di ruang kelas.</p>'}</div>`};
+
+P.pengampu=()=>{const m=S.mentor,pa=S.pengampu;const list=allKarya().filter(k=>m.pick[k.id]);const n=Object.values(pa.pick).filter(Boolean).length;
+ return `<div class="pg"><div><h2 style="font-size:30px">Dashboard pengampu</h2><p class="muted" style="margin-top:6px">Karya pilihan para mentor. Pilih 5 karya terbaik.</p></div>
+ ${!m.sent?`<div class="pcard"><p class="muted">Belum ada kiriman dari mentor.</p><button class="btn ghost sm" style="margin-top:10px" data-go="mentor">Buka dashboard mentor</button></div>`:`
+ <div class="pcard row" style="justify-content:space-between"><b>${n} dari 5 dipilih</b>${pa.done?`<span class="done">${I.check} Ditetapkan, rapor terbit</span>`:`<button class="btn pri sm" data-act="p-done" ${n?'':'disabled'}>Tetapkan 5 karya terbaik</button>`}</div>
+ <div class="dash">${list.map(k=>`<div class="drow ${pa.pick[k.id]?'on':''}"><div class="dmain"><label class="toggle"><input type="checkbox" data-act="p-pick" data-v="${k.id}" ${pa.pick[k.id]?'checked':''} ${pa.done?'disabled':''}> <span><b>${esc(k.j)}</b><br><small class="muted">${esc(k.a)} · Kelompok 3</small></span></label><button class="lnk" data-act="read" data-v="${k.id}">Baca</button></div></div>`).join('')}</div>`}</div>`};
+
+P.host=()=>{const best=allKarya().filter(k=>S.pengampu.pick[k.id]&&S.pengampu.done);
+ return `<div class="pg"><div><h2 style="font-size:30px">Dashboard host</h2><p class="muted" style="margin-top:6px">Pengelola konten. Hanya host yang memindahkan karya ke tampilan umum.</p></div>
+ <div class="pcard"><b>Karya terbaik siap dipublikasikan</b>${best.length?`<div class="dash" style="margin-top:10px">${best.map(k=>`<div class="drow"><div class="dmain"><span><b>${esc(k.j)}</b><br><small class="muted">${esc(k.a)}</small></span><button class="btn sm ${S.host.pub[k.id]?'ghost':'pri'}" data-act="h-pub" data-v="${k.id}">${S.host.pub[k.id]?'Tarik dari etalase':'Publikasikan ke etalase'}</button></div></div>`).join('')}</div>`:'<p class="muted" style="margin-top:8px">Belum ada. Menunggu keputusan pengampu.</p>'}</div>
+ <div class="acc"><div class="pcard"><b>Konten lain</b><ul class="muted" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"><li>Halaman seminar dan kelas</li><li>Produk pre-order</li><li>Moderasi forum umum</li></ul></div><div class="pcard"><b>Kelas</b><p class="muted" style="margin-top:8px">Buka akses manual bila pembayaran terkonfirmasi tetapi kelas belum terbuka.</p></div></div></div>`};
+
+P.owner=()=>{const kpi=[['Tiket dibuat','512','target 500'],['Hadir (check-in)','431','84% dari tiket'],['Peserta kelas','47','konversi 10,9%'],['Kelas dari YouTube','11','23% dari kelas'],['Penyelesaian kelas','62%','target 60%'],['Sedekah tiket','Rp18,4 jt','ke Tarahum']];
+ return `<div class="pg"><div><h2 style="font-size:30px">Dashboard owner</h2><p class="muted" style="margin-top:6px">Analitik dan sistem. Angka di bawah contoh.</p></div>
+ <div class="kpis">${kpi.map(([a,b2,c])=>`<div class="pcard"><span class="muted">${a}</span><b class="kv2">${b2}</b><small class="muted">${c}</small></div>`).join('')}</div>
+ <div class="two"><div class="pcard"><b>Klasifikasi peserta kelas</b>${[['Simpatisan',58],['Kader',34],['Ahli',8]].map(([a,v])=>`<div style="margin-top:10px"><div class="row" style="justify-content:space-between"><span>${a}</span><b>${v}%</b></div><div class="prog"><i style="width:${v}%"></i></div></div>`).join('')}<p class="draft" style="margin-top:12px">Kriteria klasifikasi menyusul.</p></div>
+ <div class="pcard"><b>Kejadian terbaru</b><ul class="muted" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:13.5px"><li>tiket.dibuat · sumber Instagram</li><li>kelas.dibayar · Midtrans QRIS</li><li>kelas.dibuka · dari Kursi Hikmah</li><li>video.disimak · video 1, 64%</li><li>karya.dikumpulkan · kelompok 3</li></ul></div></div></div>`};
+
+/* ---------- chat ---------- */
+function chatHTML(){const R=ROOMS[S.room];const kh=S.route==='kh'||S.route==='lorong';
+ let h=`<button class="pchatb" data-act="chat" aria-label="${S.chat?'Tutup chat':'Buka chat'}">${S.chat?I.x:I.chat}${S.unread&&!S.chat?'<span class="bd"></span>':''}</button>`;
+ if(S.chat) h+=`<div class="pchat" role="dialog" aria-label="Chat Tabur"><div class="pch"><b>Chat Tabur</b><small>Kamu di ${kh?'Kursi Hikmah':'Tabur'}. Chat yang sama di kedua gedung.</small></div>
+ <div class="pcwrap"><nav class="prooms" aria-label="Ruang chat"><small>Ruang</small>${ROOMS.map((r,i)=>`<button class="${i===S.room?'on':''}" data-act="room" data-v="${i}">${r.n}</button>`).join('')}</nav>
+ <div class="pcmain"><div class="pmsgs">${R.m.map(m=>`<div class="msg ${m.me?'me':''}">${m.me?'':`<b>${esc(m.f)}</b>`}${esc(m.t)}</div>`).join('')}</div>
+ <form class="pform" data-form="chat"><input name="m" placeholder="Pesan ke ${esc(R.n)}" autocomplete="off" aria-label="Pesan"><button class="btn pri sm">Kirim</button></form></div></div></div>`;
+ return h}
+function renderChat(){let c=root.querySelector('#pchatw');if(S.route==='masuk'){c.innerHTML='';return}c.innerHTML=chatHTML();const m=c.querySelector('.pmsgs');if(m)m.scrollTop=m.scrollHeight}
+
+/* ---------- render ---------- */
+let lorongT;
+function render(keepScroll){const r=S.route;const kh=r==='kh'||r==='lorong';const bare=kh||r==='masuk';root.classList.toggle('is-kh',kh);
+ urlEl.textContent=URLS[r];const st=view.scrollTop;
+ view.innerHTML=(bare?'':header())+P[r]()+(bare||r==='kebun'||r==='teman'?'':foot());
+ view.scrollTop=keepScroll?st:0;
+ root.querySelectorAll('.pmodal').forEach(x=>x.remove());
+ if(S.modal){const m=document.createElement('div');m.className='pmodal';m.innerHTML=`<div class="pcard" role="dialog" aria-label="${esc(S.modal.j)}"><div class="row" style="justify-content:space-between"><span class="pill">${esc(S.modal.tag)}</span><button class="lnk" data-act="close" aria-label="Tutup">${I.x}</button></div><h2 style="font-size:28px">${esc(S.modal.j)}</h2><span class="muted">oleh ${esc(S.modal.a)} · Siklus Panen 1</span>${S.modal.isi?`<p style="white-space:pre-wrap">${esc(S.modal.isi)}</p>`:Array.from({length:8},(_,i)=>`<div class="ph-line" style="width:${[100,96,88,100,72,100,92,60][i]}%"></div>`).join('')+'<p class="muted">Isi karya tampil di sini.</p>'}</div>`;root.appendChild(m)}
+ wrap.querySelectorAll('.sitemap button').forEach(b=>b.classList.toggle('on',b.dataset.go===r||(b.dataset.go==='kh'&&r==='lorong')));
+ renderChat();
+ clearTimeout(lorongT);if(r==='lorong') lorongT=setTimeout(()=>{if(S.route==='lorong'){S.route='kh';render()}},2200);
+}
+function go(r){if(r!=='masuk'&&!S.logged){S.logged=true}
+ if((r==='kh'||r==='teman')&&!S.k.owned){S.k.owned=true;S.k.step=3;toast('Simulasi: kelas dianggap sudah dibayar')}
+ if(r==='kh'&&S.route!=='kh'&&S.route!=='lorong'){S.route='lorong';S.modal=null;return render()}
+ S.route=r;S.modal=null;render()}
+function openRead(id){const k=allKarya().find(x=>x.id===id);if(!k)return;const mine=k.mine?S.karya[+id.slice(1)]:null;S.modal={j:k.j,a:k.a,tag:k.f,isi:mine&&mine.isi||''}}
+
+wrap.addEventListener('click',e=>{const el=e.target.closest('[data-go],[data-act]');if(!el||!wrap.contains(el))return;
+ if(el.dataset.go){e.preventDefault();return go(el.dataset.go)}
+ const a=el.dataset.act,v=el.dataset.v,g=S.g;
+ const isBox=el.matches('input[type=checkbox]');
+ if(!isBox) e.preventDefault();
+ switch(a){
+ case 'login':S.logged=true;S.route='home';toast('Masuk dengan akun Thālib (simulasi)');break;
+ case 't-next':S.t.step++;break;
+ case 't-back':S.t.step--;break;
+ case 't-pernah':S.t.pernah=v;break;
+ case 't-hangus':S.t.hangus=el.checked;break;
+ case 't-sed':S.t.sed=+v;break;
+ case 't-submit':S.t.done=true;if(S.t.sed)S.amal.pct=Math.min(100,S.amal.pct+1);toast(S.t.sed?'Sedekah lewat Midtrans Tarahum berhasil. Tiket terbit.':'Tiket terbit.');break;
+ case 'k-step':S.k.step=+v;break;
+ case 'k-pay':S.k.pay=v;break;
+ case 'k-agree1':S.k.agree1=el.checked;break;
+ case 'k-agree2':S.k.agree2=el.checked;break;
+ case 'k-confirm':S.k.owned=true;S.k.step=3;render(true);notify('Pembayaran terkonfirmasi','Kelas Indahkan Lukamu sudah terbuka di Kursi Hikmah.');return;
+ case 'notif-allow':toast('Notifikasi diizinkan. Pesan Tabur akan muncul di perangkatmu.');return;
+ case 'k-enter':case 'k-go-kh':return go('kh');
+ case 'kh':if(v==='ide')doIde();else if(v==='karya'){const isi=S.draft.isi||'';if(!doKarya(S.draft.j))break;S.karya[S.karya.length-1].isi=isi}else if(!S.q[v]){S.q[v]=true;addXP(10);toast('Status terkirim langsung ke Tabur')}break;
+ case 'simq':if(v==='video'){S.q.v1=S.q.v2=true;addXP(20);toast('Status video terkirim dari Kursi Hikmah')}else if(v==='ide')doIde();else if(v==='karya'){const n=S.karya.length+1;if(doKarya('Karya latihan '+n)){render(true);floaty(firstPlant(),'+1 buah');return}}break;
+ case 'plot':g.sel=+el.dataset.i;g.tab='lahan';break;
+ case 'ktab':g.tab=v;break;
+ case 'plant':{const s=g.inv[+v];if(g.sel==null||g.plots[g.sel]||!s)break;g.inv.splice(+v,1);g.plots[g.sel]={b:s.b,st:1,ayat:s.ayat,buah:[]};addXP(15);render(true);floaty(g.sel,'Ditanam!');return}
+ case 'cicip':S.g.cicip[+v]='wait';render(true);setTimeout(()=>{S.g.cicip[+v]='ok';if(S.route==='teman')render(true);notify('Nadia mengizinkan','Kamu boleh mencicipi buahnya sekarang.')},1600);return;
+ case 'cicip-baca':{const fr=FRIEND.plots.flatMap(p=>p.buah);S.modal={j:fr[+v],a:'Nadia',tag:'Buah dari kebun Nadia',isi:''};break}
+ case 'read':openRead(v);break;
+ case 'close':S.modal=null;break;
+ case 'm-pick':{const n=Object.values(S.mentor.pick).filter(Boolean).length;if(el.checked&&n>=10){el.checked=false;toast('Maksimal 10 karya');return}S.mentor.pick[v]=el.checked;break}
+ case 'm-send':{const miss=allKarya().filter(k=>!(S.mentor.cat[k.mine?'faiz':k.id]||'').trim());if(miss.length){toast(`Catatan rapor belum diisi untuk ${miss.map(k=>k.a).filter((x,i,arr)=>arr.indexOf(x)===i).join(', ')}`);return}S.mentor.sent=true;toast('10 pilihan terkirim ke dashboard pengampu');break}
+ case 'p-pick':{const n=Object.values(S.pengampu.pick).filter(Boolean).length;if(el.checked&&n>=5){el.checked=false;toast('Maksimal 5 karya');return}S.pengampu.pick[v]=el.checked;break}
+ case 'p-done':S.pengampu.done=true;render(true);notify('Rapormu sudah terbit','Lihat catatan mentor di tabur.id/rapor');return;
+ case 'h-pub':S.host.pub[v]=!S.host.pub[v];toast(S.host.pub[v]?'Dipublikasikan ke etalase':'Ditarik dari etalase');break;
+ case 'amal-n':S.amal.n=+v;break;
+ case 'amal-go':S.amal.pct=Math.min(100,S.amal.pct+3);toast('Jazakallahu khairan. Wakafmu tercatat (simulasi).');break;
+ case 'cart':S.cart++;toast(PROD[+v][0]+' masuk keranjang pre-order');break;
+ case 'chat':S.chat=!S.chat;S.unread=false;return renderChat();
+ case 'room':S.room=+v;return renderChat();
+ default:return;
+ }
+ render(true);
+});
+wrap.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('svg [data-act],[role=button][data-go]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+wrap.addEventListener('input',e=>{const b=e.target.dataset.bind;if(!b)return;const [o,k]=b.split('.');
+ if(o==='mcat'){S.mentor.cat[k]=e.target.value;return}
+ if(k)S[o][k]=e.target.value;else S[o]=e.target.value});
+wrap.addEventListener('submit',e=>{if(e.target.dataset.form!=='chat')return;e.preventDefault();const i=e.target.querySelector('input');const t=i.value.trim();if(!t)return;
+ const R=ROOMS[S.room];R.m.push({f:'Kamu',t,me:true});renderChat();const inp=root.querySelector('.pform input');inp&&inp.focus();
+ const room=S.room;setTimeout(()=>{const rep=room===0?{f:'Host Tabur',t:'Terima kasih sudah berbagi di forum.'}:{f:'Mentor',t:room===2?'Baik, saya baca karyamu malam ini ya.':'Baik, nanti kita bahas di live pekan ini.'};ROOMS[room].m.push(rep);
+  if(S.chat&&S.room===room)renderChat();else{S.unread=true;renderChat()}notify(rep.f+' · '+ROOMS[room].n,rep.t)},1100)});
+render();
+})();
+
+</script>
+</body></html>

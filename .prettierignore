@@ -1,0 +1,8 @@
+.next
+node_modules
+drizzle
+reference
+pnpm-lock.yaml
+test-results
+playwright-report
+SPEC.md

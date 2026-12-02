@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { and, eq, gte, isNull, lte } from "drizzle-orm";
+import { db } from "@/db";
+import { seminars, tickets } from "@/db/schema";
+import { isCronAuthorized } from "@/lib/cron";
+import { refreshCampaign } from "@/features/amal/service";
+import { notifyMany } from "@/features/notifikasi/notify";
+import { runDueJobs } from "@/features/kelas/service";
+import { k } from "@/content/kamus";
+
+/**
+ * Tugas berkala: perbarui progres Amal Club dari Tarahum, pengingat seminar H-1,
+ * dan antrean coba ulang.
+ */
+export async function GET(req: Request) {
+  if (!isCronAuthorized(req)) return NextResponse.json({ error: "Tidak berhak" }, { status: 401 });
+  const out: Record<string, unknown> = {};
+  try {
+    await refreshCampaign();
+    out.amal = "ok";
+  } catch (e) {
+    out.amal = String(e);
+  }
+  const now = Date.now();
+  const soon = await db
+    .select()
+    .from(seminars)
+    .where(
+      and(
+        isNull(seminars.reminderSentAt),
+        gte(seminars.startsAt, new Date(now)),
+        lte(seminars.startsAt, new Date(now + 36 * 3600_000)),
+      ),
+    );
+  for (const s of soon) {
+    const holders = await db
+      .select({ userId: tickets.userId })
+      .from(tickets)
+      .where(and(eq(tickets.seminarId, s.id), eq(tickets.status, "aktif")));
+    await notifyMany(
+      holders.map((h) => h.userId),
+      { ...k.notif.pengingatSeminar(s.title), url: "/akun" },
+    );
+    await db.update(seminars).set({ reminderSentAt: new Date() }).where(eq(seminars.id, s.id));
+  }
+  out.pengingat = soon.length;
+  out.jobs = (await runDueJobs()).length;
+  return NextResponse.json({ ok: true, ...out });
+}

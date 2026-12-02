@@ -1,0 +1,523 @@
+/**
+ * Skema basis data Web Tabur (SPEC §12).
+ * Semua tabel punya id (uuid), created_at, updated_at.
+ * Tabel tambahan di luar §12 (dicatat di docs/keputusan.md):
+ *   notifications, message_reports, jobs.
+ */
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const base = {
+  id: uuid("id").primaryKey().defaultRandom(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
+// ── Enum ──────────────────────────────────────────────
+export const roleEnum = pgEnum("role", ["petani", "mentor", "pengampu", "host", "owner"]);
+export const genderEnum = pgEnum("gender", ["ikhwan", "akhwat"]);
+export const consentTypeEnum = pgEnum("consent_type", ["analitik_program", "no_refund"]);
+export const seminarStatusEnum = pgEnum("seminar_status", ["draf", "buka", "tutup", "selesai"]);
+export const ticketStatusEnum = pgEnum("ticket_status", ["aktif", "hadir", "hangus"]);
+export const donationKindEnum = pgEnum("donation_kind", ["sedekah_tiket", "wakaf"]);
+export const paymentStatusEnum = pgEnum("payment_status", ["pending", "paid", "failed", "expired"]);
+export const classStatusEnum = pgEnum("class_status", ["draf", "buka", "berjalan", "selesai"]);
+export const enrollmentStatusEnum = pgEnum("enrollment_status", ["menunggu_kh", "terbuka"]);
+export const classificationEnum = pgEnum("classification", ["simpatisan", "kader", "ahli"]);
+export const seedTypeStatusEnum = pgEnum("seed_type_status", ["draf", "final"]);
+export const plantShapeEnum = pgEnum("plant_shape", ["round", "palm", "ground", "vine"]);
+export const seedStageEnum = pgEnum("seed_stage", ["kantong", "tunas", "pohon", "berbuah"]);
+export const tasteStatusEnum = pgEnum("taste_status", ["menunggu", "diizinkan", "ditolak"]);
+export const groupCurationStatusEnum = pgEnum("group_curation_status", ["berjalan", "dikirim_mentor"]);
+export const classCurationStatusEnum = pgEnum("class_curation_status", ["berjalan", "ditetapkan"]);
+export const channelKindEnum = pgEnum("channel_kind", ["forum", "group", "dm"]);
+export const audienceEnum = pgEnum("audience", ["semua", "ikhwan", "akhwat"]);
+export const productStatusEnum = pgEnum("product_status", ["draf", "preorder", "habis"]);
+export const preorderStatusEnum = pgEnum("preorder_status", ["dipesan", "dibatalkan", "dikirim"]);
+
+// ── Akun ──────────────────────────────────────────────
+export const users = pgTable("users", {
+  ...base,
+  thalibId: text("thalib_id").notNull().unique(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  gender: genderEnum("gender"),
+  birthDate: text("birth_date"),
+  city: text("city"),
+  username: text("username").notNull().unique(),
+  role: roleEnum("role").notNull().default("petani"),
+  gardenPrivate: boolean("garden_private").notNull().default(false),
+  isDemo: boolean("is_demo").notNull().default(false),
+});
+
+export const consents = pgTable(
+  "consents",
+  {
+    ...base,
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: consentTypeEnum("type").notNull(),
+    contextId: uuid("context_id"),
+    givenAt: timestamp("given_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("consents_user_idx").on(t.userId)],
+);
+
+// ── Seminar & tiket ───────────────────────────────────
+export type TicketField = {
+  key: string;
+  label: string;
+  type: "text" | "select" | "radio" | "checkbox";
+  options?: string[];
+  required?: boolean;
+};
+
+export const seminars = pgTable("seminars", {
+  ...base,
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  theme: text("theme"),
+  description: text("description"),
+  speaker: text("speaker"),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  venue: text("venue"),
+  capacity: integer("capacity").notNull().default(500),
+  status: seminarStatusEnum("status").notNull().default("draf"),
+  ticketFields: jsonb("ticket_fields").$type<TicketField[]>().notNull().default([]),
+  reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+});
+
+export const tickets = pgTable(
+  "tickets",
+  {
+    ...base,
+    seminarId: uuid("seminar_id")
+      .notNull()
+      .references(() => seminars.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    code: text("code").notNull().unique(),
+    status: ticketStatusEnum("status").notNull().default("aktif"),
+    answers: jsonb("answers").$type<Record<string, string | boolean>>().notNull().default({}),
+    agreeHangus: boolean("agree_hangus").notNull().default(false),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("tickets_seminar_user_uq").on(t.seminarId, t.userId)],
+);
+
+export const donations = pgTable("donations", {
+  ...base,
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  ticketId: uuid("ticket_id").references(() => tickets.id, { onDelete: "set null" }),
+  seminarId: uuid("seminar_id").references(() => seminars.id, { onDelete: "set null" }),
+  kind: donationKindEnum("kind").notNull(),
+  amount: integer("amount").notNull(),
+  akadText: text("akad_text").notNull(),
+  orderId: text("order_id").notNull().unique(),
+  status: paymentStatusEnum("status").notNull().default("pending"),
+  inviteEligible: boolean("invite_eligible").notNull().default(false),
+  // Isian tiket yang menunggu sedekah lunas (keputusan: tiket terbit setelah paid)
+  ticketDraft: jsonb("ticket_draft").$type<{
+    answers: Record<string, string | boolean>;
+    agreeHangus: boolean;
+    utm?: Record<string, string>;
+  }>(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+});
+
+// ── Kelas ─────────────────────────────────────────────
+export const classes = pgTable("classes", {
+  ...base,
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  cycleNo: integer("cycle_no").notNull().default(1),
+  theme: text("theme"),
+  description: text("description"),
+  price: integer("price"),
+  priceIsExample: boolean("price_is_example").notNull().default(false),
+  khCourseRef: text("kh_course_ref"),
+  status: classStatusEnum("status").notNull().default("draf"),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  mentorCapacity: integer("mentor_capacity").notNull().default(50),
+});
+
+export const orders = pgTable("orders", {
+  ...base,
+  classId: uuid("class_id")
+    .notNull()
+    .references(() => classes.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  orderId: text("order_id").notNull().unique(),
+  amount: integer("amount").notNull(),
+  status: paymentStatusEnum("status").notNull().default("pending"),
+  utm: jsonb("utm").$type<Record<string, string>>(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+});
+
+export const groups = pgTable("groups", {
+  ...base,
+  classId: uuid("class_id")
+    .notNull()
+    .references(() => classes.id, { onDelete: "cascade" }),
+  mentorId: uuid("mentor_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+});
+
+export const enrollments = pgTable(
+  "enrollments",
+  {
+    ...base,
+    classId: uuid("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    groupId: uuid("group_id").references(() => groups.id, { onDelete: "set null" }),
+    orderId: text("order_id"),
+    status: enrollmentStatusEnum("status").notNull().default("menunggu_kh"),
+    khEnrollmentId: text("kh_enrollment_id"),
+    classUrl: text("class_url"),
+    stage: text("stage"),
+    classification: classificationEnum("classification"),
+    lastVideo: jsonb("last_video").$type<{ videoId: string; percent: number; at: string }>(),
+  },
+  (t) => [uniqueIndex("enrollments_class_user_uq").on(t.classId, t.userId)],
+);
+
+// ── Integrasi ─────────────────────────────────────────
+export const integrationEvents = pgTable("integration_events", {
+  ...base,
+  source: text("source").notNull(),
+  externalId: text("external_id").notNull().unique(),
+  type: text("type").notNull(),
+  payload: jsonb("payload").notNull(),
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+  error: text("error"),
+});
+
+export const classActivity = pgTable(
+  "class_activity",
+  {
+    ...base,
+    enrollmentId: uuid("enrollment_id")
+      .notNull()
+      .references(() => enrollments.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    data: jsonb("data").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("class_activity_enrollment_idx").on(t.enrollmentId)],
+);
+
+// ── Kebun ─────────────────────────────────────────────
+export const seedTypes = pgTable("seed_types", {
+  ...base,
+  bidang: text("bidang").notNull().unique(),
+  name: text("name").notNull(),
+  shape: plantShapeEnum("shape").notNull(),
+  leafColor: text("leaf_color").notNull(),
+  fruitColor: text("fruit_color").notNull(),
+  dalil: text("dalil"),
+  status: seedTypeStatusEnum("status").notNull().default("draf"),
+});
+
+export const seeds = pgTable(
+  "seeds",
+  {
+    ...base,
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    enrollmentId: uuid("enrollment_id").references(() => enrollments.id, { onDelete: "set null" }),
+    ideaRef: text("idea_ref"),
+    ayatRef: text("ayat_ref").notNull(),
+    ideaText: text("idea_text"),
+    seedTypeId: uuid("seed_type_id").references(() => seedTypes.id, { onDelete: "set null" }),
+    plotIndex: integer("plot_index"),
+    stage: seedStageEnum("stage").notNull().default("kantong"),
+    plantedAt: timestamp("planted_at", { withTimezone: true }),
+  },
+  (t) => [index("seeds_user_idx").on(t.userId)],
+);
+
+export const works = pgTable(
+  "works",
+  {
+    ...base,
+    enrollmentId: uuid("enrollment_id")
+      .notNull()
+      .references(() => enrollments.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    seedId: uuid("seed_id").references(() => seeds.id, { onDelete: "set null" }),
+    externalId: text("external_id").notNull().unique(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("works_user_idx").on(t.userId)],
+);
+
+export const tasteRequests = pgTable(
+  "taste_requests",
+  {
+    ...base,
+    workId: uuid("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    requesterId: uuid("requester_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: tasteStatusEnum("status").notNull().default("menunggu"),
+  },
+  (t) => [uniqueIndex("taste_requests_work_requester_uq").on(t.workId, t.requesterId)],
+);
+
+// ── Kurasi & rapor ────────────────────────────────────
+export const curation = pgTable("curation", {
+  ...base,
+  workId: uuid("work_id")
+    .notNull()
+    .unique()
+    .references(() => works.id, { onDelete: "cascade" }),
+  mentorPick: boolean("mentor_pick").notNull().default(false),
+  pengampuPick: boolean("pengampu_pick").notNull().default(false),
+});
+
+export const groupCuration = pgTable("group_curation", {
+  ...base,
+  groupId: uuid("group_id")
+    .notNull()
+    .unique()
+    .references(() => groups.id, { onDelete: "cascade" }),
+  status: groupCurationStatusEnum("status").notNull().default("berjalan"),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+});
+
+export const classCuration = pgTable("class_curation", {
+  ...base,
+  classId: uuid("class_id")
+    .notNull()
+    .unique()
+    .references(() => classes.id, { onDelete: "cascade" }),
+  status: classCurationStatusEnum("status").notNull().default("berjalan"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+});
+
+export const reportNotes = pgTable("report_notes", {
+  ...base,
+  enrollmentId: uuid("enrollment_id")
+    .notNull()
+    .unique()
+    .references(() => enrollments.id, { onDelete: "cascade" }),
+  mentorId: uuid("mentor_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  note: text("note").notNull(),
+});
+
+export const publications = pgTable("publications", {
+  ...base,
+  workId: uuid("work_id")
+    .notNull()
+    .unique()
+    .references(() => works.id, { onDelete: "cascade" }),
+  publishedBy: uuid("published_by")
+    .notNull()
+    .references(() => users.id),
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+  withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+});
+
+// ── Chat ──────────────────────────────────────────────
+export const channels = pgTable("channels", {
+  ...base,
+  kind: channelKindEnum("kind").notNull(),
+  name: text("name").notNull(),
+  classId: uuid("class_id").references(() => classes.id, { onDelete: "cascade" }),
+  groupId: uuid("group_id").references(() => groups.id, { onDelete: "cascade" }),
+  audience: audienceEnum("audience").notNull().default("semua"),
+});
+
+export const channelMembers = pgTable(
+  "channel_members",
+  {
+    ...base,
+    channelId: uuid("channel_id")
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("anggota"),
+    lastReadAt: timestamp("last_read_at", { withTimezone: true })
+      .notNull()
+      .default(sql`'epoch'`),
+  },
+  (t) => [uniqueIndex("channel_members_uq").on(t.channelId, t.userId)],
+);
+
+export const messages = pgTable(
+  "messages",
+  {
+    ...base,
+    channelId: uuid("channel_id")
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    replyTo: uuid("reply_to"),
+    pinned: boolean("pinned").notNull().default(false),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    deletedBy: uuid("deleted_by"),
+  },
+  (t) => [index("messages_channel_created_idx").on(t.channelId, t.createdAt)],
+);
+
+export const messageReports = pgTable("message_reports", {
+  ...base,
+  messageId: uuid("message_id")
+    .notNull()
+    .references(() => messages.id, { onDelete: "cascade" }),
+  reporterId: uuid("reporter_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  reason: text("reason"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+});
+
+// ── Notifikasi ────────────────────────────────────────
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  ...base,
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  keys: jsonb("keys").$type<{ p256dh: string; auth: string }>().notNull(),
+});
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    ...base,
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    url: text("url").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    channel: text("channel").notNull().default("inapp"),
+  },
+  (t) => [index("notifications_user_idx").on(t.userId, t.createdAt)],
+);
+
+// ── Amal Club & toko ──────────────────────────────────
+export type CampaignData = {
+  title: string;
+  milestones: { name: string; target: number; collected: number }[];
+  updatedAt: string;
+};
+
+export const amalSnapshots = pgTable("amal_snapshots", {
+  ...base,
+  campaignId: text("campaign_id").notNull(),
+  data: jsonb("data").$type<CampaignData>().notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const products = pgTable("products", {
+  ...base,
+  name: text("name").notNull(),
+  description: text("description"),
+  price: integer("price"),
+  status: productStatusEnum("status").notNull().default("preorder"),
+  color: text("color"),
+});
+
+export const preorders = pgTable("preorders", {
+  ...base,
+  productId: uuid("product_id")
+    .notNull()
+    .references(() => products.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  qty: integer("qty").notNull().default(1),
+  status: preorderStatusEnum("status").notNull().default("dipesan"),
+});
+
+// ── Analitik ──────────────────────────────────────────
+export const events = pgTable(
+  "events",
+  {
+    ...base,
+    name: text("name").notNull(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    props: jsonb("props").$type<Record<string, unknown>>().notNull().default({}),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("events_name_idx").on(t.name), index("events_occurred_idx").on(t.occurredAt)],
+);
+
+// ── Antrean tugas (coba ulang dengan backoff) ─────────
+export const jobs = pgTable(
+  "jobs",
+  {
+    ...base,
+    kind: text("kind").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
+    lastError: text("last_error"),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    failedAt: timestamp("failed_at", { withTimezone: true }),
+  },
+  (t) => [index("jobs_pending_idx").on(t.doneAt, t.runAfter)],
+);
+
+export type User = typeof users.$inferSelect;
+export type Role = (typeof roleEnum.enumValues)[number];
+export type Seminar = typeof seminars.$inferSelect;
+export type Ticket = typeof tickets.$inferSelect;
+export type Class = typeof classes.$inferSelect;
+export type Enrollment = typeof enrollments.$inferSelect;
+export type SeedType = typeof seedTypes.$inferSelect;
+export type Seed = typeof seeds.$inferSelect;
+export type Work = typeof works.$inferSelect;
+export type Channel = typeof channels.$inferSelect;
+export type Message = typeof messages.$inferSelect;
+
+// ── Pengaturan sistem (owner) ─────────────────────────
+export const appSettings = pgTable("app_settings", {
+  ...base,
+  key: text("key").notNull().unique(),
+  value: jsonb("value").notNull(),
+});

@@ -1,26 +1,129 @@
 @import "tailwindcss";
+@import "@fontsource/archivo/700.css";
+@import "@fontsource/archivo/800.css";
+@import "@fontsource/archivo/900.css";
+@import "@fontsource-variable/inter/index.css";
+
+/* Token desain (SPEC §13) */
+@theme {
+  --color-green-700: #1e5a14;
+  --color-green-600: #2f7a1f;
+  --color-green-500: #3f8f3a;
+  --color-leaf: #b9ea9a;
+  --color-mint: #e3eed8;
+  --color-mint-a: #d4e5b8;
+  --color-mint-b: #b2dfb0;
+  --color-cream: #f7f9f2;
+  --color-ink: #1b2616;
+  --color-ink-soft: #5c6b55;
+  --color-line: #dfe5d5;
+  --color-kh-navy: #0f2a36;
+  --color-warn: #f6c445;
+  --color-warn-bg: #fff3cd;
+  --color-warn-ink: #7a5a00;
+  --color-danger: #b3261e;
+
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-display: Archivo, "Inter Variable", system-ui, sans-serif;
+
+  --radius-card: 24px;
+}
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.bg-hero {
+  background: linear-gradient(135deg, #1e5a14 0%, #2b8a5e 100%);
+}
+
+.bg-mint-card {
+  background: linear-gradient(135deg, #d4e5b8 0%, #b2dfb0 100%);
+}
+
+/* Fokus keyboard jelas (aksesibilitas) */
+:focus-visible {
+  outline: 3px solid #2f7a1f;
+  outline-offset: 2px;
+}
+
+/* Animasi kebun */
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-1.2deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(40px);
+  }
+}
+.sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sway 3.2s ease-in-out infinite;
+}
+.bob {
+  animation: bob 2s ease-in-out infinite;
+}
+.drift {
+  animation: drift 18s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sway,
+  .bob,
+  .drift {
+    animation: none;
+  }
+}
+
+.plot:hover .soil,
+.plot:focus-visible .soil {
+  fill: #ad7846;
+}
+.plot {
+  cursor: pointer;
+  outline: none;
+}
+
+/* Ruang untuk bilah navigasi bawah di HP */
+.pb-safe {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .pb-safe {
+    padding-bottom: 2rem;
+  }
 }

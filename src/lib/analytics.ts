@@ -1,0 +1,43 @@
+import "server-only";
+import { db, type Tx } from "@/db";
+import { events } from "@/db/schema";
+
+/**
+ * Nama kejadian memakai format objek.aksi (SPEC §8).
+ */
+export type EventName =
+  | "ticket.created"
+  | "ticket.checked_in"
+  | "ticket.expired"
+  | "donation.paid"
+  | "class.checkout_started"
+  | "class.paid"
+  | "enrollment.opened"
+  | "video.progress"
+  | "live.attended"
+  | "idea.submitted"
+  | "work.submitted"
+  | "stage.changed"
+  | "work.mentor_picked"
+  | "work.pengampu_picked"
+  | "report.published"
+  | "work.published"
+  | "work.withdrawn"
+  | "garden.seed_planted"
+  | "garden.taste_requested"
+  | "garden.taste_approved"
+  | "survey.submitted"
+  | "amal.donated"
+  | "preorder.created"
+  | "user.signed_in"
+  | "user.role_changed"
+  | "demo.reset";
+
+export async function track(name: EventName, props: Record<string, unknown> = {}, userId?: string | null, tx?: Tx) {
+  try {
+    await (tx ?? db).insert(events).values({ name, props, userId: userId ?? null });
+  } catch (e) {
+    // Analitik tidak boleh menggagalkan alur utama.
+    console.error("[track] gagal mencatat", name, e);
+  }
+}
