@@ -1,31 +1,24 @@
 /**
- * Aturan Kebun Tabur versi dasar (SPEC §9).
- * TODO(produser): aturan game final menyusul; semua angka di sini boleh diganti.
+ * Aturan Kebun Tabur (SPEC §9.3). Semua angka game ada di sini, bukan di logika.
+ * Konsep game sudah disetujui Ustadz Budi; nilai bisa disetel produser.
  */
-export const kebunConfig = {
-  /** Jumlah petak kebun */
-  plotCount: 12,
-  /** Kolom petak di tampilan isometrik (12 petak = 4 × 3) */
-  plotColumns: 4,
-  /** Jenis benih bila bidang belum dipetakan di seed_types */
-  fallbackSeedType: {
-    name: "Benih",
-    shape: "round" as const,
-    leafColor: "#4fa83a",
-    fruitColor: "#d6323f",
-  },
-  /**
-   * Kegiatan belajar yang "menyiram" tanaman: tanaman tahap tunas naik ke pohon.
-   * TODO(produser): pastikan kegiatan apa saja yang menumbuhkan tanaman.
-   */
-  wateringActivities: ["live.attended", "video.progress"] as string[],
-  /** Persentase video minimal agar dihitung menyiram */
-  wateringVideoPercent: 80,
-  /** Karya menempel ke tanaman terakhir bila petani belum memilih */
-  attachWorkTo: "latest_plant" as "latest_plant" | "none",
-  /** Tingkat kebun: XP per aksi (sederhana) */
-  xp: { seed: 10, plant: 20, fruit: 50, perLevel: 100 },
+export const kebun = {
+  lahanAwal: { kolom: 4, baris: 3 },
+  perluasan: { tambahKolom: 1 },
+  hariSampaiPekerjaTidur: 14,
+  hariSampaiNotifikasi: 14,
+  kurasi: { maksMentor: 10, maksPengampu: 5 },
+  buah: { perak: "#d9dee5", emas: "#f6c63f" },
+  /** Siapa yang boleh "Tulis karya" di luar kelas: hanya akun yang pernah ikut kelas. */
+  tulisDiLuarKelas: "alumni" as "alumni" | "semua",
+
+  // ── Tambahan untuk implementasi ───────────────────────
+  /** Jenis pohon bila bidang ilmu belum dipetakan di seed_types. */
+  jenisCadangan: { name: "Pohon", shape: "round" as PlantShape, leafColor: "#4fa83a", fruitColor: "#d6323f" },
+  /** Cara tanam bawaan bila petani tidak memilih. */
+  caraTanamBawaan: "Tadabbur tematik",
+  /** Batas zoom kamera 3D. */
+  kamera: { zoomMin: 0.7, zoomMax: 2.4 },
 } as const;
 
-export type PlantShape = "round" | "palm" | "ground" | "vine";
-export type SeedStage = "kantong" | "tunas" | "pohon" | "berbuah";
+export type PlantShape = "round" | "palm" | "vine" | "ground";

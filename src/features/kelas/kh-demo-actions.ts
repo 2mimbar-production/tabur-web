@@ -65,7 +65,9 @@ export async function khAction(_prev: KhState, fd: FormData): Promise<KhState> {
       case "work": {
         const title = s(fd.get("title"));
         if (!title) return { error: k.tiket.errors.wajib(k.kh.judulKarya) };
-        const seedId = s(fd.get("seedId"));
+        const ayatRef = s(fd.get("ayatRef"));
+        const bidang = s(fd.get("bidang"));
+        if (!ayatRef || !bidang) return { error: k.tiket.errors.wajib(`${k.kh.ayat} & ${k.kh.bidang}`) };
         await sendMockKhEvent({
           ...base,
           type: "work.submitted",
@@ -73,7 +75,9 @@ export async function khAction(_prev: KhState, fd: FormData): Promise<KhState> {
             workId: `work_${crypto.randomUUID()}`,
             title,
             body: s(fd.get("body")),
-            ...(seedId ? { seedId } : {}),
+            ayatRef,
+            bidang,
+            methods: fd.getAll("methods").map(String),
           },
         });
         break;

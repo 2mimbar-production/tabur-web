@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   classActivity,
@@ -11,7 +11,6 @@ import {
   groups,
   publications,
   reportNotes,
-  seeds,
   users,
   works,
   type User,
@@ -21,6 +20,8 @@ import { notifyMany } from "@/features/notifikasi/notify";
 import { k } from "@/content/kamus";
 import { can } from "@/lib/auth/permissions";
 import { canMentorPick, canPengampuPick, canSendToPengampu } from "./rules";
+import { awardFor } from "@/features/kebun/rules";
+import { markReviewed } from "@/features/kebun/service";
 
 export class CurationError extends Error {}
 
@@ -113,7 +114,11 @@ export async function setMentorPick(mentor: User, workId: string, pick: boolean)
     .insert(curation)
     .values({ workId, mentorPick: pick })
     .onConflictDoUpdate({ target: curation.workId, set: { mentorPick: pick } });
-  if (pick) await track("work.mentor_picked", { workId, groupId: row.g.id }, mentor.id);
+  if (pick) {
+    // Memilih karya berarti mentor sudah memeriksanya.
+    await markReviewed(workId, mentor.id);
+    await track("work.mentor_picked", { workId, groupId: row.g.id }, mentor.id);
+  }
 }
 
 export async function saveReportNote(mentor: User, enrollmentId: string, note: string) {
@@ -163,6 +168,15 @@ export async function sendToPengampu(mentor: User, groupId: string) {
     .update(groupCuration)
     .set({ status: "dikirim_mentor", sentAt: new Date() })
     .where(eq(groupCuration.groupId, groupId));
+  // TODO(produser): mengirim ke pengampu dianggap mentor sudah memeriksa semua karya kelas di kelompoknya.
+  const eIds = members.map((m) => m.id);
+  if (eIds.length) {
+    const ws = await db
+      .select({ id: works.id })
+      .from(works)
+      .where(and(inArray(works.enrollmentId, eIds), eq(works.reviewStatus, "menunggu")));
+    for (const w of ws) await markReviewed(w.id, mentor.id);
+  }
 }
 
 export async function setClassification(
@@ -271,6 +285,17 @@ export async function decideClass(pengampu: User, classId: string) {
     .update(classCuration)
     .set({ status: "ditetapkan", decidedAt: new Date() })
     .where(eq(classCuration.classId, classId));
+  // Award otomatis: emas = pilihan pengampu, perak = pilihan mentor lainnya (SPEC §6.4 butir 7).
+  const picks = await db
+    .select({ workId: curation.workId, m: curation.mentorPick, p: curation.pengampuPick })
+    .from(curation)
+    .innerJoin(works, eq(works.id, curation.workId))
+    .innerJoin(enrollments, eq(enrollments.id, works.enrollmentId))
+    .where(and(eq(enrollments.classId, classId), eq(works.source, "kelas")));
+  for (const x of picks) {
+    const award = awardFor(x.m, x.p);
+    if (award !== "none") await db.update(works).set({ award }).where(eq(works.id, x.workId));
+  }
   const [c] = await db.select().from(classes).where(eq(classes.id, classId)).limit(1);
   const members = await db
     .select({ id: enrollments.id, userId: enrollments.userId })
@@ -375,11 +400,10 @@ export async function reportFor(userId: string, classSlug: string) {
     .from(classActivity)
     .where(eq(classActivity.enrollmentId, e.id))
     .groupBy(classActivity.type);
-  const sd = await db
-    .select({ stage: seeds.stage, n: count() })
-    .from(seeds)
-    .where(eq(seeds.enrollmentId, e.id))
-    .groupBy(seeds.stage);
+  const kebunRows = await db
+    .select({ award: works.award, jenis: works.seedTypeId })
+    .from(works)
+    .where(and(eq(works.userId, userId), isNotNull(works.plotIndex)));
   const actCount = (t: string) => acts.find((a) => a.type === t)?.n ?? 0;
   return {
     enrollment: e,
@@ -393,6 +417,8 @@ export async function reportFor(userId: string, classSlug: string) {
       title: x.w.title,
       mentorPick: !!x.cu?.mentorPick,
       pengampuPick: !!x.cu?.pengampuPick,
+      award: x.w.award,
+      reviewStatus: x.w.reviewStatus,
       published: !!x.pub && !x.pub.withdrawnAt,
     })),
     activity: {
@@ -402,9 +428,10 @@ export async function reportFor(userId: string, classSlug: string) {
       karya: actCount("work.submitted"),
     },
     garden: {
-      benih: sd.reduce((a, b) => a + b.n, 0),
-      tanaman: sd.filter((s) => s.stage !== "kantong").reduce((a, b) => a + b.n, 0),
-      buah: ws.length,
+      pohon: kebunRows.length,
+      jenis: new Set(kebunRows.map((r) => r.jenis)).size,
+      emas: kebunRows.filter((r) => r.award === "emas").length,
+      perak: kebunRows.filter((r) => r.award === "perak").length,
     },
   };
 }

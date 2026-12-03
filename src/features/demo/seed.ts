@@ -5,6 +5,7 @@
 import { sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as s from "@/db/schema";
+import { kebun } from "@/config/kebun";
 import { DEMO_ACCOUNTS } from "@/integrations/thalib/demo-accounts";
 import { MOCK_CAMPAIGN_BASE } from "@/integrations/tarahum/mock-data";
 
@@ -98,12 +99,45 @@ export async function truncateAll(db: DB) {
   await db.execute(sql`TRUNCATE TABLE
     events, jobs, app_settings, preorders, products, amal_snapshots, notifications, push_subscriptions,
     message_reports, messages, channel_members, channels, publications, report_notes, class_curation,
-    group_curation, curation, taste_requests, works, seeds, seed_types, class_activity, integration_events,
+    group_curation, curation, taste_requests, works, gardens, methods, seed_types, class_activity, integration_events,
     enrollments, groups, orders, classes, donations, tickets, seminars, consents, users
     RESTART IDENTITY CASCADE`);
 }
 
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
+
+/** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
+export const DEMO_SEED_VERSION = "2026-12-03-kebun-3d";
+export const DEMO_SEED_SETTING = "demo_seed_version";
+
+/** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
+const FAIZ_TREES: {
+  bidang: string;
+  title: string;
+  from: "perintis" | "mandiri" | "kelas";
+  award?: "emas" | "perak";
+}[] = [
+  { bidang: "pendidikan", title: "Guru yang Sabar Menunggu", from: "perintis" },
+  { bidang: "keluarga", title: "Luka yang Mengajari Sabar", from: "perintis", award: "emas" },
+  { bidang: "ekonomi", title: "Rezeki yang Tidak Tertukar", from: "perintis" },
+  { bidang: "geografi", title: "Arah Pulang", from: "perintis", award: "perak" },
+  { bidang: "psikologi", title: "Yang Patah Tumbuh Lagi", from: "mandiri" },
+  { bidang: "sejarah", title: "Catatan Tadabbur di Kereta", from: "kelas" },
+  { bidang: "pendidikan", title: "Belajar dari Pohon Kurma", from: "perintis", award: "perak" },
+  { bidang: "keluarga", title: "Rumah yang Saling Memberi Ruang", from: "mandiri" },
+  { bidang: "ekonomi", title: "Cukup Itu Kaya", from: "mandiri" },
+  { bidang: "geografi", title: "Cahaya yang Tidak di Timur", from: "mandiri" },
+  { bidang: "sejarah", title: "Bangkit Setelah Jatuh", from: "mandiri" },
+  { bidang: "psikologi", title: "Naungan Setelah Gelap", from: "mandiri" },
+];
+
+/** Emas lain di Siklus Perintis supaya Papan Siklus berisi 5 karya. */
+const PERINTIS_EMAS: { username: string; bidang: string; title: string }[] = [
+  { username: "nadia", bidang: "akhlak", title: "Sabar yang Indah" },
+  { username: "dimas", bidang: "pendidikan", title: "Iqra di Pagi Hari" },
+  { username: "umar", bidang: "komunikasi", title: "Kalimat yang Baik" },
+  { username: "laila", bidang: "keluarga", title: "Pesan Luqman untuk Anakku" },
+];
 
 export async function seedDemo(db: DB) {
   // ── Pengguna ──
@@ -197,7 +231,20 @@ export async function seedDemo(db: DB) {
       { channelId: forum!.id, userId: host.id, role: "host" },
     ]);
 
-  // ── Petani: tiket, sedekah, enrollment, benih, karya ──
+  // ── Cara tanam ──
+  // TODO(produser): cara tanam selain "Tadabbur tematik" menunggu Ustadz Budi.
+  const CARA_TANAM = "Tadabbur tematik";
+  await db.insert(s.methods).values({ name: CARA_TANAM, status: "final", sortOrder: 0 });
+
+  // Petak berikutnya per pengguna (urutan per kolom, lihat features/kebun/rules.ts)
+  const plotCounter = new Map<string, number>();
+  const nextPlot = (userId: string) => {
+    const n = plotCounter.get(userId) ?? 0;
+    plotCounter.set(userId, n + 1);
+    return n;
+  };
+
+  // ── Petani: tiket, sedekah, enrollment, ide, karya ──
   const petani = DEMO_ACCOUNTS.filter((a) => a.group !== undefined);
   const sumberList = ["Instagram", "YouTube", "WhatsApp", "Teman/keluarga", "Masjid/kajian"];
   let workIdx = 0;
@@ -359,48 +406,22 @@ export async function seedDemo(db: DB) {
       },
     ]);
 
-    // Benih dari ide: 1–2 per petani
-    const nIdeas = 1 + (i % 2);
-    const mySeeds: string[] = [];
-    for (let j = 0; j < nIdeas; j++) {
-      const idea = IDEAS[(i + j) % IDEAS.length]!;
-      const planted = j === 0;
-      const [seed] = await db
-        .insert(s.seeds)
-        .values({
-          userId: u.id,
-          enrollmentId: en!.id,
-          ideaRef: `idea_demo_${a.username}_${j}`,
-          ayatRef: idea.ayat,
-          ideaText: idea.teks,
-          seedTypeId: T(idea.bidang).id,
-          plotIndex: planted ? (i * 5) % 12 : null,
-          stage: planted ? "pohon" : "kantong",
-          plantedAt: planted ? daysAgo(8) : null,
-          createdAt: daysAgo(9 - j),
-        })
-        .returning();
-      mySeeds.push(seed!.id);
-      await db.insert(s.classActivity).values({
-        enrollmentId: en!.id,
-        type: "idea.submitted",
-        data: { ideaId: `idea_demo_${a.username}_${j}`, ayatRef: idea.ayat, bidang: idea.bidang, text: idea.teks },
-        occurredAt: daysAgo(9 - j),
-      });
-      await db.insert(s.events).values({
-        name: "idea.submitted",
-        userId: u.id,
-        props: { classId: cls!.id, bidang: idea.bidang },
-        occurredAt: daysAgo(9 - j),
-      });
-      if (planted) {
-        await db
-          .insert(s.events)
-          .values({ name: "garden.seed_planted", userId: u.id, props: { seedId: seed!.id }, occurredAt: daysAgo(8) });
-      }
-    }
+    // Tahap ide tercatat (benih baru tumbuh menjadi pohon saat karya dikumpulkan)
+    const idea = IDEAS[i % IDEAS.length]!;
+    await db.insert(s.classActivity).values({
+      enrollmentId: en!.id,
+      type: "idea.submitted",
+      data: { ideaId: `idea_demo_${a.username}`, ayatRef: idea.ayat, bidang: idea.bidang, text: idea.teks },
+      occurredAt: daysAgo(9),
+    });
+    await db.insert(s.events).values({
+      name: "idea.submitted",
+      userId: u.id,
+      props: { classId: cls!.id, bidang: idea.bidang },
+      occurredAt: daysAgo(9),
+    });
 
-    // Karya: sebagian besar petani sudah mengumpulkan (Faiz belum, supaya bisa dicoba)
+    // Karya kelas: sebagian besar petani sudah mengumpulkan (Faiz: lihat kebun Faiz di bawah)
     if (a.username !== "faiz" && i % 6 !== 5) {
       const wk = WORKS[workIdx++ % WORKS.length]!;
       const [w] = await db
@@ -408,17 +429,21 @@ export async function seedDemo(db: DB) {
         .values({
           enrollmentId: en!.id,
           userId: u.id,
-          seedId: mySeeds[0],
+          source: "kelas",
           externalId: `work_demo_${a.username}`,
           title: wk.title,
           body: wk.body,
+          ayatRef: idea.ayat,
+          seedTypeId: T(idea.bidang).id,
+          methods: [CARA_TANAM],
+          // Kelompok 2 & 3 sudah dikirim → sudah diperiksa mentor
+          reviewStatus: a.group! > 0 ? "diperiksa" : "menunggu",
+          reviewedBy: a.group! > 0 ? g.mentorId : null,
+          reviewedAt: a.group! > 0 ? daysAgo(2) : null,
+          plotIndex: nextPlot(u.id),
           submittedAt: daysAgo(4, i),
         })
         .returning();
-      await db
-        .update(s.seeds)
-        .set({ stage: "berbuah" })
-        .where(sql`${s.seeds.id} = ${mySeeds[0]}`);
       await db.insert(s.curation).values({ workId: w!.id });
       await db.insert(s.classActivity).values({
         enrollmentId: en!.id,
@@ -426,12 +451,20 @@ export async function seedDemo(db: DB) {
         data: { workId: `work_demo_${a.username}`, title: wk.title },
         occurredAt: daysAgo(4, i),
       });
-      await db.insert(s.events).values({
-        name: "work.submitted",
-        userId: u.id,
-        props: { classId: cls!.id, workId: w!.id },
-        occurredAt: daysAgo(4, i),
-      });
+      await db.insert(s.events).values([
+        {
+          name: "work.submitted",
+          userId: u.id,
+          props: { classId: cls!.id, workId: w!.id, source: "kelas" },
+          occurredAt: daysAgo(4, i),
+        },
+        {
+          name: "garden.tree_grown",
+          userId: u.id,
+          props: { source: "kelas", jenis: T(idea.bidang).name },
+          occurredAt: daysAgo(4, i),
+        },
+      ]);
       allWorks.push({ id: w!.id, group: a.group! });
     }
   }
@@ -460,9 +493,153 @@ export async function seedDemo(db: DB) {
         .set({ mentorPick: true })
         .where(sql`${s.curation.workId} = ${w.id}`);
       await db
+        .update(s.works)
+        .set({ reviewStatus: "diperiksa", reviewedBy: g.mentorId, reviewedAt: daysAgo(1) })
+        .where(sql`${s.works.id} = ${w.id}`);
+      await db
         .insert(s.events)
         .values({ name: "work.mentor_picked", userId: g.mentorId, props: { workId: w.id, groupId: g.id } });
     }
+  }
+
+  // ── Siklus Perintis (contoh, sudah ditetapkan) → buah emas/perak & Papan Siklus ──
+  const pengampu = U("pengampu");
+  const [perintis] = await db
+    .insert(s.classes)
+    .values({
+      slug: "siklus-perintis",
+      title: "Siklus Perintis (contoh)",
+      cycleNo: 0,
+      theme: "Kelas uji coba sebelum Siklus Panen 1",
+      price: 0,
+      priceIsExample: true,
+      status: "selesai",
+    })
+    .returning();
+  const [gPerintis] = await db
+    .insert(s.groups)
+    .values({ classId: perintis!.id, mentorId: mentors[0]!.id, name: "Kelompok Perintis" })
+    .returning();
+  await db.insert(s.groupCuration).values({ groupId: gPerintis!.id, status: "dikirim_mentor", sentAt: daysAgo(45) });
+  await db.insert(s.classCuration).values({ classId: perintis!.id, status: "ditetapkan", decidedAt: daysAgo(40) });
+  const perintisEnrollment = new Map<string, string>();
+  const enrollPerintis = async (userId: string) => {
+    let id = perintisEnrollment.get(userId);
+    if (!id) {
+      const [e] = await db
+        .insert(s.enrollments)
+        .values({
+          classId: perintis!.id,
+          userId,
+          groupId: gPerintis!.id,
+          status: "terbuka",
+          khEnrollmentId: `kh_perintis_${userId.slice(0, 8)}`,
+          stage: "Pekan 8: Panen",
+        })
+        .returning();
+      id = e!.id;
+      perintisEnrollment.set(userId, id);
+    }
+    return id;
+  };
+  const addPerintisWork = async (
+    userId: string,
+    bidang: string,
+    title: string,
+    award: "emas" | "perak" | "none",
+    daysBack: number,
+  ) => {
+    const eId = await enrollPerintis(userId);
+    const [w] = await db
+      .insert(s.works)
+      .values({
+        userId,
+        enrollmentId: eId,
+        source: "kelas",
+        externalId: `work_perintis_${userId.slice(0, 8)}_${plotCounter.get(userId) ?? 0}`,
+        title,
+        body: `${title}. Tulisan tadabbur dari Siklus Perintis. (contoh karya)`,
+        ayatRef: "Ayat pilihan (contoh)",
+        seedTypeId: T(bidang).id,
+        methods: [CARA_TANAM],
+        reviewStatus: "diperiksa",
+        reviewedBy: mentors[0]!.id,
+        reviewedAt: daysAgo(daysBack - 2),
+        award,
+        plotIndex: nextPlot(userId),
+        submittedAt: daysAgo(daysBack),
+      })
+      .returning();
+    await db.insert(s.curation).values({ workId: w!.id, mentorPick: award !== "none", pengampuPick: award === "emas" });
+    if (award === "emas") {
+      await db.insert(s.events).values({
+        name: "work.pengampu_picked",
+        userId: pengampu.id,
+        props: { workId: w!.id },
+        occurredAt: daysAgo(40),
+      });
+    }
+    return w!;
+  };
+
+  // Kebun Faiz: plot disusun ulang dari nol supaya urutannya sesuai daftar di atas.
+  const faiz = U("faiz");
+  const faizEnrollment = enrollmentByUser.get(faiz.id)!;
+  plotCounter.set(faiz.id, 0);
+  for (const [n, t] of FAIZ_TREES.entries()) {
+    const back = 60 - n * 4;
+    if (t.from === "perintis") {
+      await addPerintisWork(faiz.id, t.bidang, t.title, t.award ?? "none", back);
+      continue;
+    }
+    const isKelas = t.from === "kelas";
+    const [w] = await db
+      .insert(s.works)
+      .values({
+        userId: faiz.id,
+        enrollmentId: isKelas ? faizEnrollment : null,
+        source: isKelas ? "kelas" : "mandiri",
+        externalId: isKelas ? "work_demo_faiz" : null,
+        title: t.title,
+        body: `${t.title}. Catatan tadabbur Faiz. (contoh karya)`,
+        ayatRef: "Ayat pilihan (contoh)",
+        seedTypeId: T(t.bidang).id,
+        methods: [CARA_TANAM],
+        // Karya kelas Faiz belum diperiksa → lencana jam pasir
+        reviewStatus: isKelas ? "menunggu" : "diperiksa",
+        reviewedBy: isKelas ? null : mentors[0]!.id,
+        reviewedAt: isKelas ? null : daysAgo(back - 1),
+        plotIndex: nextPlot(faiz.id),
+        submittedAt: isKelas ? daysAgo(3) : daysAgo(back),
+      })
+      .returning();
+    if (isKelas) {
+      await db.insert(s.curation).values({ workId: w!.id });
+      allWorks.push({ id: w!.id, group: 0 });
+    }
+    await db.insert(s.events).values({
+      name: "work.submitted",
+      userId: faiz.id,
+      props: { workId: w!.id, source: isKelas ? "kelas" : "mandiri" },
+      occurredAt: isKelas ? daysAgo(3) : daysAgo(back),
+    });
+  }
+  for (const e of PERINTIS_EMAS) await addPerintisWork(U(e.username).id, e.bidang, e.title, "emas", 50);
+
+  // ── Kebun setiap pengguna ──
+  for (const u of userRows) {
+    const last = await db
+      .select({ at: sql<Date | null>`max(${s.works.submittedAt})` })
+      .from(s.works)
+      .where(sql`${s.works.userId} = ${u.id}`);
+    await db.insert(s.gardens).values({
+      userId: u.id,
+      cols: kebun.lahanAwal.kolom,
+      rows: kebun.lahanAwal.baris,
+      // Nadia lama tidak membuka kebunnya → pekerja tertidur (untuk dicoba)
+      lastOwnerVisitAt: u.username === "nadia" ? daysAgo(20) : daysAgo(1),
+      lastWorkAt: last[0]?.at ? new Date(last[0].at) : null,
+    });
   }
 
   // ── Chat contoh ──
@@ -520,5 +697,6 @@ export async function resetDemo(db: DB) {
   await db.transaction(async (tx) => {
     await truncateAll(tx as unknown as DB);
     await seedDemo(tx as unknown as DB);
+    await tx.insert(s.appSettings).values({ key: DEMO_SEED_SETTING, value: DEMO_SEED_VERSION });
   });
 }

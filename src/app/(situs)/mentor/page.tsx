@@ -7,6 +7,9 @@ import { mentorGroups } from "@/features/kurasi/service";
 import { groupStage } from "@/features/kurasi/rules";
 import { classificationAction, mentorPickAction, noteAction, sendToPengampuAction } from "@/features/kurasi/actions";
 import { ActionForm } from "@/components/action-form";
+import { reviewWorkAction } from "@/features/kebun/actions";
+import { mentorReviewQueue } from "@/features/kebun/service";
+import { tanggal } from "@/lib/format";
 import { Button, Card, Chip, Empty, Notice, PageTitle, Select, Textarea } from "@/components/ui";
 
 export const metadata = { title: k.kurasi.mentorJudul };
@@ -15,10 +18,44 @@ export default async function MentorDashboard() {
   const user = await requireCapability("dashboard.mentor.read", "/mentor");
   const editable = can(user.role, "dashboard.mentor");
   const groups = await mentorGroups(user);
+  const queue = editable ? await mentorReviewQueue(user) : [];
 
   return (
     <div className="space-y-6">
       <PageTitle title={k.kurasi.mentorJudul} lede={k.kurasi.mentorLede(program.maxMentorPicks)} />
+      {editable && (
+        <section aria-labelledby="antrean" className="space-y-3">
+          <h2 id="antrean" className="font-display text-2xl font-black">
+            {k.kurasi.antreanJudul}
+          </h2>
+          <p className="text-sm text-ink-soft">{k.kurasi.antreanLede}</p>
+          {queue.length === 0 ? (
+            <Empty>{k.kurasi.antreanKosong}</Empty>
+          ) : (
+            <ul className="space-y-2">
+              {queue.map((q) => (
+                <li
+                  key={q.w.id}
+                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/karya/${q.w.id}`} className="font-semibold hover:underline">
+                      {q.w.title}
+                    </Link>
+                    <p className="text-xs text-ink-soft">
+                      {k.karya.oleh(q.author)} · {q.jenis ?? "–"} · {tanggal(q.w.submittedAt)}
+                    </p>
+                  </div>
+                  <ActionForm action={reviewWorkAction}>
+                    <input type="hidden" name="workId" value={q.w.id} />
+                    <Button className="min-h-9">{k.kurasi.tandaiDiperiksa}</Button>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       {!editable && <Notice>{k.kurasi.hanyaBaca}</Notice>}
       {groups.length === 0 && <Empty>{k.kurasi.belumAdaGrup}</Empty>}
       {groups.map((g) => {
@@ -63,6 +100,17 @@ export default async function MentorDashboard() {
                             >
                               {w.title}
                             </Link>
+                            {w.reviewStatus === "menunggu" &&
+                              (editable ? (
+                                <ActionForm action={reviewWorkAction}>
+                                  <input type="hidden" name="workId" value={w.id} />
+                                  <Button variant="ghost" className="min-h-9 px-2 text-xs">
+                                    {k.kurasi.tandaiDiperiksa}
+                                  </Button>
+                                </ActionForm>
+                              ) : (
+                                <Chip tone="warn">{k.karya.menunggu}</Chip>
+                              ))}
                             {editable && !locked ? (
                               <ActionForm action={mentorPickAction}>
                                 <input type="hidden" name="workId" value={w.id} />

@@ -34,12 +34,12 @@ pnpm dev                          # http://localhost:3000 → /masuk untuk akun 
 ```
 src/
   app/                 rute (situs) + demo/kursi-hikmah + embed/chat + api
-  components/          UI umum, chat, kebun (SVG isometrik), PWA
+  components/          UI umum, chat, kebun3d (Three.js + react-three-fiber), PWA
   features/            tiket, kelas, kebun, chat, kurasi, amal, toko, owner, demo
   integrations/        thalib, kursi-hikmah, payments (Midtrans), tarahum, push
     <nama>/types.ts    interface · mock.ts · real.ts · index.ts (pilih lewat env)
   content/kamus.ts     semua teks tampilan & istilah metafora
-  config/kebun.ts      aturan game kebun
+  config/kebun.ts      aturan game Kebun Tabur (SPEC §9.3)
   config/program.ts    angka aturan (10/5/50, nominal, backoff)
   db/schema.ts         skema Drizzle
   lib/analytics.ts     track()

@@ -1,9 +1,11 @@
 /** Angka aturan program. Ubah di sini, bukan di logika. */
+import { kebun } from "./kebun";
+
 export const program = {
   /** Maks. karya yang dipilih mentor per kelompok (SPEC §6.4) */
-  maxMentorPicks: 10,
+  maxMentorPicks: kebun.kurasi.maksMentor,
   /** Maks. karya yang dipilih pengampu per kelas (SPEC §6.4) */
-  maxPengampuPicks: 5,
+  maxPengampuPicks: kebun.kurasi.maksPengampu,
   /** Petani per mentor (grup), dipakai bila classes.mentor_capacity kosong */
   defaultMentorCapacity: 50,
   /** Lama program kelas dalam pekan */

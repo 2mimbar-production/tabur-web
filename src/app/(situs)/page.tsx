@@ -5,9 +5,10 @@ import { listClasses } from "@/features/kelas/service";
 import { getSeminarBySlug } from "@/features/tiket/service";
 import { getCampaign } from "@/features/amal/service";
 import { listProducts } from "@/features/toko/service";
-import { getGarden } from "@/features/kebun/service";
+import { getGardenView } from "@/features/kebun/service";
 import { ButtonLink, Card, Chip, Contoh, Progress } from "@/components/ui";
-import { GardenScene } from "@/components/kebun/garden-scene";
+import { MiniGarden } from "@/components/kebun3d/mini-garden";
+import { kebun } from "@/config/kebun";
 import { rupiah, tanggal } from "@/lib/format";
 
 export default async function Beranda() {
@@ -18,8 +19,8 @@ export default async function Beranda() {
     getCampaign().catch(() => null),
     listProducts(),
   ]);
-  const active = classes.find((c) => c.status !== "draf") ?? classes[0];
-  const garden = user ? await getGarden(user.id) : null;
+  const active = classes.find((c) => c.status === "buka" || c.status === "berjalan") ?? classes[0];
+  const garden = user ? await getGardenView(user.id, user) : null;
   const totalTarget = campaign?.data.milestones.reduce((a, m) => a + m.target, 0) ?? 0;
   const totalCollected = campaign?.data.milestones.reduce((a, m) => a + m.collected, 0) ?? 0;
 
@@ -77,19 +78,11 @@ export default async function Beranda() {
 
       <section className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.2fr)_1fr]">
         <Link href="/kebun" className="group block">
-          <GardenScene
-            name={user?.name.split(" ")[0] ?? k.app.name}
-            plants={(garden?.plants ?? [])
-              .filter((p) => p.plotIndex !== null)
-              .map((p) => ({
-                plotIndex: p.plotIndex!,
-                stage: p.stage,
-                shape: p.type.shape,
-                leafColor: p.type.leafColor,
-                fruitColor: p.type.fruitColor,
-                fruitCount: p.fruits.length,
-                label: p.type.name,
-              }))}
+          <MiniGarden
+            name={k.kebun.judul(user?.name.split(" ")[0] ?? k.app.name)}
+            cols={garden?.cols ?? kebun.lahanAwal.kolom}
+            rows={garden?.rows ?? kebun.lahanAwal.baris}
+            trees={garden?.trees ?? []}
           />
           <div className="mt-2 flex items-center justify-between px-1">
             <div>

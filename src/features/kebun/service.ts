@@ -1,184 +1,408 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import {
+  classCuration,
+  classes,
   enrollments,
+  gardens,
+  groups,
+  methods,
   publications,
   seedTypes,
-  seeds,
   tasteRequests,
   users,
   works,
-  groups,
-  type Seed,
+  type Garden,
   type SeedType,
   type User,
   type Work,
 } from "@/db/schema";
-import { kebunConfig } from "@/config/kebun";
+import { kebun } from "@/config/kebun";
 import { track } from "@/lib/analytics";
-import { notify } from "@/features/notifikasi/notify";
 import { can } from "@/lib/auth/permissions";
+import { notify } from "@/features/notifikasi/notify";
 import { k } from "@/content/kamus";
+import {
+  canExpand,
+  canWriteOutsideClass,
+  expandedCols,
+  firstFreePlot,
+  isFull,
+  shouldSendInactiveNotice,
+  visibleToVisitor,
+  workerAsleep,
+} from "./rules";
 
-export class GardenError extends Error {}
+export class GardenError extends Error {
+  constructor(
+    message: string,
+    public code: "LAHAN_PENUH" | "TIDAK_BOLEH" | "TIDAK_ADA" | "INVALID" = "INVALID",
+  ) {
+    super(message);
+  }
+}
 
-export type PlantView = {
+type Runner = typeof db | Tx;
+
+// ── Kebun ────────────────────────────────────────────
+
+/** Setiap pengguna punya kebun sejak akun dibuat; dibuat saat pertama dibutuhkan. */
+export async function ensureGarden(userId: string, tx: Runner = db): Promise<Garden> {
+  await tx
+    .insert(gardens)
+    .values({ userId, cols: kebun.lahanAwal.kolom, rows: kebun.lahanAwal.baris })
+    .onConflictDoNothing({ target: gardens.userId });
+  const [g] = await tx.select().from(gardens).where(eq(gardens.userId, userId)).limit(1);
+  return g!;
+}
+
+export type TreeView = {
   id: string;
+  title: string;
   ayatRef: string;
-  ideaText: string | null;
-  stage: Seed["stage"];
-  plotIndex: number | null;
-  type: Pick<SeedType, "name" | "shape" | "leafColor" | "fruitColor" | "bidang" | "status">;
-  fruits: { id: string; title: string; submittedAt: Date }[];
+  methods: string[];
+  source: "kelas" | "mandiri";
+  reviewStatus: "menunggu" | "diperiksa";
+  award: "none" | "perak" | "emas";
+  plotIndex: number;
+  submittedAt: string;
+  type: {
+    name: string;
+    bidang: string;
+    shape: SeedType["shape"];
+    leafColor: string;
+    fruitColor: string;
+    draf: boolean;
+  };
 };
 
 export type GardenView = {
-  owner: Pick<User, "id" | "name" | "username" | "gardenPrivate">;
-  hasClass: boolean;
-  pocket: PlantView[];
-  plants: PlantView[];
-  level: number;
-  xp: number;
-  xpNext: number;
-  counts: { benih: number; tanaman: number; buah: number };
+  owner: { id: string; name: string; username: string };
+  isOwner: boolean;
+  isPrivate: boolean;
+  cols: number;
+  rows: number;
+  trees: TreeView[];
+  /** Karya yang belum tertanam karena lahan penuh (hanya untuk pemilik). */
+  pendingCount: number;
+  counts: { pohon: number; jenis: number; emas: number; perak: number };
+  full: boolean;
+  canExpand: boolean;
+  workerAsleep: boolean;
+  everEnrolled: boolean;
+  canWrite: boolean;
 };
 
-function toType(t: SeedType | null): PlantView["type"] {
-  if (!t) return { ...kebunConfig.fallbackSeedType, bidang: "-", status: "draf" };
+function typeOf(t: SeedType | null): TreeView["type"] {
+  if (!t) return { ...kebun.jenisCadangan, bidang: "-", draf: true };
   return {
     name: t.name,
+    bidang: t.bidang,
     shape: t.shape,
     leafColor: t.leafColor,
     fruitColor: t.fruitColor,
-    bidang: t.bidang,
-    status: t.status,
+    draf: t.status === "draf",
   };
 }
 
-export async function getGarden(userId: string): Promise<GardenView | null> {
-  const [owner] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+async function everEnrolled(userId: string) {
+  const [e] = await db.select({ id: enrollments.id }).from(enrollments).where(eq(enrollments.userId, userId)).limit(1);
+  return !!e;
+}
+
+/**
+ * Data kebun untuk pemilik atau pengunjung. Pengunjung hanya melihat pohon yang
+ * sudah diperiksa mentor, tanpa isi (SPEC §9.1 aturan 6).
+ */
+export async function getGardenView(ownerId: string, viewer: User | null): Promise<GardenView | null> {
+  const [owner] = await db.select().from(users).where(eq(users.id, ownerId)).limit(1);
   if (!owner) return null;
+  const g = await ensureGarden(ownerId);
+  const isOwner = viewer?.id === ownerId;
   const rows = await db
-    .select({ s: seeds, t: seedTypes })
-    .from(seeds)
-    .leftJoin(seedTypes, eq(seedTypes.id, seeds.seedTypeId))
-    .where(eq(seeds.userId, userId))
-    .orderBy(asc(seeds.createdAt));
-  const ws = await db
-    .select({ id: works.id, title: works.title, seedId: works.seedId, submittedAt: works.submittedAt })
+    .select({ w: works, t: seedTypes })
     .from(works)
-    .where(eq(works.userId, userId))
+    .leftJoin(seedTypes, eq(seedTypes.id, works.seedTypeId))
+    .where(eq(works.userId, ownerId))
     .orderBy(asc(works.submittedAt));
-  const [en] = await db.select({ id: enrollments.id }).from(enrollments).where(eq(enrollments.userId, userId)).limit(1);
-
-  const all: PlantView[] = rows.map(({ s, t }) => ({
-    id: s.id,
-    ayatRef: s.ayatRef,
-    ideaText: s.ideaText,
-    stage: s.stage,
-    plotIndex: s.plotIndex,
-    type: toType(t),
-    fruits: ws.filter((w) => w.seedId === s.id).map((w) => ({ id: w.id, title: w.title, submittedAt: w.submittedAt })),
+  const planted = rows.filter((r) => r.w.plotIndex !== null);
+  const visible = isOwner ? planted : planted.filter((r) => visibleToVisitor(r.w.reviewStatus));
+  const trees: TreeView[] = visible.map(({ w, t }) => ({
+    id: w.id,
+    title: w.title,
+    ayatRef: w.ayatRef,
+    methods: w.methods,
+    source: w.source,
+    reviewStatus: w.reviewStatus,
+    award: w.award,
+    plotIndex: w.plotIndex!,
+    submittedAt: w.submittedAt.toISOString(),
+    type: typeOf(t),
   }));
-  const pocket = all.filter((p) => p.stage === "kantong");
-  const plants = all.filter((p) => p.stage !== "kantong");
-  const buah = ws.length;
-  const xpTotal = all.length * kebunConfig.xp.seed + plants.length * kebunConfig.xp.plant + buah * kebunConfig.xp.fruit;
-  const level = 1 + Math.floor(xpTotal / kebunConfig.xp.perLevel);
+  const enrolled = await everEnrolled(ownerId);
+  const full = isFull(planted.length, g.cols, g.rows);
   return {
-    owner: { id: owner.id, name: owner.name, username: owner.username, gardenPrivate: owner.gardenPrivate },
-    hasClass: !!en,
-    pocket,
-    plants,
-    level,
-    xp: xpTotal % kebunConfig.xp.perLevel,
-    xpNext: kebunConfig.xp.perLevel,
-    counts: { benih: pocket.length, tanaman: plants.length, buah },
+    owner: { id: owner.id, name: owner.name, username: owner.username },
+    isOwner,
+    isPrivate: g.isPrivate,
+    cols: g.cols,
+    rows: g.rows,
+    trees,
+    pendingCount: isOwner ? rows.length - planted.length : 0,
+    counts: {
+      pohon: trees.length,
+      jenis: new Set(trees.map((t) => t.type.bidang)).size,
+      emas: trees.filter((t) => t.award === "emas").length,
+      perak: trees.filter((t) => t.award === "perak").length,
+    },
+    full,
+    canExpand: isOwner && canExpand(planted.length, g.cols, g.rows),
+    workerAsleep: workerAsleep(g.lastOwnerVisitAt, g.createdAt),
+    everEnrolled: enrolled,
+    canWrite: isOwner && canWriteOutsideClass(enrolled),
   };
 }
 
-/** Tanam benih dari kantong ke petak kosong → tahap tunas (SPEC §9 butir 3). */
-export async function plantSeed(user: User, seedId: string, plotIndex: number) {
-  if (!Number.isInteger(plotIndex) || plotIndex < 0 || plotIndex >= kebunConfig.plotCount) {
-    throw new GardenError(k.kebun.errors.petak);
+/** Catat kunjungan. Pemilik: perbarui last_owner_visit_at (pekerja bangun). */
+export async function recordVisit(ownerId: string, viewer: User | null) {
+  if (viewer?.id === ownerId) {
+    await db.update(gardens).set({ lastOwnerVisitAt: new Date() }).where(eq(gardens.userId, ownerId));
+    await track("garden.owner_visited", {}, ownerId);
+  } else if (viewer) {
+    await track("garden.friend_visited", { ownerId }, viewer.id);
   }
-  await db.transaction(async (tx) => {
-    const [s] = await tx.select().from(seeds).where(eq(seeds.id, seedId)).for("update").limit(1);
-    if (!s || s.userId !== user.id) throw new GardenError(k.kebun.errors.bukanMilikmu);
-    if (s.stage !== "kantong") throw new GardenError(k.kebun.errors.sudahDitanam);
-    const [taken] = await tx
-      .select({ id: seeds.id })
-      .from(seeds)
-      .where(and(eq(seeds.userId, user.id), eq(seeds.plotIndex, plotIndex)))
-      .limit(1);
-    if (taken) throw new GardenError(k.kebun.errors.petakTerisi);
-    await tx.update(seeds).set({ stage: "tunas", plotIndex, plantedAt: new Date() }).where(eq(seeds.id, s.id));
-    await track("garden.seed_planted", { seedId: s.id, plotIndex }, user.id, tx);
-  });
 }
 
-/** Ide dari Kursi Hikmah → benih di kantong (SPEC §9 butir 2). */
-export async function addSeedFromIdea(
-  input: { userId: string; enrollmentId: string; ideaId: string; ayatRef: string; bidang: string; text: string },
-  tx: Tx,
-) {
+// ── Menanam ──────────────────────────────────────────
+
+async function occupiedPlots(userId: string, tx: Runner) {
+  const rows = await tx
+    .select({ p: works.plotIndex })
+    .from(works)
+    .where(and(eq(works.userId, userId), isNotNull(works.plotIndex)));
+  return rows.map((r) => r.p!);
+}
+
+/** Tanam karya ke petak kosong pertama. Mengembalikan indeks petak, atau null bila lahan penuh. */
+async function plantWork(userId: string, workId: string, tx: Tx) {
+  const g = await ensureGarden(userId, tx);
+  await tx.select({ id: gardens.id }).from(gardens).where(eq(gardens.id, g.id)).for("update");
+  const plot = firstFreePlot(await occupiedPlots(userId, tx), g.cols, g.rows);
+  if (plot === null) return null;
+  await tx.update(works).set({ plotIndex: plot }).where(eq(works.id, workId));
+  return plot;
+}
+
+export async function findSeedType(bidang: string, tx: Runner = db) {
   const [t] = await tx
     .select()
     .from(seedTypes)
-    .where(sql`lower(${seedTypes.bidang}) = lower(${input.bidang.trim()})`)
+    .where(sql`lower(${seedTypes.bidang}) = lower(${bidang.trim()})`)
     .limit(1);
-  const [s] = await tx
-    .insert(seeds)
+  return t ?? null;
+}
+
+export async function listSeedTypes() {
+  return db.select().from(seedTypes).orderBy(asc(seedTypes.bidang));
+}
+
+export async function listMethods() {
+  return db.select().from(methods).orderBy(asc(methods.sortOrder), asc(methods.name));
+}
+
+/** Hanya cara tanam yang ada di tabel `methods`; kosong → cara tanam bawaan. */
+export async function normalizeMethods(input: string[], tx: Runner = db) {
+  const all = await tx.select({ name: methods.name }).from(methods);
+  const known = new Set(all.map((m) => m.name));
+  const picked = [...new Set(input.map((m) => m.trim()).filter((m) => known.has(m)))];
+  return picked.length ? picked : [kebun.caraTanamBawaan];
+}
+
+export type NewWork = {
+  userId: string;
+  source: "kelas" | "mandiri";
+  enrollmentId: string | null;
+  externalId: string | null;
+  title: string;
+  body: string;
+  ayatRef: string;
+  bidang: string;
+  methods: string[];
+  submittedAt?: Date;
+};
+
+/**
+ * Simpan karya dan tumbuhkan pohon (satu karya = satu pohon). Bila lahan penuh,
+ * karya tetap disimpan tanpa petak dan pemilik diajak memperluas lahan.
+ */
+export async function createWorkAndTree(input: NewWork, tx: Tx) {
+  const t = await findSeedType(input.bidang, tx);
+  const m = await normalizeMethods(input.methods, tx);
+  const now = input.submittedAt ?? new Date();
+  const [w] = await tx
+    .insert(works)
     .values({
       userId: input.userId,
+      source: input.source,
       enrollmentId: input.enrollmentId,
-      ideaRef: input.ideaId,
-      ayatRef: input.ayatRef,
-      ideaText: input.text,
+      externalId: input.externalId,
+      title: input.title.slice(0, 200),
+      body: input.body,
+      ayatRef: input.ayatRef.slice(0, 200),
       seedTypeId: t?.id ?? null,
+      methods: m,
+      submittedAt: now,
     })
     .returning();
-  return s!;
-}
-
-/** Kegiatan belajar menyiram tanaman: tunas → pohon (aturan di config/kebun.ts). */
-export async function waterLatestPlant(userId: string, tx: Tx) {
-  const [p] = await tx
-    .select()
-    .from(seeds)
-    .where(and(eq(seeds.userId, userId), eq(seeds.stage, "tunas")))
-    .orderBy(asc(seeds.plantedAt))
-    .limit(1);
-  if (p) await tx.update(seeds).set({ stage: "pohon" }).where(eq(seeds.id, p.id));
-}
-
-/** Karya menempel ke tanaman pilihan (default: tanaman terakhir) dan tanaman naik ke berbuah. */
-export async function attachWorkToPlant(userId: string, preferredSeedId: string | undefined, tx: Tx) {
-  if (preferredSeedId) {
-    const [s] = await tx.select().from(seeds).where(eq(seeds.id, preferredSeedId)).limit(1);
-    if (s && s.userId === userId && s.stage !== "kantong") {
-      await tx.update(seeds).set({ stage: "berbuah" }).where(eq(seeds.id, s.id));
-      return s.id;
-    }
+  const plot = await plantWork(input.userId, w!.id, tx);
+  await tx.update(gardens).set({ lastWorkAt: now }).where(eq(gardens.userId, input.userId));
+  await track("work.submitted", { source: input.source, workId: w!.id, jenis: t?.name ?? null }, input.userId, tx);
+  if (plot !== null) {
+    await track(
+      "garden.tree_grown",
+      { source: input.source, jenis: t?.name ?? null, plotIndex: plot },
+      input.userId,
+      tx,
+    );
+  } else {
+    await notify(input.userId, { ...k.notif.lahanPenuh, url: "/kebun?perluas=1" }, tx);
   }
-  if (kebunConfig.attachWorkTo !== "latest_plant") return null;
-  const [latest] = await tx
-    .select()
-    .from(seeds)
-    .where(and(eq(seeds.userId, userId), isNotNull(seeds.plotIndex)))
-    .orderBy(desc(seeds.plantedAt))
-    .limit(1);
-  if (!latest) return null;
-  await tx.update(seeds).set({ stage: "berbuah" }).where(eq(seeds.id, latest.id));
-  return latest.id;
+  return { work: w!, plot };
 }
 
-// ── Kebun teman & izin mencicipi (SPEC §9 butir 5) ──
+/** "Tulis karya" di kebun (di luar kelas). */
+export async function writeOutsideClass(
+  user: User,
+  input: { title: string; body: string; ayatRef: string; bidang: string; methods: string[] },
+) {
+  if (!canWriteOutsideClass(await everEnrolled(user.id)))
+    throw new GardenError(k.kebun.errors.belumKelas, "TIDAK_BOLEH");
+  const title = input.title.trim();
+  if (!title) throw new GardenError(k.kebun.errors.judulWajib);
+  if (!input.ayatRef.trim()) throw new GardenError(k.kebun.errors.ayatWajib);
+  if (!(await findSeedType(input.bidang))) throw new GardenError(k.kebun.errors.bidang);
+  const g = await ensureGarden(user.id);
+  if (isFull((await occupiedPlots(user.id, db)).length, g.cols, g.rows)) {
+    throw new GardenError(k.kebun.penuhJudul, "LAHAN_PENUH");
+  }
+  return db.transaction((tx) =>
+    createWorkAndTree(
+      { userId: user.id, source: "mandiri", enrollmentId: null, externalId: null, ...input, title },
+      tx,
+    ),
+  );
+}
+
+/** Perluas lahan: hanya bila semua petak terisi. Karya yang menunggu petak langsung tertanam. */
+export async function expandLand(user: User) {
+  return db.transaction(async (tx) => {
+    const g = await ensureGarden(user.id, tx);
+    await tx.select({ id: gardens.id }).from(gardens).where(eq(gardens.id, g.id)).for("update");
+    const planted = await occupiedPlots(user.id, tx);
+    if (!canExpand(planted.length, g.cols, g.rows)) throw new GardenError(k.kebun.errors.belumPenuh);
+    const cols = expandedCols(g.cols);
+    await tx.update(gardens).set({ cols }).where(eq(gardens.id, g.id));
+    await track("garden.expanded", { cols, rows: g.rows }, user.id, tx);
+    const waiting = await tx
+      .select({ id: works.id })
+      .from(works)
+      .where(and(eq(works.userId, user.id), isNull(works.plotIndex)))
+      .orderBy(asc(works.submittedAt));
+    const taken = [...planted];
+    let grown = 0;
+    for (const w of waiting) {
+      const plot = firstFreePlot(taken, cols, g.rows);
+      if (plot === null) break;
+      await tx.update(works).set({ plotIndex: plot }).where(eq(works.id, w.id));
+      taken.push(plot);
+      grown++;
+      await track("garden.tree_grown", { source: "tertunda", plotIndex: plot }, user.id, tx);
+    }
+    return { cols, grown };
+  });
+}
+
+export async function setGardenPrivate(user: User, value: boolean) {
+  await ensureGarden(user.id);
+  await db.update(gardens).set({ isPrivate: value }).where(eq(gardens.userId, user.id));
+}
+
+// ── Pemeriksaan mentor ───────────────────────────────
+
+/** Mentor yang berhak memeriksa karya: mentor kelompok enrollment, atau (karya mandiri) mentor kelompok terakhir penulis. */
+export async function reviewerFor(work: Pick<Work, "userId" | "enrollmentId" | "source">) {
+  if (work.source === "kelas" && work.enrollmentId) {
+    const [r] = await db
+      .select({ mentorId: groups.mentorId })
+      .from(enrollments)
+      .innerJoin(groups, eq(groups.id, enrollments.groupId))
+      .where(eq(enrollments.id, work.enrollmentId))
+      .limit(1);
+    return r?.mentorId ?? null;
+  }
+  // TODO(tim mentor): pembagian antrean karya di luar kelas belum diputuskan.
+  // Sementara: mentor kelompok terakhir yang diikuti penulis.
+  const [r] = await db
+    .select({ mentorId: groups.mentorId })
+    .from(enrollments)
+    .innerJoin(groups, eq(groups.id, enrollments.groupId))
+    .where(eq(enrollments.userId, work.userId))
+    .orderBy(desc(enrollments.createdAt))
+    .limit(1);
+  return r?.mentorId ?? null;
+}
+
+export async function reviewWork(mentor: User, workId: string) {
+  const [w] = await db.select().from(works).where(eq(works.id, workId)).limit(1);
+  if (!w) throw new GardenError(k.kebun.errors.karyaTidakAda, "TIDAK_ADA");
+  if ((await reviewerFor(w)) !== mentor.id) throw new GardenError(k.kurasi.errors.bukanKelompokmu, "TIDAK_BOLEH");
+  if (w.reviewStatus === "diperiksa") return;
+  await markReviewed(w.id, mentor.id);
+  await track("work.reviewed", { workId, source: w.source }, mentor.id);
+  await notify(w.userId, { ...k.notif.karyaDiperiksa(w.title), url: "/kebun" });
+}
+
+export async function markReviewed(workId: string, mentorId: string, tx: Runner = db) {
+  await tx
+    .update(works)
+    .set({ reviewStatus: "diperiksa", reviewedBy: mentorId, reviewedAt: new Date() })
+    .where(and(eq(works.id, workId), eq(works.reviewStatus, "menunggu")));
+}
+
+/** Antrean karya di luar kelas yang menunggu diperiksa mentor ini. */
+export async function mentorReviewQueue(mentor: User) {
+  const rows = await db
+    .select({ w: works, author: users.name, username: users.username, jenis: seedTypes.name })
+    .from(works)
+    .innerJoin(users, eq(users.id, works.userId))
+    .leftJoin(seedTypes, eq(seedTypes.id, works.seedTypeId))
+    .where(and(eq(works.source, "mandiri"), eq(works.reviewStatus, "menunggu")))
+    .orderBy(asc(works.submittedAt));
+  const out = [];
+  for (const r of rows) if ((await reviewerFor(r.w)) === mentor.id) out.push(r);
+  return out;
+}
+
+// ── Kebun teman & izin mencicipi ─────────────────────
 
 export async function getUserByUsername(username: string) {
   const [u] = await db.select().from(users).where(eq(users.username, username)).limit(1);
   return u ?? null;
+}
+
+/** Daftar kebun yang bisa dikunjungi: tidak privat dan punya pohon yang sudah diperiksa. */
+export async function friendGardens(viewer: User | null) {
+  const rows = await db
+    .select({ name: users.name, username: users.username, pohon: count(works.id) })
+    .from(users)
+    .innerJoin(works, and(eq(works.userId, users.id), eq(works.reviewStatus, "diperiksa"), isNotNull(works.plotIndex)))
+    .leftJoin(gardens, eq(gardens.userId, users.id))
+    .where(and(sql`coalesce(${gardens.isPrivate}, false) = false`, viewer ? ne(users.id, viewer.id) : sql`true`))
+    .groupBy(users.id)
+    .orderBy(desc(count(works.id)))
+    .limit(50);
+  return rows;
 }
 
 export async function myTasteStatuses(requesterId: string, workIds: string[]) {
@@ -187,23 +411,24 @@ export async function myTasteStatuses(requesterId: string, workIds: string[]) {
     .select()
     .from(tasteRequests)
     .where(and(eq(tasteRequests.requesterId, requesterId), inArray(tasteRequests.workId, workIds)));
-  return Object.fromEntries(rows.map((r) => [r.workId, r.status]));
+  return Object.fromEntries(rows.map((r) => [r.workId, r.status])) as Record<string, string>;
 }
 
 export async function requestTaste(user: User, workId: string) {
   const [w] = await db.select().from(works).where(eq(works.id, workId)).limit(1);
-  if (!w) throw new GardenError(k.kebun.errors.karyaTidakAda);
+  if (!w || !visibleToVisitor(w.reviewStatus)) throw new GardenError(k.kebun.errors.karyaTidakAda, "TIDAK_ADA");
   if (w.userId === user.id) throw new GardenError(k.kebun.errors.milikSendiri);
+  const g = await ensureGarden(w.userId);
+  if (g.isPrivate) throw new GardenError(k.kebun.errors.privat, "TIDAK_BOLEH");
   const [owner] = await db.select().from(users).where(eq(users.id, w.userId)).limit(1);
-  if (!owner || owner.gardenPrivate) throw new GardenError(k.kebun.errors.privat);
   const [r] = await db
     .insert(tasteRequests)
     .values({ workId, requesterId: user.id })
     .onConflictDoNothing({ target: [tasteRequests.workId, tasteRequests.requesterId] })
     .returning();
-  if (r) {
+  if (r && owner) {
     await track("garden.taste_requested", { workId }, user.id);
-    await notify(owner.id, { ...k.notif.mintaCicip(user.name, w.title), url: "/kebun?tab=izin" });
+    await notify(owner.id, { ...k.notif.mintaCicip(user.name, w.title), url: "/kebun?izin=1" });
   }
 }
 
@@ -228,7 +453,7 @@ export async function respondTaste(owner: User, requestId: string, approve: bool
     .innerJoin(works, eq(works.id, tasteRequests.workId))
     .where(eq(tasteRequests.id, requestId))
     .limit(1);
-  if (!row || row.w.userId !== owner.id) throw new GardenError(k.kebun.errors.bukanMilikmu);
+  if (!row || row.w.userId !== owner.id) throw new GardenError(k.kebun.errors.bukanMilikmu, "TIDAK_BOLEH");
   await db
     .update(tasteRequests)
     .set({ status: approve ? "diizinkan" : "ditolak" })
@@ -239,13 +464,9 @@ export async function respondTaste(owner: User, requestId: string, approve: bool
   }
 }
 
-export async function setGardenPrivate(user: User, value: boolean) {
-  await db.update(users).set({ gardenPrivate: value }).where(eq(users.id, user.id));
-}
-
 /**
- * Siapa yang boleh membaca isi karya: pemilik, peminta yang diizinkan,
- * mentor kelompoknya, pengampu/host/owner, atau semua orang bila dipublikasikan.
+ * Siapa yang boleh membaca isi karya: pemilik, mentor pemeriksanya, pengampu/host/owner,
+ * semua orang bila dipublikasikan, atau peminta yang diizinkan (hanya karya yang sudah diperiksa).
  */
 export async function canReadWork(viewer: User | null, w: Work): Promise<boolean> {
   const [pub] = await db.select().from(publications).where(eq(publications.workId, w.id)).limit(1);
@@ -253,15 +474,8 @@ export async function canReadWork(viewer: User | null, w: Work): Promise<boolean
   if (!viewer) return false;
   if (viewer.id === w.userId) return true;
   if (can(viewer.role, "group.readAll")) return true;
-  if (viewer.role === "mentor") {
-    const [g] = await db
-      .select({ mentorId: groups.mentorId })
-      .from(enrollments)
-      .innerJoin(groups, eq(groups.id, enrollments.groupId))
-      .where(eq(enrollments.id, w.enrollmentId))
-      .limit(1);
-    if (g?.mentorId === viewer.id) return true;
-  }
+  if (viewer.role === "mentor" && (await reviewerFor(w)) === viewer.id) return true;
+  if (!visibleToVisitor(w.reviewStatus)) return false;
   const [r] = await db
     .select()
     .from(tasteRequests)
@@ -272,10 +486,56 @@ export async function canReadWork(viewer: User | null, w: Work): Promise<boolean
 
 export async function getWork(id: string) {
   const [row] = await db
-    .select({ w: works, u: { name: users.name, username: users.username } })
+    .select({ w: works, u: { name: users.name, username: users.username }, t: seedTypes })
     .from(works)
     .innerJoin(users, eq(users.id, works.userId))
+    .leftJoin(seedTypes, eq(seedTypes.id, works.seedTypeId))
     .where(eq(works.id, id))
     .limit(1);
   return row ?? null;
+}
+
+// ── Papan Siklus & notifikasi 14 hari ────────────────
+
+/** 5 karya emas dari siklus kelas terakhir yang sudah ditetapkan, tanpa skor (aturan 13). */
+export async function papanSiklus() {
+  const [last] = await db
+    .select({ c: classes, decidedAt: classCuration.decidedAt })
+    .from(classCuration)
+    .innerJoin(classes, eq(classes.id, classCuration.classId))
+    .where(eq(classCuration.status, "ditetapkan"))
+    .orderBy(desc(classCuration.decidedAt))
+    .limit(1);
+  if (!last) return null;
+  const golds = await db
+    .select({
+      id: works.id,
+      title: works.title,
+      author: users.name,
+      username: users.username,
+      jenis: seedTypes.name,
+      bidang: seedTypes.bidang,
+    })
+    .from(works)
+    .innerJoin(enrollments, eq(enrollments.id, works.enrollmentId))
+    .innerJoin(users, eq(users.id, works.userId))
+    .leftJoin(seedTypes, eq(seedTypes.id, works.seedTypeId))
+    .where(and(eq(enrollments.classId, last.c.id), eq(works.award, "emas")))
+    .orderBy(asc(works.title))
+    .limit(kebun.kurasi.maksPengampu);
+  return { cls: last.c, decidedAt: last.decidedAt, golds };
+}
+
+/** Kirim ajakan menulis bila 14 hari tanpa karya baru; maksimal sekali per periode. */
+export async function sendInactiveNotices(now = new Date()) {
+  const gs = await db.select().from(gardens).where(isNotNull(gardens.lastWorkAt));
+  let sent = 0;
+  for (const g of gs) {
+    if (!shouldSendInactiveNotice(g.lastWorkAt, g.lastInactiveNoticeAt, now)) continue;
+    await notify(g.userId, { ...k.notif.kebunSepi, url: "/kebun" });
+    await db.update(gardens).set({ lastInactiveNoticeAt: now }).where(eq(gardens.id, g.id));
+    await track("notification.inactive_sent", {}, g.userId);
+    sent++;
+  }
+  return sent;
 }

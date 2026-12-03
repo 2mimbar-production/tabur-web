@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
-import { k, istilah } from "@/content/kamus";
+import { k, istilah, statusPohon } from "@/content/kamus";
 import { tanggal } from "@/lib/format";
 import { reportFor } from "@/features/kurasi/service";
 import { ButtonLink, Card, Chip, Notice, Stat } from "@/components/ui";
@@ -78,21 +78,31 @@ export default async function RaporPage({ params }: { params: Promise<{ kelas: s
                   {w.title}
                 </Link>
                 <div className="mt-1 flex flex-wrap gap-1">
-                  {r.published && w.mentorPick && <Chip>{k.karya.dipilihMentor}</Chip>}
-                  {r.published && w.pengampuPick && <Chip tone="warn">{k.karya.dipilihPengampu}</Chip>}
+                  {r.published && w.award === "emas" && (
+                    <Chip tone="warn">
+                      {istilah.buahEmas} · {statusPohon.emas}
+                    </Chip>
+                  )}
+                  {r.published && w.award === "perak" && (
+                    <Chip>
+                      {istilah.buahPerak} · {statusPohon.perak}
+                    </Chip>
+                  )}
+                  {w.reviewStatus === "menunggu" && <Chip tone="warn">{k.karya.menunggu}</Chip>}
                   {w.published && <Chip tone="navy">{k.karya.terbit}</Chip>}
                 </div>
               </li>
             ))}
-            {r.works.length === 0 && <li className="text-sm text-ink-soft">{k.kebun.belumBerbuah}</li>}
+            {r.works.length === 0 && <li className="text-sm text-ink-soft">{k.kebun.daftarPohonKosong}</li>}
           </ul>
         </Card>
         <Card>
           <h2 className="mb-3 font-bold">{k.rapor.ringkasanKebun}</h2>
-          <div className="grid grid-cols-3 gap-2">
-            <Stat label={k.kebun.hitung.benih} value={r.garden.benih} />
-            <Stat label={k.kebun.hitung.tanaman} value={r.garden.tanaman} />
-            <Stat label={k.kebun.hitung.buah} value={r.garden.buah} />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Stat label={k.rapor.kebunHitung.pohon} value={r.garden.pohon} />
+            <Stat label={k.rapor.kebunHitung.jenis} value={r.garden.jenis} />
+            <Stat label={k.rapor.kebunHitung.emas} value={r.garden.emas} />
+            <Stat label={k.rapor.kebunHitung.perak} value={r.garden.perak} />
           </div>
           <ButtonLink href="/kebun" variant="secondary" className="mt-4">
             {k.beranda.bukaKebun}

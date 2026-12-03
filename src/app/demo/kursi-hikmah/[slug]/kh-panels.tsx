@@ -16,13 +16,13 @@ export function KhPanels({
   stage,
   lastVideo,
   bidang,
-  plants,
+  methods,
 }: {
   slug: string;
   stage: string | null;
   lastVideo: { videoId: string; percent: number } | null;
   bidang: { bidang: string; name: string }[];
-  plants: { id: string; label: string }[];
+  methods: string[];
 }) {
   const [state, action, pending] = useActionState(khAction, null);
   const [pct, setPct] = useState<Record<string, number>>(lastVideo ? { [lastVideo.videoId]: lastVideo.percent } : {});
@@ -138,16 +138,36 @@ export function KhPanels({
           <Field label={k.kh.isiKarya} htmlFor="isi">
             <Textarea id="isi" name="body" className="min-h-40" />
           </Field>
-          <Field label={k.kh.tanaman} htmlFor="tanaman">
-            <Select id="tanaman" name="seedId" defaultValue="">
-              <option value="">{k.kh.tanamanTerakhir}</option>
-              {plants.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
+          <Field label={k.kh.ayat} htmlFor="ayat-karya">
+            <Input id="ayat-karya" name="ayatRef" placeholder="QS Al-Insyirah: 5–6" required />
+          </Field>
+          <Field label={k.kh.bidang} htmlFor="bidang-karya">
+            <Select id="bidang-karya" name="bidang" required defaultValue="">
+              <option value="" disabled>
+                —
+              </option>
+              {bidang.map((b) => (
+                <option key={b.bidang} value={b.bidang}>
+                  {b.bidang}
                 </option>
               ))}
             </Select>
           </Field>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">{k.kh.caraTanam}</legend>
+            {methods.map((m, i) => (
+              <label key={m} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="methods"
+                  value={m}
+                  defaultChecked={i === 0}
+                  className="size-5 accent-kh-navy"
+                />{" "}
+                {m}
+              </label>
+            ))}
+          </fieldset>
           <button className={btn} disabled={pending}>
             {k.kh.kumpulkan}
           </button>

@@ -40,7 +40,6 @@ export const enrollmentStatusEnum = pgEnum("enrollment_status", ["menunggu_kh", 
 export const classificationEnum = pgEnum("classification", ["simpatisan", "kader", "ahli"]);
 export const seedTypeStatusEnum = pgEnum("seed_type_status", ["draf", "final"]);
 export const plantShapeEnum = pgEnum("plant_shape", ["round", "palm", "ground", "vine"]);
-export const seedStageEnum = pgEnum("seed_stage", ["kantong", "tunas", "pohon", "berbuah"]);
 export const tasteStatusEnum = pgEnum("taste_status", ["menunggu", "diizinkan", "ditolak"]);
 export const groupCurationStatusEnum = pgEnum("group_curation_status", ["berjalan", "dikirim_mentor"]);
 export const classCurationStatusEnum = pgEnum("class_curation_status", ["berjalan", "ditetapkan"]);
@@ -61,6 +60,7 @@ export const users = pgTable("users", {
   city: text("city"),
   username: text("username").notNull().unique(),
   role: roleEnum("role").notNull().default("petani"),
+  /** @deprecated Privasi kebun kini di gardens.is_private (SPEC §12 baru). Kolom dipertahankan untuk kompatibilitas. */
   gardenPrivate: boolean("garden_private").notNull().default(false),
   isDemo: boolean("is_demo").notNull().default(false),
 });
@@ -245,42 +245,61 @@ export const seedTypes = pgTable("seed_types", {
   status: seedTypeStatusEnum("status").notNull().default("draf"),
 });
 
-export const seeds = pgTable(
-  "seeds",
+/** Kebun per pengguna (SPEC §9). Lahan bertambah hanya lewat "Perluas lahan". */
+export const gardens = pgTable("gardens", {
+  ...base,
+  userId: uuid("user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  cols: integer("cols").notNull(),
+  rows: integer("rows").notNull(),
+  isPrivate: boolean("is_private").notNull().default(false),
+  lastOwnerVisitAt: timestamp("last_owner_visit_at", { withTimezone: true }),
+  lastWorkAt: timestamp("last_work_at", { withTimezone: true }),
+  lastInactiveNoticeAt: timestamp("last_inactive_notice_at", { withTimezone: true }),
+  lastFullNoticeAt: timestamp("last_full_notice_at", { withTimezone: true }),
+});
+
+/** Cara tanam (metodologi tadabbur). TODO(produser): daftar selain "Tadabbur tematik" dari Ustadz Budi. */
+export const methods = pgTable("methods", {
+  ...base,
+  name: text("name").notNull().unique(),
+  status: seedTypeStatusEnum("status").notNull().default("draf"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const workSourceEnum = pgEnum("work_source", ["kelas", "mandiri"]);
+export const reviewStatusEnum = pgEnum("review_status", ["menunggu", "diperiksa"]);
+export const awardEnum = pgEnum("award", ["none", "perak", "emas"]);
+
+/** Satu karya = satu pohon yang berbuah (SPEC §9.1). */
+export const works = pgTable(
+  "works",
   {
     ...base,
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     enrollmentId: uuid("enrollment_id").references(() => enrollments.id, { onDelete: "set null" }),
-    ideaRef: text("idea_ref"),
-    ayatRef: text("ayat_ref").notNull(),
-    ideaText: text("idea_text"),
-    seedTypeId: uuid("seed_type_id").references(() => seedTypes.id, { onDelete: "set null" }),
-    plotIndex: integer("plot_index"),
-    stage: seedStageEnum("stage").notNull().default("kantong"),
-    plantedAt: timestamp("planted_at", { withTimezone: true }),
-  },
-  (t) => [index("seeds_user_idx").on(t.userId)],
-);
-
-export const works = pgTable(
-  "works",
-  {
-    ...base,
-    enrollmentId: uuid("enrollment_id")
-      .notNull()
-      .references(() => enrollments.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    seedId: uuid("seed_id").references(() => seeds.id, { onDelete: "set null" }),
-    externalId: text("external_id").notNull().unique(),
+    source: workSourceEnum("source").notNull().default("kelas"),
+    externalId: text("external_id").unique(),
     title: text("title").notNull(),
     body: text("body").notNull(),
+    ayatRef: text("ayat_ref").notNull().default(""),
+    seedTypeId: uuid("seed_type_id").references(() => seedTypes.id, { onDelete: "set null" }),
+    methods: text("methods")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    reviewStatus: reviewStatusEnum("review_status").notNull().default("menunggu"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    award: awardEnum("award").notNull().default("none"),
+    plotIndex: integer("plot_index"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull(),
   },
-  (t) => [index("works_user_idx").on(t.userId)],
+  (t) => [index("works_user_idx").on(t.userId), uniqueIndex("works_user_plot_uq").on(t.userId, t.plotIndex)],
 );
 
 export const tasteRequests = pgTable(
@@ -510,7 +529,9 @@ export type Ticket = typeof tickets.$inferSelect;
 export type Class = typeof classes.$inferSelect;
 export type Enrollment = typeof enrollments.$inferSelect;
 export type SeedType = typeof seedTypes.$inferSelect;
-export type Seed = typeof seeds.$inferSelect;
+export type Garden = typeof gardens.$inferSelect;
+export type WorkSource = (typeof workSourceEnum.enumValues)[number];
+export type Award = (typeof awardEnum.enumValues)[number];
 export type Work = typeof works.$inferSelect;
 export type Channel = typeof channels.$inferSelect;
 export type Message = typeof messages.$inferSelect;

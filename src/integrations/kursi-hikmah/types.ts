@@ -49,8 +49,10 @@ export const khEventSchema = z.discriminatedUnion("type", [
       workId: z.string(),
       title: z.string().min(1),
       body: z.string(),
-      /** Tambahan usulan: tanaman tujuan (id benih Tabur). Opsional. */
-      seedId: z.string().uuid().optional(),
+      ayatRef: z.string().min(1),
+      bidang: z.string().min(1),
+      /** Cara tanam (boleh lebih dari satu). */
+      methods: z.array(z.string()).default([]),
     }),
   }),
 ]);

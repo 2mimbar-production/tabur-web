@@ -7,7 +7,7 @@ import { Card, Chip, Contoh, Empty, PageTitle } from "@/components/ui";
 export const metadata = { title: k.kelas.judul };
 
 export default async function KelasKatalog() {
-  const classes = (await listClasses()).filter((c) => c.status !== "draf");
+  const classes = (await listClasses()).filter((c) => c.status === "buka" || c.status === "berjalan");
   return (
     <div>
       <PageTitle title={k.kelas.judul} lede={k.kelas.katalogLede} />

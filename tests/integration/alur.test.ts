@@ -11,7 +11,23 @@ import { processKhEvent } from "@/features/kelas/webhook";
 import { khEventSchema } from "@/integrations/kursi-hikmah";
 import { KH_MOCK_FAIL_SETTING } from "@/integrations/kursi-hikmah/mock";
 import { setSetting } from "@/features/owner/admin";
-import { plantSeed, getGarden } from "@/features/kebun/service";
+import {
+  expandLand,
+  getGardenView,
+  papanSiklus,
+  requestTaste,
+  reviewWork,
+  writeOutsideClass,
+  GardenError,
+} from "@/features/kebun/service";
+import {
+  decideClass,
+  saveReportNote,
+  sendToPengampu,
+  setMentorPick,
+  setPengampuPick,
+  mentorGroups,
+} from "@/features/kurasi/service";
 
 const noDb = process.env.TABUR_NO_TEST_DB === "1";
 const user = async (username: string) => (await db.select().from(s.users).where(eq(s.users.username, username)))[0]!;
@@ -168,37 +184,148 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
     await setSetting(KH_MOCK_FAIL_SETTING, false);
   });
 
-  it("webhook: ide → benih, tanam, karya → buah; idempoten per id", async () => {
+  it("webhook: ide hanya dicatat; karya → pohon menunggu; idempoten per id", async () => {
     const ahmad = await user("ahmad");
     const base = { occurredAt: new Date().toISOString(), thalibId: ahmad.thalibId, classSlug: "indahkan-lukamu" };
     const idea = khEventSchema.parse({
       ...base,
       id: "evt_ide_1",
       type: "idea.submitted",
-      data: { ideaId: "i1", ayatRef: "QS Al-Alaq: 1", bidang: "Pendidikan", text: "baca" },
+      data: { ideaId: "i1", ayatRef: "QS Al-Alaq: 1", bidang: "pendidikan", text: "baca" },
     });
     expect((await processKhEvent(idea, idea)).status).toBe("processed");
     expect((await processKhEvent(idea, idea)).status).toBe("duplicate");
-
-    let g = (await getGarden(ahmad.id))!;
-    expect(g.pocket).toHaveLength(1);
-    expect(g.pocket[0]!.type.name).toBe("Kurma"); // pendidikan → kurma (bidang tidak peka huruf besar)
-
-    await plantSeed(ahmad, g.pocket[0]!.id, 3);
-    await expect(plantSeed(ahmad, g.pocket[0]!.id, 4)).rejects.toThrow();
+    expect((await getGardenView(ahmad.id, ahmad))!.trees).toHaveLength(0);
 
     const work = khEventSchema.parse({
       ...base,
       id: "evt_karya_1",
       type: "work.submitted",
-      data: { workId: "w1", title: "Membaca", body: "isi" },
+      data: {
+        workId: "w1",
+        title: "Membaca",
+        body: "isi",
+        ayatRef: "QS Al-Alaq: 1–5",
+        bidang: "Pendidikan",
+        methods: ["Tadabbur tematik", "tidak dikenal"],
+      },
     });
     await processKhEvent(work, work);
-    g = (await getGarden(ahmad.id))!;
-    expect(g.plants[0]).toMatchObject({ stage: "berbuah", plotIndex: 3 });
-    expect(g.plants[0]!.fruits.map((f) => f.title)).toEqual(["Membaca"]);
-    const raw = await db.select().from(s.integrationEvents).where(eq(s.integrationEvents.externalId, "evt_karya_1"));
-    expect(raw[0]?.processedAt).toBeTruthy();
+    await processKhEvent(work, work);
+    const g = (await getGardenView(ahmad.id, ahmad))!;
+    expect(g.trees).toHaveLength(1);
+    expect(g.trees[0]).toMatchObject({
+      title: "Membaca",
+      reviewStatus: "menunggu",
+      award: "none",
+      plotIndex: 0,
+      methods: ["Tadabbur tematik"],
+    });
+    expect(g.trees[0]!.type.name).toBe("Kurma"); // pendidikan → kurma (tidak peka huruf besar)
+
+    // Pengunjung belum melihat pohon yang menunggu diperiksa
+    const faiz = await user("faiz");
+    expect((await getGardenView(ahmad.id, faiz))!.trees).toHaveLength(0);
+    await expect(requestTaste(faiz, g.trees[0]!.id)).rejects.toThrow();
+
+    // Mentor kelompoknya memeriksa → tampil untuk pengunjung
+    const [en] = await db.select().from(s.enrollments).where(eq(s.enrollments.userId, ahmad.id));
+    const [grp] = await db.select().from(s.groups).where(eq(s.groups.id, en!.groupId!));
+    const mentor = (await db.select().from(s.users).where(eq(s.users.id, grp!.mentorId)))[0]!;
+    await expect(
+      reviewWork(
+        await user("mentor-yusuf").then((m) => (m.id === mentor.id ? user("mentor-zahra") : m)),
+        g.trees[0]!.id,
+      ),
+    ).rejects.toThrow();
+    await reviewWork(mentor, g.trees[0]!.id);
+    expect((await getGardenView(ahmad.id, faiz))!.trees).toHaveLength(1);
+  });
+
+  it("tulis karya di luar kelas: hanya alumni; lahan penuh → perluas → karya tertunda tertanam", async () => {
+    const host = await user("host");
+    await expect(
+      writeOutsideClass(host, { title: "x", body: "", ayatRef: "QS 1:1", bidang: "pendidikan", methods: [] }),
+    ).rejects.toMatchObject({ code: "TIDAK_BOLEH" });
+
+    const ahmad = await user("ahmad");
+    const { work, plot } = await writeOutsideClass(ahmad, {
+      title: "Di luar kelas",
+      body: "isi",
+      ayatRef: "QS 2:153",
+      bidang: "akhlak",
+      methods: [],
+    });
+    expect(work).toMatchObject({ source: "mandiri", reviewStatus: "menunggu", methods: ["Tadabbur tematik"] });
+    expect(plot).toBe(1);
+
+    // Faiz: 12 pohon, lahan penuh
+    const faiz = await user("faiz");
+    let g = (await getGardenView(faiz.id, faiz))!;
+    expect(g.counts).toEqual({ pohon: 12, jenis: 6, emas: 1, perak: 2 });
+    expect(g.full && g.canExpand).toBe(true);
+    const err = await writeOutsideClass(faiz, {
+      title: "Baru",
+      body: "",
+      ayatRef: "QS 1:1",
+      bidang: "sains",
+      methods: [],
+    }).catch((e) => e);
+    expect(err).toBeInstanceOf(GardenError);
+    expect(err.code).toBe("LAHAN_PENUH");
+
+    // Karya kelas saat lahan penuh tetap disimpan tanpa petak + notifikasi ajakan
+    const base = { occurredAt: new Date().toISOString(), thalibId: faiz.thalibId, classSlug: "indahkan-lukamu" };
+    const ev = khEventSchema.parse({
+      ...base,
+      id: "evt_faiz_penuh",
+      type: "work.submitted",
+      data: { workId: "wf2", title: "Karya saat penuh", body: "", ayatRef: "QS 94:5", bidang: "sains", methods: [] },
+    });
+    await processKhEvent(ev, ev);
+    g = (await getGardenView(faiz.id, faiz))!;
+    expect(g.pendingCount).toBe(1);
+    const notes = await db.select().from(s.notifications).where(eq(s.notifications.userId, faiz.id));
+    expect(notes.some((n) => n.title === "Lahanmu penuh")).toBe(true);
+
+    const r = await expandLand(faiz);
+    expect(r).toEqual({ cols: 5, grown: 1 });
+    g = (await getGardenView(faiz.id, faiz))!;
+    expect(g.cols).toBe(5);
+    expect(g.pendingCount).toBe(0);
+    expect(g.trees.find((t) => t.title === "Karya saat penuh")?.plotIndex).toBe(12);
+    await expect(expandLand(faiz)).rejects.toThrow(); // belum penuh lagi
+  });
+
+  it("kurasi ditetapkan → buah emas & perak otomatis + Papan Siklus", async () => {
+    const before = await papanSiklus();
+    expect(before?.golds).toHaveLength(5); // dari Siklus Perintis (seed)
+    const hasan = await user("mentor-hasan");
+    const groups = (await mentorGroups(hasan)).filter((x) => x.cls.slug === "indahkan-lukamu");
+    for (const grp of groups) {
+      for (const m of grp.members) await saveReportNote(hasan, m.enrollmentId, "Catatan uji");
+      const w = grp.members.flatMap((m) => m.works).find((x) => !x.mentorPick)!;
+      await setMentorPick(hasan, w.id, true);
+      await sendToPengampu(hasan, grp.group.id);
+    }
+    const pengampu = await user("pengampu");
+    const picked = await db
+      .select({ id: s.curation.workId })
+      .from(s.curation)
+      .innerJoin(s.works, eq(s.works.id, s.curation.workId))
+      .innerJoin(s.enrollments, eq(s.enrollments.id, s.works.enrollmentId))
+      .innerJoin(s.classes, eq(s.classes.id, s.enrollments.classId))
+      .where(and(eq(s.curation.mentorPick, true), eq(s.classes.slug, "indahkan-lukamu")));
+    await setPengampuPick(pengampu, picked[0]!.id, true);
+    const [cls] = await db.select().from(s.classes).where(eq(s.classes.slug, "indahkan-lukamu"));
+    await decideClass(pengampu, cls!.id);
+    const [gold] = await db.select().from(s.works).where(eq(s.works.id, picked[0]!.id));
+    expect(gold?.award).toBe("emas");
+    const silver = await db.select().from(s.works).where(eq(s.works.id, picked[1]!.id));
+    expect(silver[0]?.award).toBe("perak");
+    const after = await papanSiklus();
+    expect(after?.cls.slug).toBe("indahkan-lukamu");
+    expect(after?.golds.map((x) => x.id)).toEqual([picked[0]!.id]);
   });
 
   it("check-in lalu tutup seminar → tiket aktif lain hangus", async () => {

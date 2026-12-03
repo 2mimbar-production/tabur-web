@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { classActivity, seedTypes, seeds } from "@/db/schema";
+import { classActivity, seedTypes } from "@/db/schema";
 import { requireUser } from "@/lib/auth/session";
-import { k, tahapTanaman } from "@/content/kamus";
+import { k } from "@/content/kamus";
+import { listMethods } from "@/features/kebun/service";
 import { getClassBySlug, getEnrollment } from "@/features/kelas/service";
 import { Chip } from "@/components/ui";
 import { KhPanels } from "./kh-panels";
@@ -21,11 +22,7 @@ export default async function KhRuangKelas({ params }: { params: Promise<{ slug:
     .select({ bidang: seedTypes.bidang, name: seedTypes.name })
     .from(seedTypes)
     .orderBy(asc(seedTypes.bidang));
-  const plants = await db
-    .select({ id: seeds.id, ayatRef: seeds.ayatRef, stage: seeds.stage, plotIndex: seeds.plotIndex })
-    .from(seeds)
-    .where(and(eq(seeds.userId, user.id), isNotNull(seeds.plotIndex)))
-    .orderBy(desc(seeds.plantedAt));
+  const methods = await listMethods();
   const recent = e
     ? await db
         .select()
@@ -62,7 +59,7 @@ export default async function KhRuangKelas({ params }: { params: Promise<{ slug:
               stage={e.stage}
               lastVideo={e.lastVideo}
               bidang={types}
-              plants={plants.map((p) => ({ id: p.id, label: `${p.ayatRef} · ${tahapTanaman[p.stage]}` }))}
+              methods={methods.map((m) => m.name)}
             />
             <aside className="space-y-4">
               <section className="rounded-[20px] bg-white p-4">

@@ -6,11 +6,12 @@ import { isCronAuthorized } from "@/lib/cron";
 import { refreshCampaign } from "@/features/amal/service";
 import { notifyMany } from "@/features/notifikasi/notify";
 import { runDueJobs } from "@/features/kelas/service";
+import { sendInactiveNotices } from "@/features/kebun/service";
 import { k } from "@/content/kamus";
 
 /**
  * Tugas berkala: perbarui progres Amal Club dari Tarahum, pengingat seminar H-1,
- * dan antrean coba ulang.
+ * antrean coba ulang, dan ajakan menulis bila kebun 14 hari tidak bertambah.
  */
 export async function GET(req: Request) {
   if (!isCronAuthorized(req)) return NextResponse.json({ error: "Tidak berhak" }, { status: 401 });
@@ -45,5 +46,6 @@ export async function GET(req: Request) {
   }
   out.pengingat = soon.length;
   out.jobs = (await runDueJobs()).length;
+  out.ajakanKebun = await sendInactiveNotices();
   return NextResponse.json({ ok: true, ...out });
 }

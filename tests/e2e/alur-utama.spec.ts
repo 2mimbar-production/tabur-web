@@ -6,7 +6,7 @@ async function login(page: Page, username: string) {
   await page.waitForURL((u) => !u.pathname.startsWith("/masuk"));
 }
 
-/** Alur: tiket → kelas → ide → karya → kurasi → rapor (SPEC §15 M9). */
+/** Alur: tiket → kelas → ide → karya (pohon) → kurasi → rapor + buah emas (SPEC §15 M9). */
 test("alur utama petani sampai rapor terbit", async ({ page }) => {
   // 1. Tiket dengan sedekah
   await login(page, "ahmad");
@@ -40,26 +40,27 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   await page.getByRole("link", { name: "Masuk kelas" }).click();
   await expect(page.getByText("Kamu memasuki Kursi Hikmah")).toBeVisible();
 
-  // 3. Ide → benih
+  // 3. Ide (tahap ide tercatat)
   await page.goto("/demo/kursi-hikmah/indahkan-lukamu");
   await page.locator("#ayat").fill("QS Al-Insyirah: 5–6");
   await page.locator("#bidang").selectOption("psikologi");
   await page.getByRole("button", { name: "Kirim ide" }).click();
   await expect(page.getByText("Terkirim ke Tabur.")).toBeVisible();
 
-  await page.goto("/kebun");
-  await page.getByRole("button", { name: /^Petak 2:/ }).click();
-  await page.getByRole("button", { name: "Tanam di petak 2" }).click();
-  await expect(page.getByText("Benih ditanam")).toBeVisible();
-
-  // 4. Karya → buah
-  await page.goto("/demo/kursi-hikmah/indahkan-lukamu");
+  // 4. Karya → pohon baru di kebun (menunggu diperiksa)
   await page.locator("#judul").fill("Kemudahan Setelah Kesulitan");
   await page.locator("#isi").fill("Isi karya uji.");
+  await page.locator("#ayat-karya").fill("QS Al-Insyirah: 5–6");
+  await page.locator("#bidang-karya").selectOption("psikologi");
   await page.getByRole("button", { name: "Kumpulkan karya" }).click();
-  await expect(page.getByText("Terkirim ke Tabur.")).toBeVisible();
+  await expect(page.getByText("work.submitted")).toBeVisible();
   await page.goto("/kebun");
-  await expect(page.getByRole("link", { name: "Kemudahan Setelah Kesulitan" })).toBeVisible();
+  await expect(page.getByText("1 pohon")).toBeVisible();
+  await page.getByRole("button", { name: "Daftar pohon" }).click();
+  const daftar = page.getByRole("dialog", { name: "Daftar pohon" });
+  await expect(daftar.getByText("Kemudahan Setelah Kesulitan")).toBeVisible();
+  await expect(daftar.getByText(/Labu · Menunggu diperiksa mentor/)).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // 5. Mentor: pilih karya, lengkapi catatan, kirim
   await login(page, "mentor-hasan");
@@ -95,7 +96,7 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   await login(page, "ahmad");
   await page.goto("/rapor/indahkan-lukamu");
   await expect(page.getByRole("heading", { name: "Catatan mentor" })).toBeVisible();
-  await expect(page.getByText("Pilihan pengampu")).toBeVisible();
+  await expect(page.getByText(/Buah emas/)).toBeVisible();
   await page.goto("/notifikasi");
   await expect(page.getByText("Rapor terbit").first()).toBeVisible();
 });
@@ -106,4 +107,34 @@ test("petani tidak bisa membuka dashboard owner/host", async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/akses-ditolak/);
   }
+});
+
+test("kebun Faiz: lahan penuh → dialog perluas → tulis karya di luar kelas", async ({ page }) => {
+  await login(page, "faiz");
+  await page.goto("/kebun");
+  await expect(page.getByText("12 pohon")).toBeVisible();
+  await expect(page.getByText("1 emas")).toBeVisible();
+  await expect(page.getByText("Lahan sudah penuh")).toBeVisible();
+  await page.getByRole("button", { name: "Tulis karya" }).click();
+  const penuh = page.getByRole("alertdialog", { name: "Lahanmu penuh" });
+  await expect(penuh).toBeVisible();
+  await penuh.getByRole("button", { name: "Perluas lahan" }).click();
+  const form = page.getByRole("dialog", { name: "Tulis karya" });
+  await expect(form).toBeVisible();
+  await form.getByLabel("Judul").fill("Pohon ketiga belas");
+  await form.getByLabel("Benih (ayat)").fill("QS Ibrahim: 24");
+  await form.getByLabel("Bidang ilmu ayatmu").selectOption("komunikasi");
+  await form.getByRole("button", { name: "Kumpulkan dan tanam" }).click();
+  await expect(page.getByText("13 pohon")).toBeVisible();
+  await expect(page.getByText("Lahan sudah penuh")).toBeHidden();
+});
+
+test("kebun teman: pengunjung hanya melihat pohon yang sudah diperiksa", async ({ page }) => {
+  await login(page, "nadia");
+  await page.goto("/kebun/faiz");
+  await page.getByRole("button", { name: "Daftar pohon" }).click();
+  const daftar = page.getByRole("dialog", { name: "Daftar pohon" });
+  await expect(daftar.getByText("Luka yang Mengajari Sabar")).toBeVisible();
+  // Karya di luar kelas dari tes sebelumnya masih menunggu diperiksa → tidak tampil untuk pengunjung
+  await expect(daftar.getByText("Pohon ketiga belas")).toBeHidden();
 });

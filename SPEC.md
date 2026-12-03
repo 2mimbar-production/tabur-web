@@ -17,7 +17,7 @@ Prinsip tahap demo:
 3. **Mode demo:** pengunjung bisa masuk sebagai peran apa pun lewat pemilih peran, dan ada tombol "Reset data demo".
 4. **Tidak memakai data pribadi asli** di staging.
 
-Di luar cakupan tahap ini (non-goals): aplikasi Qur’an untuk tadabbur, kelas on demand, game Kebun Tabur versi penuh (cukup versi dasar di bagian 9), integrasi real Thālib dan Kursi Hikmah (menunggu spesifikasi mereka), pembagian hasil.
+Di luar cakupan tahap ini (non-goals): aplikasi Qur’an untuk tadabbur, kelas on demand, model 3D final Kebun Tabur (tahap ini memakai model prosedural dan aset CC0, bagian 9), integrasi real Thālib dan Kursi Hikmah (menunggu spesifikasi mereka), pembagian hasil.
 
 ---
 
@@ -40,8 +40,9 @@ Di luar cakupan tahap ini (non-goals): aplikasi Qur’an untuk tadabbur, kelas o
 | Ayat yang dipilih di tahap ide | Benih | Tetap |
 | Bidang ilmu ayat | Jenis benih (mis. pendidikan = kurma) | Daftar menyusul |
 | Metode tadabbur | Cara tanam | Tetap |
-| Menulis karya | Merawat tanaman | Tetap |
-| Karya yang dikumpulkan | Buah | Tetap |
+| Karya yang dikumpulkan | Pohon yang berbuah (satu karya, satu pohon) | Tetap |
+| Metodologi yang dipakai | Cara tanam (boleh lebih dari satu per karya) | Tetap |
+| Kurasi: 10 besar mentor / 5 terbaik pengampu | Buah perak / buah emas | Tetap |
 | Membaca karya peserta lain | Mencicipi buah (dengan izin) | Tetap |
 | Siklus belajar 8 pekan | Siklus Panen | Tetap |
 | Kebun pengguna yang belum ikut kelas | Lahan kosong | Tetap |
@@ -63,7 +64,7 @@ Boleh diganti bila tim web punya alasan kuat; catat alasannya di `docs/keputusan
 | Realtime chat | Supabase Realtime (atau Pusher bila lebih cocok) |
 | Pembayaran | Midtrans Snap: dua akun merchant (Media2Mimbar untuk kelas, Tarahum untuk sedekah) |
 | PWA dan notifikasi | Web App Manifest + Service Worker + Web Push (VAPID) |
-| Grafik kebun | SVG isometrik (lihat simulasi). Game penuh nanti bisa pindah ke PixiJS/Phaser |
+| Grafik kebun | Three.js + react-three-fiber, 3D low poly isometrik (bagian 9.2) |
 | Tes | Vitest untuk logika, Playwright untuk alur utama |
 | Deploy | Vercel (staging) |
 
@@ -121,6 +122,7 @@ Semua pengecekan hak akses dilakukan di server (route handler / server action), 
 | `/kelas/[slug]/masuk` | Halaman peralihan "Kamu memasuki Kursi Hikmah, ruang belajar Tabur", lalu redirect ke URL kelas Kursi Hikmah | Mode demo: redirect ke `/demo/kursi-hikmah/[slug]` |
 | `/kebun` | Kebun sendiri: lahan, benih, tanaman, buah | Bagian 9 |
 | `/kebun/[username]` | Kebun petani lain: judul buah + minta izin mencicipi | Fase 3, tetap dibangun di demo |
+| `/papan-siklus` | 5 karya emas siklus terakhir, tanpa skor | |
 | `/rapor/[kelas]` | Rapor: catatan mentor, status kurasi, ringkasan kebun dan kegiatan | |
 | `/etalase` | Karya yang sudah dipublikasikan host | |
 | `/amal-club` | Wakaf Madrasah Al-Fatih: progres dari Tarahum, ikut wakaf | |
@@ -132,14 +134,14 @@ Semua pengecekan hak akses dilakukan di server (route handler / server action), 
 
 | Rute | Peran |
 | --- | --- |
-| `/mentor` | Mentor: karya kelompok, pilih ≤ 10, catatan rapor wajib per petani, kirim ke pengampu |
+| `/mentor` | Mentor: karya kelompok, pilih ≤ 10, catatan rapor wajib per petani, kirim ke pengampu; antrean pemeriksaan karya di luar kelas |
 | `/pengampu` | Pengampu: karya pilihan semua mentor, pilih ≤ 5, tetapkan |
 | `/host` | Host: publikasi karya ke etalase, kelola seminar/kelas/produk, check-in tiket (scan QR atau ketik kode), buka akses kelas manual, moderasi forum |
 | `/owner` | Owner: KPI, klasifikasi peserta, log kejadian, atur peran |
 
 ### Tiruan Kursi Hikmah (hanya mode demo)
 
-`/demo/kursi-hikmah/[slug]` meniru ruang kelas: tandai video disimak (dengan progres %), hadir live, kirim ide (pilih ayat + bidang ilmu), kumpulkan karya (judul + isi). Setiap aksi **memanggil webhook Tabur yang sama** dengan yang nanti dipakai Kursi Hikmah sungguhan (bagian 7.2), sehingga jalur datanya ikut teruji. Tampilannya memakai warna Kursi Hikmah ilustratif (`#0f2a36`) dan lencana "Kelas Tabur", serta saran "kelas lain dari Kursi Hikmah".
+`/demo/kursi-hikmah/[slug]` meniru ruang kelas: tandai video disimak (dengan progres %), hadir live, kirim ide (pilih ayat + bidang ilmu), kumpulkan karya (judul, isi, ayat, bidang ilmu, dan cara tanam). Setiap aksi **memanggil webhook Tabur yang sama** dengan yang nanti dipakai Kursi Hikmah sungguhan (bagian 7.2), sehingga jalur datanya ikut teruji. Tampilannya memakai warna Kursi Hikmah ilustratif (`#0f2a36`) dan lencana "Kelas Tabur", serta saran "kelas lain dari Kursi Hikmah".
 
 ---
 
@@ -167,7 +169,7 @@ Semua pengecekan hak akses dilakukan di server (route handler / server action), 
 
 ### 6.3 Belajar dan data langsung
 
-Kursi Hikmah mengirim kejadian ke webhook Tabur (bagian 7.2). Tabur menyimpan ke `class_activity`, memperbarui `enrollments.stage`, dan memicu efek: ide → benih baru di kantong; karya → buah (bagian 9). Tampilkan status langsung di akun dan rapor.
+Kursi Hikmah mengirim kejadian ke webhook Tabur (bagian 7.2). Tabur menyimpan ke `class_activity`, memperbarui `enrollments.stage`, dan memicu efek: karya → pohon baru di kebun (bagian 9). Tampilkan status langsung di akun dan rapor.
 
 ### 6.4 Kurasi dan rapor
 
@@ -178,7 +180,9 @@ State per kelompok: `berjalan → dikirim_mentor → ditetapkan_pengampu → rap
 3. Pengampu melihat semua karya pilihan mentor dan memilih **maksimal 5**, lalu "Tetapkan". Konstanta 10 dan 5 ditaruh di konfigurasi.
 4. Setelah ditetapkan, rapor semua petani di kelas itu terbit dan notifikasi terkirim.
 5. Publikasi ke etalase **hanya oleh host**, per karya, bisa ditarik kembali. Mekanisme publikasi resmi masih dibicarakan: untuk demo cukup tombol publikasi/tarik.
-6. Tidak ada batas minimal panjang karya. Bentuk bebas (esai, cerpen, puisi, dan lain-lain).
+6. Karya di luar kelas (`source = mandiri`) tidak ikut kurasi 10/5; mentor cukup memeriksanya (`review_status = diperiksa`) lewat antrean di dashboard mentor, supaya bisa dicicipi teman.
+7. Saat pengampu menetapkan, `works.award` diisi otomatis: `emas` untuk 5 pilihan pengampu, `perak` untuk pilihan mentor lainnya.
+8. Tidak ada batas minimal panjang karya. Bentuk bebas (esai, cerpen, puisi, dan lain-lain).
 
 ---
 
@@ -225,8 +229,8 @@ Kursi Hikmah → Tabur: `POST /api/integrations/kursi-hikmah/events`, header `X-
 | `video.progress` | `{ videoId, percent }` | status "sedang disimak" |
 | `stage.changed` | `{ stage }` | tahap kelas |
 | `live.attended` | `{ sessionId }` | kehadiran live |
-| `idea.submitted` | `{ ideaId, ayatRef, bidang, text }` | benih baru di kantong |
-| `work.submitted` | `{ workId, title, body }` | karya + buah |
+| `idea.submitted` | `{ ideaId, ayatRef, bidang, text }` | tahap ide tercatat |
+| `work.submitted` | `{ workId, title, body, ayatRef, bidang, methods[] }` | karya + pohon baru (status `menunggu`) |
 
 Webhook idempoten berdasarkan `id`. Simpan semua kejadian mentah di `integration_events`.
 
@@ -272,7 +276,7 @@ Satu fungsi `track(name, props, userId?)` yang menulis ke tabel `events`. Nama k
 | `enrollment.opened` | classId, groupId | |
 | `video.progress`, `live.attended`, `idea.submitted`, `work.submitted` | dari Kursi Hikmah | Penyelesaian kelas 60% |
 | `work.mentor_picked`, `work.pengampu_picked`, `report.published`, `work.published` | | Kurasi |
-| `garden.seed_planted`, `garden.taste_requested`, `garden.taste_approved` | | Keterlibatan kebun |
+| `garden.tree_grown`, `garden.expanded`, `garden.owner_visited`, `garden.friend_visited`, `garden.taste_requested`, `garden.taste_approved`, `work.reviewed`, `notification.inactive_sent` | source (kelas/mandiri), jenis | Keterlibatan kebun, keaktifan setelah kelas |
 | `survey.submitted` | skor 1–5 | Kepuasan seminar 4/5 |
 | `amal.donated` | amount | Amal Club |
 
@@ -286,20 +290,54 @@ Persetujuan data: data peserta kelas masuk analitik selama tergabung di program 
 
 ---
 
-## 9. Kebun Tabur (versi dasar)
+## 9. Kebun Tabur (game)
 
-Aturan game final menyusul dari produser. Semua angka dan aturan ditaruh di `src/config/kebun.ts` supaya bisa diganti tanpa mengubah logika.
+Tujuan: menjaga kebiasaan bertadabbur dan berkarya lewat tulisan, juga setelah kelas selesai. Konsep game sudah disetujui Ustadz Budi. Acuan perilaku dan tampilan: `reference/kebun-tabur-3d.html` (purwarupa 3D low poly yang bisa dicoba). Semua angka di bawah ada di `src/config/kebun.ts`, bukan di logika.
 
-Aturan versi dasar:
+### 9.1 Aturan inti
 
-1. Setiap pengguna punya kebun sejak akun dibuat. Tanpa kelas aktif → tampil **lahan kosong** dengan ajakan ke kelas. Tidak ada tanam benih di seminar.
-2. `idea.submitted` → satu **benih** masuk kantong. Benih = ayat yang dipilih; **jenis benih** ditentukan dari `bidang` lewat tabel `seed_types` (mis. `pendidikan → kurma`). Bila bidang belum dipetakan, pakai jenis "Benih" umum.
-3. Petani menanam benih di petak kosong (12 petak) → tanaman tahap `tunas`.
-4. `work.submitted` → karya menempel ke tanaman yang dipilih petani (default: tanaman terakhir) dan muncul sebagai **buah** berjudul; tanaman naik ke `berbuah`. Merawat = terus menulis; satu tanaman bisa punya banyak buah.
-5. Kunjungi kebun teman: hanya judul buah yang tampil. "Minta izin mencicipi" → pemilik menerima notifikasi → setuju/tolak → bila setuju, peminta bisa membaca isi karya. Pemilik bisa mengatur kebunnya privat.
-6. Tampilan: SVG isometrik seperti simulasi (pulau rumput, 12 petak, lumbung, sumur, papan nama, pohon hias, awan). Bentuk tanaman per jenis (`round`, `palm`, `ground`, `vine`) dan warna diambil dari `seed_types`.
+1. **Satu karya = satu pohon yang berbuah.** Alurnya: ayat ditadabburi → menjadi karya tulis → pohon yang berbuah dan siap dinikmati manfaatnya. Kebun "kaya" berarti banyak pohon. Kebun beragam berarti menulis lintas bidang ilmu; menulis banyak di satu bidang menghasilkan banyak pohon sejenis.
+2. **Benih = ayat. Jenis pohon = bidang ilmu ayat**, dipetakan lewat tabel `seed_types` (mis. pendidikan → kurma).
+3. **Cara tanam (metodologi).** Saat mengumpulkan karya, petani memilih ayat, bidang ilmu, dan **satu atau lebih** cara tanam dari tabel `methods` (seed: "Tadabbur tematik"; lainnya menyusul). Saat pohon diklik, kartunya menampilkan judul, ayat, jenis dan bidang, cara tanam, status, dan tombol baca.
+4. **Sumber karya.** Karya bisa datang dari kelas (`work.submitted` dari Kursi Hikmah) atau ditulis **di luar kelas** lewat tombol "Tulis karya" di kebun. Keduanya masuk basis data dan langsung menumbuhkan pohon (dengan animasi tumbuh).
+5. **Pemeriksaan mentor.** Setiap karya punya `review_status`: `menunggu` → `diperiksa`. Karya kelas diperiksa mentor kelompoknya. Karya di luar kelas masuk **antrean pemeriksaan** di dashboard mentor (bagian 6.4). Petani boleh berkonsultasi dulu lewat chat pribadi ke mentor.
+6. **Siapa melihat apa.** Pemilik melihat semua pohonnya; pohon yang `menunggu` diberi lencana jam pasir. Pengunjung **hanya melihat pohon yang sudah diperiksa**, dan hanya judulnya. Isi terbuka setelah pemilik menyetujui "izin mencicipi". Pemilik bisa membuat kebunnya privat.
+7. **Warna buah dari kurasi** (`award`): biasa = warna asli jenisnya; **perak** = masuk 10 besar pilihan mentor; **emas** = masuk 5 terbaik pilihan pengampu, dan pohonnya bercahaya. Award ditulis otomatis saat kurasi ditetapkan (bagian 6.4).
+8. **Lahan.** Lahan awal 4 × 3 = 12 petak. Tombol **"Perluas lahan" hanya muncul saat semua petak sudah terisi**; lahan tidak meluas otomatis. Satu kali perluasan menambah satu kolom (3 petak).
+9. **Lahan penuh saat mau menanam.** Begitu petani menekan "Tulis karya" dan semua petak terisi, langsung muncul dialog **"Lahanmu penuh. Mau memperluas lahan?"** dengan pilihan "Perluas lahan" dan "Nanti". Pilih Perluas → lahan bertambah, lalu formulir karya terbuka tanpa jeda. Karya dari kelas yang masuk saat lahan penuh tetap disimpan; petani menerima notifikasi berisi ajakan yang sama, dan dialog itu muncul saat kebun dibuka. Begitu lahan diperluas, pohonnya langsung tertanam.
+10. **Tanaman tidak pernah mati atau layu.**
+11. **Pekerja kebun.** Karakter bercaping yang mondar-mandir menyiram saat kebun dibuka. Bila pemilik tidak membuka kebunnya selama 14 hari, pekerja tampil **tertidur di dekat gubuk**, juga di mata pengunjung. Saat pemilik datang, pekerja bangun (animasi) lalu kembali sibuk. Hitungan dari `gardens.last_owner_visit_at`.
+12. **Notifikasi 14 hari.** Bila tidak ada karya baru selama 14 hari (`gardens.last_work_at`), kirim satu notifikasi ajakan, misalnya "Sudah 2 pekan kebunmu belum bertambah. Ada ayat yang ingin kamu tanam hari ini?". Maksimal satu kali per periode, nadanya mengajak, bukan menegur.
+13. **Papan Siklus** (`/papan-siklus`): hanya menampilkan 5 karya emas dari siklus kelas terakhir, dengan judul, nama, dan jenis. Tanpa skor dan tanpa peringkat lain. Orang "berlomba" lewat saling berkunjung.
+14. **Di luar game:** sedekah, wakaf, dan amal tidak menghasilkan apa pun di kebun.
+15. **Lahan kosong dan menulis di luar kelas.** Akun yang belum pernah ikut kelas melihat lahan kosong dengan ajakan ke kelas. "Tulis karya" di luar kelas hanya terbuka untuk akun yang pernah ikut kelas (peserta aktif dan alumni).
 
-`seed_types` di-seed dengan daftar **draf** (belum dikoreksi Ustadz Budi, beri penanda `status = 'draf'`): pendidikan–kurma, ekonomi–anggur, politik–bidara, keluarga–delima, sosial–pisang, psikologi–labu, kesehatan–habbatussauda, sejarah–tin, geografi–zaitun, sains–biji sawi, akhlak–utrujjah, komunikasi–pohon yang baik.
+### 9.2 Tampilan dan teknologi
+
+- **3D low poly, sudut isometrik.** Kamera ortografis; bisa diputar horizontal dan di-zoom; sudut vertikal tetap; tanpa geser. Flat shading, satu cahaya matahari dengan bayangan, langit dan awan sederhana.
+- **Three.js lewat react-three-fiber** (+ drei).
+- **Pohon dibangun prosedural** dari bentuk dasar per `shape` (`round`, `palm`, `vine`, `ground`; tambah shape baru untuk jenis lain), warna dari `seed_types`. Buah perak memakai material metalik, buah emas memakai emisi + cahaya titik + halo + kilau.
+- **Aset pendukung** (gubuk, batu, kolam, papan nama, karakter pekerja dengan animasi jalan, siram, tidur, bangun) boleh dibuat prosedural atau diambil dari paket low poly berlisensi CC0 (mis. Kenney, Quaternius) dalam format glTF. Catat sumber dan lisensi tiap aset di `docs/aset.md`. Artis 3D opsional di kemudian hari, untuk aset yang menjadi ciri khas.
+- **Performa:** target 60 fps di HP kelas menengah. Pakai instancing untuk petak dan buah, pixel ratio maksimal 2, dan bayangan hanya dari satu cahaya. Bila WebGL tidak tersedia, tampilkan daftar pohon 2D sebagai cadangan.
+- **Aksesibilitas:** tombol "Daftar pohon" membuka semua pohon sebagai daftar teks (keyboard dan pembaca layar). `prefers-reduced-motion` mematikan goyangan pohon, awan, dan animasi tumbuh.
+- **HUD:** nama kebun dan angka (pohon, jenis, emas, perak) di kiri atas; Papan Siklus dan Kunjungi teman di kanan atas; legenda warna buah; banner "Lahan sudah penuh" + "Perluas lahan"; tombol utama "Tulis karya".
+
+### 9.3 Konfigurasi
+
+```ts
+// src/config/kebun.ts
+export const kebun = {
+  lahanAwal: { kolom: 4, baris: 3 },
+  perluasan: { tambahKolom: 1 },
+  hariSampaiPekerjaTidur: 14,
+  hariSampaiNotifikasi: 14,
+  kurasi: { maksMentor: 10, maksPengampu: 5 },
+  buah: { perak: '#d9dee5', emas: '#f6c63f' },
+  tulisDiLuarKelas: 'alumni', // hanya akun yang pernah ikut kelas
+}
+```
+
+`seed_types` di-seed dengan daftar **draf** (belum dikoreksi Ustadz Budi, beri penanda `status = 'draf'`): pendidikan–kurma, ekonomi–anggur, politik–bidara, keluarga–delima, sosial–pisang, psikologi–labu, kesehatan–habbatussauda, sejarah–tin, geografi–zaitun, sains–biji sawi, akhlak–utrujjah, komunikasi–pohon yang baik. Setiap baris berisi `shape`, warna daun, dan warna buah.
 
 ---
 
@@ -343,8 +381,9 @@ groups(class_id, mentor_id, name)
 integration_events(source, external_id unique, type, payload jsonb, processed_at)
 class_activity(enrollment_id, type, data jsonb, occurred_at)
 seed_types(bidang unique, name, shape, leaf_color, fruit_color, dalil, status: draf|final)
-seeds(user_id, enrollment_id, idea_ref, ayat_ref, seed_type_id, plot_index null, stage: kantong|tunas|pohon|berbuah)
-works(enrollment_id, user_id, seed_id null, external_id unique, title, body, submitted_at)
+gardens(user_id unique, cols, rows, is_private, last_owner_visit_at, last_work_at, last_inactive_notice_at)
+methods(name, status: draf|final)
+works(user_id, enrollment_id null, source: kelas|mandiri, external_id unique null, title, body, ayat_ref, seed_type_id, methods text[], review_status: menunggu|diperiksa, reviewed_by null, reviewed_at null, award: none|perak|emas, plot_index null, submitted_at)
 taste_requests(work_id, requester_id, status: menunggu|diizinkan|ditolak)  unique(work_id,requester_id)
 curation(work_id unique, mentor_pick bool, pengampu_pick bool)
 group_curation(group_id unique, status: berjalan|dikirim_mentor)
@@ -401,7 +440,7 @@ Seed minimal:
 - 1 owner, 1 host, 1 pengampu (Ustadz Budi, nama tampilan saja), 3 mentor, 12 petani (nama fiktif) tersebar di 3 grup.
 - 1 seminar "Indahkan Lukamu" (status `buka`, tanggal kosong → "Tanggal menyusul").
 - 1 kelas Siklus Panen 1 "Indahkan Lukamu" dengan harga contoh `Rp0` yang ditandai "contoh".
-- Beberapa petani sudah punya tiket, enrollment, ide, karya, dan buah, supaya dashboard mentor dan owner tidak kosong.
+- Beberapa petani sudah punya tiket, enrollment, ide, dan karya, supaya dashboard mentor dan owner tidak kosong. Kebun Faiz berisi 12 pohon dari 6 jenis (1 emas, 2 perak, 1 menunggu) sehingga lahannya penuh dan tombol "Perluas lahan" langsung bisa dicoba.
 - Kampanye Amal Club dengan 3 milestone contoh.
 - 4 produk pre-order dengan harga kosong.
 - `seed_types` draf dari bagian 9.
@@ -422,7 +461,7 @@ Kerjakan berurutan. Setiap tahap selesai bila kriteria terima terpenuhi, tes lul
 | M3 | Sedekah | Adapter pembayaran + mock + Midtrans sandbox (merchant Tarahum); akad tampil; `invite_eligible`; endpoint notifikasi terverifikasi dan idempoten |
 | M4 | Kelas | Katalog, detail, checkout dengan 2 persetujuan; order → enrollment → `openEnrollment()`; halaman peralihan; tiruan ruang kelas Kursi Hikmah; webhook kejadian + HMAC + idempoten; buka akses manual |
 | M5 | Chat dan PWA | Forum, grup mentor, DM, realtime, moderasi; panel melayang + `/chat` + `/embed/chat`; manifest, service worker, web push, panduan iOS |
-| M6 | Kebun | Lahan kosong; benih dari ide; tanam; buah dari karya; kebun teman + izin mencicipi; konfigurasi di `kebun.ts` |
+| M6 | Kebun | Kebun 3D low poly sesuai bagian 9: lahan kosong; karya → pohon (kelas dan di luar kelas, pilih cara tanam); lencana menunggu; buah perak/emas; perluas lahan; pekerja sibuk/tidur/bangun; kartu pohon; kebun teman + izin mencicipi; Papan Siklus; notifikasi 14 hari; daftar pohon 2D sebagai cadangan; konfigurasi di `kebun.ts` |
 | M7 | Kurasi dan rapor | Dashboard mentor (≤10, catatan wajib, kunci setelah kirim), pengampu (≤5), rapor terbit + notifikasi, publikasi host, etalase |
 | M8 | Owner, Amal Club, toko | Dashboard KPI dari `events`; klasifikasi manual; Amal Club dari adapter Tarahum; toko pre-order |
 | M9 | Pengerasan | Tes Playwright untuk alur: tiket → kelas → ide → karya → kurasi → rapor; audit hak akses; aksesibilitas; performa di HP |
@@ -439,7 +478,8 @@ Tandai di kode dengan `// TODO(produser): ...` atau `// TODO(kursi-hikmah): ...`
 | --- | --- | --- |
 | Spesifikasi teknis Thālib (OIDC atau lainnya) | Tim Kursi Hikmah | `integrations/thalib/real.ts` |
 | Kontrak data langsung dan `openEnrollment` | Tim Kursi Hikmah | `integrations/kursi-hikmah/real.ts`, daftar tipe kejadian |
-| Aturan game Kebun Tabur | Produser | `config/kebun.ts` |
+| Pembagian antrean pemeriksaan karya di luar kelas ke mentor | Tim mentor | dashboard mentor |
+| Daftar cara tanam selain tadabbur tematik | Ustadz Budi | seed `methods` |
 | Daftar final jenis benih | Ustadz Budi | seed `seed_types` |
 | Harga kelas | Finance | data kelas |
 | Mekanisme publikasi karya | Bersama | alur host |

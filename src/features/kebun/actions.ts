@@ -1,20 +1,47 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { assertUser } from "@/lib/auth/session";
-import { GardenError, plantSeed, requestTaste, respondTaste, setGardenPrivate } from "./service";
+import { assertCapability, assertUser } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
+import {
+  expandLand,
+  GardenError,
+  requestTaste,
+  respondTaste,
+  reviewWork,
+  setGardenPrivate,
+  writeOutsideClass,
+} from "./service";
 
-export type GardenState = { ok?: string; error?: string } | null;
+export type GardenState = { ok?: string; error?: string; code?: string; workId?: string } | null;
 
-export async function plantAction(_prev: GardenState, fd: FormData): Promise<GardenState> {
+/** Tulis karya di luar kelas → pohon baru (status menunggu). */
+export async function writeWorkAction(_prev: GardenState, fd: FormData): Promise<GardenState> {
   const user = await assertUser();
   try {
-    await plantSeed(user, String(fd.get("seedId")), Number(fd.get("plotIndex")));
+    const { work } = await writeOutsideClass(user, {
+      title: String(fd.get("title") ?? ""),
+      body: String(fd.get("body") ?? ""),
+      ayatRef: String(fd.get("ayatRef") ?? ""),
+      bidang: String(fd.get("bidang") ?? ""),
+      methods: fd.getAll("methods").map(String),
+    });
     revalidatePath("/kebun");
-    return { ok: k.kebun.ditanam };
+    return { ok: k.kebun.tulisBerhasil, workId: work.id };
   } catch (e) {
-    if (e instanceof GardenError) return { error: e.message };
+    if (e instanceof GardenError) return { error: e.message, code: e.code };
+    throw e;
+  }
+}
+
+export async function expandAction(): Promise<GardenState> {
+  const user = await assertUser();
+  try {
+    const r = await expandLand(user);
+    revalidatePath("/kebun");
+    return { ok: r.grown ? k.kebun.diperluasTertanam(r.grown) : k.kebun.diperluas };
+  } catch (e) {
+    if (e instanceof GardenError) return { error: e.message, code: e.code };
     throw e;
   }
 }
@@ -39,4 +66,17 @@ export async function setPrivateAction(fd: FormData) {
   const user = await assertUser();
   await setGardenPrivate(user, fd.get("private") === "1");
   revalidatePath("/kebun");
+}
+
+/** Mentor menandai karya sudah diperiksa (kelas atau di luar kelas). */
+export async function reviewWorkAction(_prev: GardenState, fd: FormData): Promise<GardenState> {
+  const mentor = await assertCapability("dashboard.mentor");
+  try {
+    await reviewWork(mentor, String(fd.get("workId")));
+    revalidatePath("/mentor");
+    return { ok: "ok" };
+  } catch (e) {
+    if (e instanceof GardenError) return { error: e.message };
+    throw e;
+  }
 }
