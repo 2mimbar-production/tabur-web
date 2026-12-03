@@ -5,7 +5,13 @@ import type { ThalibProfile } from "./types";
  * Akun demo fiktif. Tidak ada data pribadi asli (SPEC §1, §14).
  * Email memakai domain contoh .test, nomor WA berawalan 0800 (fiktif).
  */
-export type DemoAccount = ThalibProfile & { role: Role; username: string; group?: number };
+export type DemoAccount = ThalibProfile & {
+  role: Role;
+  username: string;
+  group?: number;
+  /** Ditugaskan sebagai panitia seminar contoh (SPEC §6.1a); tampil di kelompok "Panitia" pemilih akun. */
+  panitia?: boolean;
+};
 
 const p = (
   n: number,
@@ -51,4 +57,13 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   // Petani baru: belum punya tiket/kelas — untuk mencoba alur dari awal
   p(23, "Ahmad Baru", "ahmad", "petani", "ikhwan", "Jakarta"),
   p(24, "Maryam Baru", "maryam", "petani", "akhwat", "Bandung"),
+  // Panitia: peran utama petani, ditugaskan check-in di seminar contoh
+  { ...p(25, "Panitia Tabur", "panitia", "petani", "akhwat", "Depok"), panitia: true },
 ];
+
+/** Akun demo per kelompok pemilih: peran utama, lalu "Panitia" (penugasan, bukan peran). */
+export function demoAccountsFor(group: Role | "panitia") {
+  return group === "panitia"
+    ? DEMO_ACCOUNTS.filter((a) => a.panitia)
+    : DEMO_ACCOUNTS.filter((a) => a.role === group && !a.panitia);
+}

@@ -169,7 +169,7 @@ test("host melihat pertanyaan peserta dan kebutuhan khusus", async ({ page }) =>
   await login(page, "host");
   await page.goto("/host?tab=pertanyaan");
   await expect(page.getByText("Bagaimana menjaga tadabbur saat sibuk?")).toBeVisible();
-  await page.goto("/host?tab=checkin");
+  await page.goto("/host?tab=kehadiran");
   await expect(page.getByText("Kebutuhan khusus peserta")).toBeVisible();
   await expect(page.getByText(/Membawa anak/).first()).toBeVisible();
 });

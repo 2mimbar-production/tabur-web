@@ -109,14 +109,14 @@ export async function truncateAll(db: DB) {
     events, jobs, app_settings, preorders, products, amal_snapshots, notifications, push_subscriptions,
     message_reports, messages, channel_members, channels, publications, report_notes, class_curation,
     group_curation, curation, taste_requests, works, gardens, methods, seed_types, class_activity, integration_events,
-    enrollments, groups, orders, classes, donations, tickets, seminars, consents, users
+    enrollments, groups, orders, classes, donations, checkin_scans, seminar_staff, tickets, seminars, consents, users
     RESTART IDENTITY CASCADE`);
 }
 
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-03-spesifikasi-revisi";
+export const DEMO_SEED_VERSION = "2026-12-03-laman-panitia";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
@@ -192,6 +192,11 @@ export async function seedDemo(db: DB) {
       ticketFields: TICKET_FIELDS,
     })
     .returning();
+
+  // ── Panitia seminar contoh (SPEC §6.1a) ──
+  for (const a of DEMO_ACCOUNTS.filter((x) => x.panitia)) {
+    await db.insert(s.seminarStaff).values({ seminarId: seminar!.id, userId: U(a.username).id, addedBy: U("host").id });
+  }
 
   // ── Kelas ──
   const [cls] = await db
@@ -288,10 +293,12 @@ export async function seedDemo(db: DB) {
         seminarId: seminar!.id,
         userId: u.id,
         code: `TBR-DEMO${String(i + 1).padStart(2, "0")}`,
-        status: i % 4 === 3 ? "hadir" : "aktif",
+        // Laman panitia: sebagian aktif (hijau), tiap ke-4 sudah hadir (kuning), TBR-DEMO11 hangus (merah).
+        status: i % 4 === 3 ? "hadir" : i === 10 ? "hangus" : "aktif",
         answers,
         agreeHangus: true,
         checkedInAt: i % 4 === 3 ? daysAgo(1) : null,
+        checkedInBy: i % 4 === 3 ? U("host").id : null,
         createdAt: daysAgo(20 - i),
       })
       .returning();
@@ -302,9 +309,12 @@ export async function seedDemo(db: DB) {
       occurredAt: daysAgo(20 - i),
     });
     if (ticket!.status === "hadir") {
-      await db
-        .insert(s.events)
-        .values({ name: "ticket.checked_in", userId: u.id, props: { seminarId: seminar!.id }, occurredAt: daysAgo(1) });
+      await db.insert(s.events).values({
+        name: "ticket.checked_in",
+        userId: u.id,
+        props: { seminarId: seminar!.id, staffId: U("host").id },
+        occurredAt: daysAgo(1),
+      });
       await db.insert(s.events).values({
         name: "survey.submitted",
         userId: u.id,

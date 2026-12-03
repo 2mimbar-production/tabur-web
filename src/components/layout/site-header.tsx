@@ -4,21 +4,31 @@ import type { User } from "@/db/schema";
 import { k, peran } from "@/content/kamus";
 import { env } from "@/lib/env";
 import { dashboardLinks } from "@/lib/auth/dashboards";
-import { DEMO_ACCOUNTS } from "@/integrations/thalib/demo-accounts";
+import { demoAccountsFor } from "@/integrations/thalib/demo-accounts";
 import { demoLogin, logout } from "@/features/akun/actions";
 import { Avatar, cx } from "@/components/ui";
 import { IconBell, IconCart } from "@/components/icons";
 import { DesktopNav } from "./nav-links";
 
-function hasDashboard(user: User) {
-  return dashboardLinks(user.role).length > 0;
+function hasDashboard(user: User, panitia: boolean) {
+  return dashboardLinks(user.role, { panitia }).length > 0;
 }
 
 const menuCls =
   "absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-white p-2 shadow-xl";
 const itemCls = "block w-full rounded-xl px-3 py-2.5 text-left text-sm hover:bg-mint";
 
-export function SiteHeader({ user, notifUnread, cart }: { user: User | null; notifUnread: number; cart: number }) {
+export function SiteHeader({
+  user,
+  notifUnread,
+  cart,
+  panitia = false,
+}: {
+  user: User | null;
+  notifUnread: number;
+  cart: number;
+  panitia?: boolean;
+}) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-cream/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
@@ -73,7 +83,7 @@ export function SiteHeader({ user, notifUnread, cart }: { user: User | null; not
                 <Link className={itemCls} href="/akun#pengaturan">
                   {k.nav.pengaturan}
                 </Link>
-                {hasDashboard(user) && (
+                {hasDashboard(user, panitia) && (
                   <Link className={cx(itemCls, "font-semibold text-green-700")} href="/dashboard">
                     {k.nav.dashboard}
                   </Link>
@@ -116,10 +126,12 @@ function DemoRolePicker({ current }: { current: string | null }) {
       </summary>
       <div className={cx(menuCls, "max-h-[70vh] overflow-y-auto")}>
         <p className="px-3 py-2 text-xs text-ink-soft">{k.demo.pilihPeranHint}</p>
-        {roles.map((r) => (
+        {[...roles, "panitia" as const].map((r) => (
           <div key={r}>
-            <div className="px-3 pt-2 text-[11px] font-bold tracking-wide text-ink-soft uppercase">{peran[r]}</div>
-            {DEMO_ACCOUNTS.filter((a) => a.role === r).map((a) => (
+            <div className="px-3 pt-2 text-[11px] font-bold tracking-wide text-ink-soft uppercase">
+              {r === "panitia" ? k.masuk.panitiaJudul : peran[r]}
+            </div>
+            {demoAccountsFor(r).map((a) => (
               <form key={a.username} action={demoLogin}>
                 <input type="hidden" name="username" value={a.username} />
                 <button

@@ -6,7 +6,8 @@ import { resetDemo } from "@/features/demo/seed";
 import { buildMockNotification } from "@/integrations/payments/mock";
 import { handlePaymentNotification, NotificationError } from "@/features/pembayaran/handle-notification";
 import { startCheckout, runDueJobs, manualOpen } from "@/features/kelas/service";
-import { registerTicket, closeSeminar, checkIn } from "@/features/tiket/service";
+import { registerTicket, closeSeminar } from "@/features/tiket/service";
+import { processScan } from "@/features/panitia/service";
 import { processKhEvent } from "@/features/kelas/webhook";
 import { khEventSchema } from "@/integrations/kursi-hikmah";
 import { KH_MOCK_FAIL_SETTING } from "@/integrations/kursi-hikmah/mock";
@@ -401,9 +402,9 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
   it("check-in lalu tutup seminar → tiket aktif lain hangus", async () => {
     const host = await user("host");
     const [t] = await db.select().from(s.tickets).where(eq(s.tickets.code, "TBR-DEMO01"));
-    await checkIn("tbr-demo01", host.id);
-    await expect(checkIn("TBR-DEMO01", host.id)).rejects.toThrow();
     const [sem] = await db.select().from(s.seminars).where(eq(s.seminars.slug, "indahkan-lukamu"));
+    expect((await processScan(host, sem!.id, { scanId: "alur-1", code: "tbr-demo01" })).result).toBe("masuk");
+    expect((await processScan(host, sem!.id, { scanId: "alur-2", code: "TBR-DEMO01" })).result).toBe("sudah");
     const n = await closeSeminar(sem!.id);
     expect(n).toBeGreaterThan(0);
     const [after] = await db.select().from(s.tickets).where(eq(s.tickets.id, t!.id));

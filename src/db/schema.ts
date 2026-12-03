@@ -120,9 +120,41 @@ export const tickets = pgTable(
     answers: jsonb("answers").$type<Record<string, string | boolean>>().notNull().default({}),
     agreeHangus: boolean("agree_hangus").notNull().default(false),
     checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    /** Panitia/host yang memindai (laman panitia, SPEC §6.1a). */
+    checkedInBy: uuid("checked_in_by").references(() => users.id, { onDelete: "set null" }),
   },
   (t) => [uniqueIndex("tickets_seminar_user_uq").on(t.seminarId, t.userId)],
 );
+
+/**
+ * Panitia seminar (SPEC §6.1a): penugasan per seminar, bukan peran utama.
+ * Berakhir otomatis saat seminar berstatus `selesai` (disaring, tidak dihapus).
+ */
+export const seminarStaff = pgTable(
+  "seminar_staff",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    seminarId: uuid("seminar_id")
+      .notNull()
+      .references(() => seminars.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    addedBy: uuid("added_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("seminar_staff_uq").on(t.seminarId, t.userId)],
+);
+
+/** Pindaian yang sudah diproses (idempoten untuk antrean offline laman panitia). */
+export const checkinScans = pgTable("checkin_scans", {
+  scanId: text("scan_id").primaryKey(),
+  ticketId: uuid("ticket_id").references(() => tickets.id, { onDelete: "cascade" }),
+  staffId: uuid("staff_id").references(() => users.id, { onDelete: "set null" }),
+  result: text("result").notNull(),
+  scannedAt: timestamp("scanned_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const donations = pgTable("donations", {
   ...base,

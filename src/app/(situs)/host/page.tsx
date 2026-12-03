@@ -6,6 +6,8 @@ import { requireCapability } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
 import { rupiah } from "@/lib/format";
 import { seminarStats } from "@/features/tiket/service";
+import { listStaff, searchAccounts, seminarQuestions } from "@/features/panitia/service";
+import { addStaffAction, removeStaffAction } from "@/features/panitia/actions";
 import { closeSeminarAction } from "@/features/tiket/actions";
 import { activeMentors, pendingMandiriWorks } from "@/features/kebun/service";
 import { assignWorkAction } from "@/features/kebun/actions";
@@ -15,8 +17,21 @@ import { manualOpenAction, retryJobsAction } from "@/features/kelas/actions";
 import { openReports } from "@/features/chat/service";
 import { moderateAction, updateClassAction, updateProductAction, updateSeminarAction } from "@/features/host/actions";
 import { ActionForm } from "@/components/action-form";
-import { Button, Card, Chip, Empty, Field, Input, Notice, PageTitle, Select, Textarea, cx } from "@/components/ui";
-import { CheckinForm } from "./checkin-form";
+import {
+  Button,
+  ButtonLink,
+  Card,
+  Chip,
+  Empty,
+  Field,
+  Input,
+  Notice,
+  PageTitle,
+  Select,
+  Textarea,
+  cx,
+} from "@/components/ui";
+import { KehadiranLangsung } from "./kehadiran-langsung";
 import { ConfirmButton } from "@/components/confirm-button";
 
 export const metadata = { title: k.host.judul };
@@ -29,11 +44,13 @@ const toLocal = (d: Date | null) => (d ? new Date(d.getTime() + 7 * 3600_000).to
 export default async function HostDashboard({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; info?: string }>;
+  searchParams: Promise<{ tab?: string; info?: string; seminar?: string; q?: string }>;
 }) {
   await requireCapability("dashboard.host", "/host");
   const sp = await searchParams;
-  const tab: Tab = TABS.includes(sp.tab as Tab) ? (sp.tab as Tab) : "checkin";
+  // Tab lama "checkin" dipindah ke laman panitia; tautan lama diarahkan ke Kehadiran.
+  const rawTab = sp.tab === "checkin" ? "kehadiran" : sp.tab;
+  const tab: Tab = TABS.includes(rawTab as Tab) ? (rawTab as Tab) : "kehadiran";
 
   return (
     <div className="space-y-5">
@@ -57,7 +74,8 @@ export default async function HostDashboard({
         </ul>
       </nav>
       {sp.info && <Notice tone="mint">{sp.info}</Notice>}
-      {tab === "checkin" && <CheckinTab />}
+      {tab === "kehadiran" && <KehadiranTab slug={sp.seminar} />}
+      {tab === "panitia" && <PanitiaTab slug={sp.seminar} q={sp.q} />}
       {tab === "pertanyaan" && <PertanyaanTab />}
       {tab === "karya" && <KaryaTab />}
       {tab === "konten" && <KontenTab />}
@@ -67,39 +85,81 @@ export default async function HostDashboard({
   );
 }
 
-async function CheckinTab() {
+/** Pilihan seminar untuk tab Kehadiran dan Panitia (default: seminar pertama yang belum ditutup). */
+async function pickSeminar(slug?: string) {
   const list = await db.select().from(seminars).orderBy(asc(seminars.createdAt));
-  const stats = await seminarStats(list.map((s) => s.id));
+  const current = list.find((s) => s.slug === slug) ?? list.find((s) => s.status !== "selesai") ?? list[0] ?? null;
+  return { list, current };
+}
+
+function SeminarPicker({
+  tab,
+  list,
+  current,
+}: {
+  tab: Tab;
+  list: { slug: string; title: string; status: string }[];
+  current: { slug: string };
+}) {
+  if (list.length < 2) return null;
+  return (
+    <nav aria-label={k.host.pilihSeminar} className="flex flex-wrap gap-2">
+      {list.map((s) => (
+        <Link
+          key={s.slug}
+          href={`/host?tab=${tab}&seminar=${s.slug}`}
+          aria-current={s.slug === current.slug ? "true" : undefined}
+          className={cx(
+            "rounded-full px-3 py-1.5 text-sm font-semibold",
+            s.slug === current.slug ? "bg-mint text-green-700" : "border border-line bg-white",
+          )}
+        >
+          {s.title} <span className="text-xs text-ink-soft">({s.status})</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Kehadiran per seminar: daftar hadir realtime, kebutuhan khusus, pertanyaan untuk Ustadz Budi (SPEC §6.1a). */
+async function KehadiranTab({ slug }: { slug?: string }) {
+  const { list, current: s } = await pickSeminar(slug);
+  if (!s) return <Empty>{k.host.tanpaSeminar}</Empty>;
+  const stats = await seminarStats([s.id]);
+  const st = stats[s.id] ?? { aktif: 0, hadir: 0, hangus: 0, total: 0 };
   const needs = await db
     .select({ code: tickets.code, status: tickets.status, name: users.name, answers: tickets.answers })
     .from(tickets)
     .innerJoin(users, eq(users.id, tickets.userId))
-    .where(sql`coalesce(${tickets.answers}->>'kebutuhan_khusus', '') <> ''`)
+    .where(and(eq(tickets.seminarId, s.id), sql`coalesce(${tickets.answers}->>'kebutuhan_khusus', '') <> ''`))
     .orderBy(asc(users.name));
+  const questions = await seminarQuestions(s.id);
   return (
     <div className="space-y-4">
-      <Card>
-        <h2 className="font-bold">{k.host.checkin.judul}</h2>
-        <p className="mb-3 text-sm text-ink-soft">{k.host.checkin.lede}</p>
-        <CheckinForm />
+      <SeminarPicker tab="kehadiran" list={list} current={s} />
+      <Card className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex-1">
+            <h2 className="font-bold">
+              {s.title} <Chip>{s.status}</Chip>
+            </h2>
+            <p className="text-sm text-ink-soft">{k.host.checkin.statistik(st.aktif, st.hadir, st.hangus)}</p>
+          </div>
+          <ButtonLink href={`/panitia/${s.slug}`}>{k.host.bukaLamanPanitia}</ButtonLink>
+          {s.status !== "selesai" && (
+            <form action={closeSeminarAction}>
+              <input type="hidden" name="seminarId" value={s.id} />
+              <input type="hidden" name="slug" value={s.slug} />
+              <ConfirmButton message={k.host.checkin.tutupKonfirmasi}>{k.host.checkin.tutupSeminar}</ConfirmButton>
+            </form>
+          )}
+        </div>
+        <p className="text-sm text-ink-soft">{k.host.kehadiran.lede}</p>
       </Card>
-      {list.map((s) => {
-        const st = stats[s.id] ?? { aktif: 0, hadir: 0, hangus: 0, total: 0 };
-        return (
-          <Card key={s.id} className="flex flex-wrap items-center gap-3">
-            <div className="flex-1">
-              <b>{s.title}</b> <Chip>{s.status}</Chip>
-              <p className="text-sm text-ink-soft">{k.host.checkin.statistik(st.aktif, st.hadir, st.hangus)}</p>
-            </div>
-            {s.status !== "selesai" && (
-              <form action={closeSeminarAction}>
-                <input type="hidden" name="seminarId" value={s.id} />
-                <ConfirmButton message={k.host.checkin.tutupKonfirmasi}>{k.host.checkin.tutupSeminar}</ConfirmButton>
-              </form>
-            )}
-          </Card>
-        );
-      })}
+      <Card>
+        <h2 className="mb-3 font-bold">{k.host.kehadiran.daftarHadir}</h2>
+        <KehadiranLangsung slug={s.slug} />
+      </Card>
       <Card>
         <h2 className="font-bold">{k.host.kebutuhan.judul}</h2>
         <p className="mb-3 text-sm text-ink-soft">{k.host.kebutuhan.lede}</p>
@@ -117,6 +177,104 @@ async function CheckinTab() {
                   {n.answers.kebutuhan_khusus_lainnya ? ` (${String(n.answers.kebutuhan_khusus_lainnya)})` : ""}
                   <Chip className="ml-2">{k.tiket.status[n.status]}</Chip>
                 </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card>
+        <h2 className="font-bold">{k.host.kehadiran.pertanyaanJudul}</h2>
+        <p className="mb-3 text-sm text-ink-soft">{k.host.pertanyaan.lede}</p>
+        {questions.length === 0 ? (
+          <p className="text-sm text-ink-soft">{k.host.pertanyaan.kosong}</p>
+        ) : (
+          <ol className="list-decimal space-y-2 pl-6">
+            {questions.map((r, i) => (
+              <li key={i}>
+                <p className="whitespace-pre-wrap">{r.q}</p>
+                <p className="text-xs text-ink-soft">{r.name}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/** Panitia per seminar: tambah (cari akun nama/email) dan cabut (SPEC §6.1a). */
+async function PanitiaTab({ slug, q }: { slug?: string; q?: string }) {
+  const { list, current: s } = await pickSeminar(slug);
+  if (!s) return <Empty>{k.host.tanpaSeminar}</Empty>;
+  const staff = await listStaff(s.id);
+  const found = q ? await searchAccounts(q) : [];
+  const staffIds = new Set(staff.map((x) => x.userId));
+  return (
+    <div className="space-y-4">
+      <SeminarPicker tab="panitia" list={list} current={s} />
+      <Card className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="flex-1 font-bold">
+            {s.title} <Chip>{s.status}</Chip>
+          </h2>
+          <ButtonLink href={`/panitia/${s.slug}`} variant="secondary">
+            {k.host.bukaLamanPanitia}
+          </ButtonLink>
+        </div>
+        <p className="text-sm text-ink-soft">
+          {s.status === "selesai" ? k.host.panitia.seminarSelesai : k.host.panitia.lede}
+        </p>
+      </Card>
+      <Card>
+        <h2 className="mb-3 font-bold">{k.host.panitia.daftar}</h2>
+        {staff.length === 0 ? (
+          <p className="text-sm text-ink-soft">{k.host.panitia.kosong}</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {staff.map((p) => (
+              <li key={p.userId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>
+                  <b>{p.name}</b> <span className="text-ink-soft">{p.email}</span>
+                </span>
+                <form action={removeStaffAction}>
+                  <input type="hidden" name="seminarId" value={s.id} />
+                  <input type="hidden" name="userId" value={p.userId} />
+                  <input type="hidden" name="slug" value={s.slug} />
+                  <ConfirmButton message={k.host.panitia.cabutKonfirmasi}>{k.host.panitia.cabut}</ConfirmButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card className="space-y-3">
+        <form action="/host" className="flex flex-col gap-2 sm:flex-row">
+          <input type="hidden" name="tab" value="panitia" />
+          <input type="hidden" name="seminar" value={s.slug} />
+          <label htmlFor="cari-akun" className="sr-only">
+            {k.host.panitia.cari}
+          </label>
+          <Input id="cari-akun" name="q" defaultValue={q ?? ""} placeholder={k.host.panitia.cari} autoComplete="off" />
+          <Button>{k.host.panitia.cariTombol}</Button>
+        </form>
+        {q && found.length === 0 && <p className="text-sm text-ink-soft">{k.host.panitia.tidakAda}</p>}
+        {found.length > 0 && (
+          <ul className="divide-y divide-line">
+            {found.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>
+                  <b>{u.name}</b> <span className="text-ink-soft">{u.email}</span>
+                </span>
+                {staffIds.has(u.id) ? (
+                  <Chip>{k.host.panitia.sudah}</Chip>
+                ) : (
+                  <form action={addStaffAction}>
+                    <input type="hidden" name="seminarId" value={s.id} />
+                    <input type="hidden" name="userId" value={u.id} />
+                    <input type="hidden" name="slug" value={s.slug} />
+                    <Button variant="secondary">{k.host.panitia.tambah}</Button>
+                  </form>
+                )}
               </li>
             ))}
           </ul>

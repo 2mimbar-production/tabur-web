@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { classes, consents, seminars, tickets } from "@/db/schema";
 import { requireUser } from "@/lib/auth/session";
 import { dashboardLinks } from "@/lib/auth/dashboards";
+import { activeAssignments } from "@/features/panitia/service";
 import { env } from "@/lib/env";
 import { k, peran } from "@/content/kamus";
 import { tanggal } from "@/lib/format";
@@ -43,7 +44,7 @@ export default async function AkunPage() {
     [f.username, user.username],
     [f.peran, peran[user.role]],
   ];
-  const hasDashboard = dashboardLinks(user.role).length > 0;
+  const hasDashboard = dashboardLinks(user.role, { panitia: (await activeAssignments(user.id)).length > 0 }).length > 0;
 
   return (
     <div className="space-y-5">

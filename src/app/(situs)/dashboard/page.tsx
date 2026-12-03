@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { dashboardLinks } from "@/lib/auth/dashboards";
+import { activeAssignments } from "@/features/panitia/service";
 import { k } from "@/content/kamus";
 import { Card, PageTitle } from "@/components/ui";
 
@@ -10,7 +11,7 @@ export const metadata = { title: k.nav.dashboard };
 /** Satu pintu "Dashboard": langsung ke dashboard bila peran hanya punya satu. */
 export default async function DashboardHub() {
   const user = await requireUser("/dashboard");
-  const links = dashboardLinks(user.role);
+  const links = dashboardLinks(user.role, { panitia: (await activeAssignments(user.id)).length > 0 });
   if (links.length === 0) redirect("/akses-ditolak");
   // Peran utama dulu (mis. owner → /owner).
   const primary = { mentor: "/mentor", pengampu: "/pengampu", host: "/host", owner: "/owner", petani: "" }[user.role];

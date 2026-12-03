@@ -18,12 +18,15 @@ async function countEvent(name: string) {
 }
 
 export async function ownerKpi() {
-  const [tiketDibuat, hadir, hangus, kelasDibayar] = await Promise.all([
+  const [tiketDibuat, hadirMasuk, hadirBatal, hangus, kelasDibayar] = await Promise.all([
     countEvent("ticket.created"),
     countEvent("ticket.checked_in"),
+    countEvent("ticket.checkin_undone"),
     countEvent("ticket.expired"),
     countEvent("class.paid"),
   ]);
+  // Check-in yang dibatalkan panitia/host tidak dihitung hadir (SPEC §6.1a).
+  const hadir = Math.max(0, hadirMasuk - hadirBatal);
   const [dariTiket] = await db
     .select({ n: count() })
     .from(events)

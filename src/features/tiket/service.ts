@@ -174,18 +174,6 @@ export async function onSedekahPaid(donationId: string, tx: Tx) {
   await tx.update(donations).set({ ticketId: t.id }).where(eq(donations.id, d.id));
 }
 
-/** Check-in hari H oleh host (scan QR atau ketik kode). */
-export async function checkIn(code: string, hostId: string) {
-  const clean = code.trim().toUpperCase();
-  const [t] = await db.select().from(tickets).where(eq(tickets.code, clean)).limit(1);
-  if (!t) throw new TicketError(k.host.checkin.tidakDitemukan);
-  if (t.status === "hadir") throw new TicketError(k.host.checkin.sudahHadir);
-  if (t.status === "hangus") throw new TicketError(k.host.checkin.hangus);
-  await db.update(tickets).set({ status: "hadir", checkedInAt: new Date() }).where(eq(tickets.id, t.id));
-  await track("ticket.checked_in", { seminarId: t.seminarId, by: hostId }, t.userId);
-  return t;
-}
-
 /** Tutup seminar: semua tiket aktif menjadi hangus (SPEC §6.1 butir 6). */
 export async function closeSeminar(seminarId: string) {
   return db.transaction(async (tx) => {

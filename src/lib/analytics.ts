@@ -8,6 +8,7 @@ import { events } from "@/db/schema";
 export type EventName =
   | "ticket.created"
   | "ticket.checked_in"
+  | "ticket.checkin_undone"
   | "ticket.expired"
   | "donation.paid"
   | "class.checkout_started"

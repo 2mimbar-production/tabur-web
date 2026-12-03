@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { k, peran } from "@/content/kamus";
 import { env } from "@/lib/env";
 import { getCurrentUser } from "@/lib/auth/session";
-import { DEMO_ACCOUNTS } from "@/integrations/thalib/demo-accounts";
+import { demoAccountsFor } from "@/integrations/thalib/demo-accounts";
 import { demoLogin } from "@/features/akun/actions";
 import { Card, Notice } from "@/components/ui";
 import { IconThalib } from "@/components/icons";
@@ -57,11 +57,13 @@ export default async function MasukPage({
           </h2>
           <p className="mb-4 text-sm text-ink-soft">{k.masuk.demoLede}</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            {roles.map((r) => (
+            {[...roles, "panitia" as const].map((r) => (
               <Card key={r} className="p-4">
-                <h3 className="font-display mb-2 font-extrabold">{peran[r]}</h3>
+                <h3 className="font-display mb-2 font-extrabold">
+                  {r === "panitia" ? k.masuk.panitiaJudul : peran[r]}
+                </h3>
                 <ul className="space-y-1">
-                  {DEMO_ACCOUNTS.filter((a) => a.role === r).map((a) => (
+                  {demoAccountsFor(r).map((a) => (
                     <li key={a.username}>
                       <form action={demoLogin}>
                         <input type="hidden" name="username" value={a.username} />
@@ -71,9 +73,11 @@ export default async function MasukPage({
                           <span className="text-xs text-ink-soft">
                             {a.group !== undefined
                               ? k.masuk.demoKelompok(a.group)
-                              : r === "petani"
-                                ? k.masuk.petaniBaru
-                                : ""}
+                              : r === "panitia"
+                                ? k.masuk.panitiaHint
+                                : r === "petani"
+                                  ? k.masuk.petaniBaru
+                                  : ""}
                           </span>
                         </button>
                       </form>

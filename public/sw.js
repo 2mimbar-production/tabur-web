@@ -44,6 +44,21 @@ self.addEventListener("fetch", (e) => {
     );
     return;
   }
+  // Laman panitia (SPEC §6.1a): simpan salinan terakhir agar tetap bisa dibuka ulang saat sinyal hilang.
+  if (req.mode === "navigate" && /^\/panitia\/[^/]+\/?$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && !res.redirected) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || caches.match("/offline"))),
+    );
+    return;
+  }
   // Navigasi: jaringan dulu, halaman offline bila gagal
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).catch(() => caches.match("/offline")));

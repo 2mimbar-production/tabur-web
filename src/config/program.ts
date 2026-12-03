@@ -20,4 +20,17 @@ export const program = {
   chatPageSize: 30,
   /** Interval polling chat & notifikasi (ms) */
   pollIntervalMs: 3000,
+  /** Laman panitia (SPEC §6.1a) */
+  panitia: {
+    /** Panitia yang sama boleh membatalkan check-in dalam jangka ini (host kapan saja) */
+    batalMenit: 5,
+    /** Lama hasil scan tampil layar penuh (ms) */
+    hasilTampilMs: 2500,
+    /** Kode yang sama diabaikan sesaat setelah hasilnya ditutup, agar QR yang masih di depan kamera tidak terbaca ulang */
+    abaikanKodeSamaMs: 5000,
+    /** Batas tunggu jawaban server sebelum memakai hasil lokal dan mengantrekan pindaian (ms) */
+    batasTungguMs: 3000,
+    /** Pindaian offline paling lama yang masih diterima server (jam) */
+    maksUmurPindaianJam: 24,
+  },
 } as const;

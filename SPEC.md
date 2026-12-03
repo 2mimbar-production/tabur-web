@@ -179,6 +179,58 @@ Nama halaman lain: **Panen Terbaik** (`/panen-terbaik`), **Rapor**, **Toko**, da
 6. Hari H: host check-in lewat QR/kode → status `hadir`. Setelah seminar ditutup (aksi host atau terjadwal), semua tiket `aktif` menjadi `hangus`.
 7. Satu pengguna satu tiket per seminar. Kuota per seminar; bila penuh, tombol daftar nonaktif.
 
+### 6.1a Laman panitia
+
+Check-in seminar dilakukan di **laman panitia**, bukan di dashboard host.
+
+**Konsep**
+
+- Panitia **bukan peran utama**, melainkan penugasan per seminar. Host bisa menugaskan akun mana pun (staf, relawan, petani) sebagai panitia seminar tertentu. Penugasan berakhir otomatis saat seminar ditutup (status `selesai`).
+- Host dan owner tetap bisa membuka laman panitia untuk seminar mana pun.
+
+**Data**
+
+- Tabel baru `seminar_staff(seminar_id, user_id, added_by, created_at)`, `unique(seminar_id, user_id)`.
+- Tabel `tickets` ditambah kolom `checked_in_by` (boleh kosong).
+- Semua pengecekan hak akses di server.
+
+**Rute**
+
+- `/panitia`: daftar seminar tempat user ditugaskan (yang belum ditutup). Kalau hanya satu, langsung dibuka.
+- `/panitia/[seminar]`: laman scan.
+
+**Laman scan** (desain untuk HP, satu tangan, tombol besar)
+
+1. Kamera terbuka otomatis dan membaca QR e-tiket terus-menerus, tanpa tombol.
+2. Hasil scan tampil layar penuh 2–3 detik, dengan getar dan bunyi:
+   - **Hijau** "Silakan masuk" + nama peserta. Status tiket langsung jadi `hadir`.
+   - **Kuning** "Sudah masuk" + jam dan nama panitia yang memindai sebelumnya.
+   - **Merah** "Tidak berlaku": tiket hangus, tiket seminar lain, atau kode tidak dikenal.
+   - Penanda tambahan bila ada: "Undangan khusus" (tiket dengan sedekah) dan kebutuhan khusus dari isian tiket.
+3. Cari manual: ketik kode tiket atau sebagian nama, pilih dari daftar, tekan "Tandai hadir".
+4. Batalkan check-in: oleh panitia yang sama dalam 5 menit, atau oleh host kapan saja.
+5. Penghitung di atas layar: hadir / total tiket, realtime dari semua HP panitia.
+6. Sinyal lemah: saat laman dibuka, daftar tiket seminar itu disimpan di HP. Kalau offline, scan tetap jalan, hasilnya diantrekan lalu dikirim saat online. Jika dua panitia memindai tiket yang sama saat offline, yang tercatat pindaian paling awal. Tampilkan penanda "Offline · N menunggu dikirim".
+7. Privasi: laman panitia hanya menampilkan nama, kode tiket, dan penanda di atas. Email, WhatsApp, tanggal lahir, dan jawaban isian lain tidak ditampilkan.
+
+**Dashboard host** (tambahan)
+
+- Tab "Panitia" per seminar: tambah panitia (cari akun dengan nama/email) dan cabut panitia.
+- Tab "Kehadiran" per seminar: daftar hadir realtime, plus daftar "Pertanyaan untuk Ustadz Budi" dari isian tiket.
+
+**Analitik**
+
+- `track('ticket.checked_in', { seminarId, staffId })` dan `track('ticket.checkin_undone', { seminarId, staffId })`.
+
+**Data demo**
+
+- 1 akun demo "Panitia" yang ditugaskan di seminar contoh dan muncul di pemilih akun demo.
+- Beberapa tiket contoh berstatus aktif, satu sudah hadir, satu hangus, supaya ketiga warna bisa dicoba.
+
+**Belum diputuskan**
+
+- Daftar di tempat (walk-in): belum dibangun, ditandai `TODO(produser)`.
+
 ### 6.2 Pembayaran kelas
 
 1. Checkout di `/kelas/[slug]`: metode lewat Midtrans Snap (akun Media2Mimbar).

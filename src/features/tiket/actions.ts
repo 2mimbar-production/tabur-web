@@ -8,7 +8,7 @@ import { track } from "@/lib/analytics";
 import { db } from "@/db";
 import { tickets } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
-import { checkIn, closeSeminar, registerTicket, TicketError } from "./service";
+import { closeSeminar, registerTicket, TicketError } from "./service";
 import { k } from "@/content/kamus";
 
 export type ActionState = { error?: string; ok?: string } | null;
@@ -36,25 +36,14 @@ export async function registerTicketAction(_prev: ActionState, fd: FormData): Pr
   redirect(target);
 }
 
-export async function checkInAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const host = await assertCapability("seminar.checkin");
-  try {
-    const t = await checkIn(String(fd.get("code") ?? ""), host.id);
-    revalidatePath("/host");
-    const { users } = await import("@/db/schema");
-    const [u] = await db.select({ name: users.name }).from(users).where(eq(users.id, t.userId));
-    return { ok: k.host.checkin.berhasil(u?.name ?? "") };
-  } catch (e) {
-    if (e instanceof TicketError) return { error: e.message };
-    throw e;
-  }
-}
-
 export async function closeSeminarAction(fd: FormData) {
   await assertCapability("seminar.checkin");
   const n = await closeSeminar(String(fd.get("seminarId")));
   revalidatePath("/host");
-  redirect(`/host?tab=checkin&info=${encodeURIComponent(k.host.checkin.ditutup(n))}`);
+  const slug = String(fd.get("slug") ?? "");
+  redirect(
+    `/host?tab=kehadiran${slug ? `&seminar=${encodeURIComponent(slug)}` : ""}&info=${encodeURIComponent(k.host.checkin.ditutup(n))}`,
+  );
 }
 
 /** Survei kepuasan seminar 1–5 (KPI kepuasan 4/5). Hanya pemegang tiket yang hadir. */
