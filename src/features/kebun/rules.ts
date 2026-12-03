@@ -72,3 +72,23 @@ export function awardFor(mentorPick: boolean, pengampuPick: boolean): "none" | "
   if (mentorPick) return "perak";
   return "none";
 }
+
+/**
+ * Antrean karya mandiri (SPEC §6.4 butir 7): karya masuk ke antrean bersama bila
+ * mentor yang ditugasi tidak ada/tidak aktif, atau N hari belum memeriksa.
+ */
+export function shouldMoveToSharedQueue(
+  w: {
+    assignedMentorId: string | null;
+    assignedAt: Date | null;
+    inSharedQueue: boolean;
+    reviewStatus: "menunggu" | "diperiksa";
+  },
+  mentorActive: boolean,
+  now = new Date(),
+) {
+  if (w.reviewStatus !== "menunggu" || w.inSharedQueue) return false;
+  if (!w.assignedMentorId || !mentorActive) return true;
+  if (!w.assignedAt) return false;
+  return now.getTime() - w.assignedAt.getTime() >= kebun.hariSampaiAntreanBersama * DAY_MS;
+}

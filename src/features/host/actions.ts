@@ -25,9 +25,11 @@ const fieldSchema = z.array(
   z.object({
     key: z.string().regex(/^[a-z_]+$/),
     label: z.string().min(1),
-    type: z.enum(["text", "select", "radio", "checkbox"]),
+    type: z.enum(["text", "textarea", "select", "radio", "multi", "checkbox"]),
     options: z.array(z.string()).optional(),
     required: z.boolean().optional(),
+    otherOption: z.string().optional(),
+    hint: z.string().optional(),
   }),
 );
 

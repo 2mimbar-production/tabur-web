@@ -37,14 +37,12 @@ export const donationKindEnum = pgEnum("donation_kind", ["sedekah_tiket", "wakaf
 export const paymentStatusEnum = pgEnum("payment_status", ["pending", "paid", "failed", "expired"]);
 export const classStatusEnum = pgEnum("class_status", ["draf", "buka", "berjalan", "selesai"]);
 export const enrollmentStatusEnum = pgEnum("enrollment_status", ["menunggu_kh", "terbuka"]);
-export const classificationEnum = pgEnum("classification", ["simpatisan", "kader", "ahli"]);
 export const seedTypeStatusEnum = pgEnum("seed_type_status", ["draf", "final"]);
 export const plantShapeEnum = pgEnum("plant_shape", ["round", "palm", "ground", "vine"]);
 export const tasteStatusEnum = pgEnum("taste_status", ["menunggu", "diizinkan", "ditolak"]);
 export const groupCurationStatusEnum = pgEnum("group_curation_status", ["berjalan", "dikirim_mentor"]);
 export const classCurationStatusEnum = pgEnum("class_curation_status", ["berjalan", "ditetapkan"]);
 export const channelKindEnum = pgEnum("channel_kind", ["forum", "group", "dm"]);
-export const audienceEnum = pgEnum("audience", ["semua", "ikhwan", "akhwat"]);
 export const productStatusEnum = pgEnum("product_status", ["draf", "preorder", "habis"]);
 export const preorderStatusEnum = pgEnum("preorder_status", ["dipesan", "dibatalkan", "dikirim"]);
 
@@ -83,9 +81,13 @@ export const consents = pgTable(
 export type TicketField = {
   key: string;
   label: string;
-  type: "text" | "select" | "radio" | "checkbox";
+  /** text = isian pendek, textarea = isian panjang, multi = boleh pilih lebih dari satu, checkbox = centang tunggal. */
+  type: "text" | "textarea" | "select" | "radio" | "multi" | "checkbox";
   options?: string[];
   required?: boolean;
+  /** Opsi yang membuka isian bebas tambahan (mis. "Lainnya"); jawabannya disimpan di `${key}_lainnya`. */
+  otherOption?: string;
+  hint?: string;
 };
 
 export const seminars = pgTable("seminars", {
@@ -202,7 +204,6 @@ export const enrollments = pgTable(
     khEnrollmentId: text("kh_enrollment_id"),
     classUrl: text("class_url"),
     stage: text("stage"),
-    classification: classificationEnum("classification"),
     lastVideo: jsonb("last_video").$type<{ videoId: string; percent: number; at: string }>(),
   },
   (t) => [uniqueIndex("enrollments_class_user_uq").on(t.classId, t.userId)],
@@ -293,6 +294,12 @@ export const works = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     reviewStatus: reviewStatusEnum("review_status").notNull().default("menunggu"),
+    /** Karya mandiri: mentor yang ditugasi memeriksa (SPEC §6.4 butir 7). */
+    assignedMentorId: uuid("assigned_mentor_id").references(() => users.id, { onDelete: "set null" }),
+    /** Karya mandiri di antrean bersama (terlihat semua mentor aktif). */
+    inSharedQueue: boolean("in_shared_queue").notNull().default(false),
+    /** Kapan karya ditugaskan ke mentor saat ini (awal hitungan 7 hari). */
+    assignedAt: timestamp("assigned_at", { withTimezone: true }),
     reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     award: awardEnum("award").notNull().default("none"),
@@ -360,6 +367,7 @@ export const reportNotes = pgTable("report_notes", {
   note: text("note").notNull(),
 });
 
+/** Disiapkan untuk halaman "Hasil Panen" (belum dibangun di tahap ini, SPEC §6.4 butir 5). */
 export const publications = pgTable("publications", {
   ...base,
   workId: uuid("work_id")
@@ -380,7 +388,6 @@ export const channels = pgTable("channels", {
   name: text("name").notNull(),
   classId: uuid("class_id").references(() => classes.id, { onDelete: "cascade" }),
   groupId: uuid("group_id").references(() => groups.id, { onDelete: "cascade" }),
-  audience: audienceEnum("audience").notNull().default("semua"),
 });
 
 export const channelMembers = pgTable(

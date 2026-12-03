@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { requireCapability } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { k, klasifikasi } from "@/content/kamus";
+import { k } from "@/content/kamus";
 import { program } from "@/config/program";
 import { mentorGroups } from "@/features/kurasi/service";
 import { groupStage } from "@/features/kurasi/rules";
-import { classificationAction, mentorPickAction, noteAction, sendToPengampuAction } from "@/features/kurasi/actions";
+import { mentorPickAction, noteAction, sendToPengampuAction } from "@/features/kurasi/actions";
 import { ActionForm } from "@/components/action-form";
-import { reviewWorkAction } from "@/features/kebun/actions";
+import { reviewWorkAction, takeWorkAction } from "@/features/kebun/actions";
+import { kebun } from "@/config/kebun";
 import { mentorReviewQueue } from "@/features/kebun/service";
 import { tanggal } from "@/lib/format";
-import { Button, Card, Chip, Empty, Notice, PageTitle, Select, Textarea } from "@/components/ui";
+import { Button, Card, Chip, Empty, Notice, PageTitle, Textarea } from "@/components/ui";
 
 export const metadata = { title: k.kurasi.mentorJudul };
 
@@ -18,7 +19,7 @@ export default async function MentorDashboard() {
   const user = await requireCapability("dashboard.mentor.read", "/mentor");
   const editable = can(user.role, "dashboard.mentor");
   const groups = await mentorGroups(user);
-  const queue = editable ? await mentorReviewQueue(user) : [];
+  const queue = editable ? await mentorReviewQueue(user) : { untukku: [], bersama: [] };
 
   return (
     <div className="space-y-6">
@@ -29,31 +30,49 @@ export default async function MentorDashboard() {
             {k.kurasi.antreanJudul}
           </h2>
           <p className="text-sm text-ink-soft">{k.kurasi.antreanLede}</p>
-          {queue.length === 0 ? (
-            <Empty>{k.kurasi.antreanKosong}</Empty>
-          ) : (
-            <ul className="space-y-2">
-              {queue.map((q) => (
-                <li
-                  key={q.w.id}
-                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/karya/${q.w.id}`} className="font-semibold hover:underline">
-                      {q.w.title}
-                    </Link>
-                    <p className="text-xs text-ink-soft">
-                      {k.karya.oleh(q.author)} · {q.jenis ?? "–"} · {tanggal(q.w.submittedAt)}
-                    </p>
-                  </div>
-                  <ActionForm action={reviewWorkAction}>
-                    <input type="hidden" name="workId" value={q.w.id} />
-                    <Button className="min-h-9">{k.kurasi.tandaiDiperiksa}</Button>
-                  </ActionForm>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-2">
+              <h3 className="font-bold">
+                {k.kurasi.tabUntukku} ({queue.untukku.length})
+              </h3>
+              {queue.untukku.length === 0 ? (
+                <Empty>{k.kurasi.antreanKosong}</Empty>
+              ) : (
+                <ul className="space-y-2">
+                  {queue.untukku.map((q) => (
+                    <QueueItem key={q.w.id} q={q}>
+                      <ActionForm action={reviewWorkAction}>
+                        <input type="hidden" name="workId" value={q.w.id} />
+                        <Button className="min-h-9">{k.kurasi.tandaiDiperiksa}</Button>
+                      </ActionForm>
+                    </QueueItem>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-bold">
+                {k.kurasi.tabBersama} ({queue.bersama.length})
+              </h3>
+              <p className="text-xs text-ink-soft">{k.kurasi.bersamaLede(kebun.hariSampaiAntreanBersama)}</p>
+              {queue.bersama.length === 0 ? (
+                <Empty>{k.kurasi.antreanKosong}</Empty>
+              ) : (
+                <ul className="space-y-2">
+                  {queue.bersama.map((q) => (
+                    <QueueItem key={q.w.id} q={q}>
+                      <ActionForm action={takeWorkAction}>
+                        <input type="hidden" name="workId" value={q.w.id} />
+                        <Button variant="secondary" className="min-h-9">
+                          {k.kurasi.ambil}
+                        </Button>
+                      </ActionForm>
+                    </QueueItem>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
         </section>
       )}
       {!editable && <Notice>{k.kurasi.hanyaBaca}</Notice>}
@@ -152,29 +171,6 @@ export default async function MentorDashboard() {
                         <b>{k.kurasi.catatan}:</b> {m.note || "–"}
                       </p>
                     )}
-                    {editable && (
-                      <ActionForm action={classificationAction} className="flex items-center gap-2">
-                        <input type="hidden" name="enrollmentId" value={m.enrollmentId} />
-                        <input type="hidden" name="path" value="/mentor" />
-                        <label className="text-xs font-semibold" htmlFor={`cls-${m.enrollmentId}`}>
-                          {k.kurasi.klasifikasi}
-                        </label>
-                        <Select
-                          id={`cls-${m.enrollmentId}`}
-                          name="classification"
-                          defaultValue={m.classification ?? ""}
-                          className="py-1.5 text-sm"
-                        >
-                          <option value="">{klasifikasi.belum}</option>
-                          <option value="simpatisan">{klasifikasi.simpatisan}</option>
-                          <option value="kader">{klasifikasi.kader}</option>
-                          <option value="ahli">{klasifikasi.ahli}</option>
-                        </Select>
-                        <Button variant="ghost" className="min-h-9 px-3">
-                          {k.app.simpan}
-                        </Button>
-                      </ActionForm>
-                    )}
                   </Card>
                 </li>
               ))}
@@ -190,5 +186,27 @@ export default async function MentorDashboard() {
         );
       })}
     </div>
+  );
+}
+
+function QueueItem({
+  q,
+  children,
+}: {
+  q: { w: { id: string; title: string; submittedAt: Date }; author: string; jenis: string | null };
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-3">
+      <div className="min-w-0 flex-1">
+        <Link href={`/karya/${q.w.id}`} className="font-semibold hover:underline">
+          {q.w.title}
+        </Link>
+        <p className="text-xs text-ink-soft">
+          {k.karya.oleh(q.author)} · {q.jenis ?? "–"} · {tanggal(q.w.submittedAt)}
+        </p>
+      </div>
+      {children}
+    </li>
   );
 }

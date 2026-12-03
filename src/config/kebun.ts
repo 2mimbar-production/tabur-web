@@ -8,6 +8,8 @@ export const kebun = {
   hariSampaiPekerjaTidur: 14,
   hariSampaiNotifikasi: 14,
   kurasi: { maksMentor: 10, maksPengampu: 5 },
+  /** Karya mandiri belum diperiksa mentor terakhir → antrean bersama setelah N hari. */
+  hariSampaiAntreanBersama: 7,
   buah: { perak: "#d9dee5", emas: "#f6c63f" },
   /** Siapa yang boleh "Tulis karya" di luar kelas: hanya akun yang pernah ikut kelas. */
   tulisDiLuarKelas: "alumni" as "alumni" | "semua",
@@ -17,8 +19,8 @@ export const kebun = {
   jenisCadangan: { name: "Pohon", shape: "round" as PlantShape, leafColor: "#4fa83a", fruitColor: "#d6323f" },
   /** Cara tanam bawaan bila petani tidak memilih. */
   caraTanamBawaan: "Tadabbur tematik",
-  /** Batas zoom kamera 3D. */
-  kamera: { zoomMin: 0.7, zoomMax: 2.4 },
+  /** Pekerja pindah petak tiap N milidetik (tampilan sementara). */
+  pekerjaPindahMs: 2600,
 } as const;
 
 export type PlantShape = "round" | "palm" | "vine" | "ground";

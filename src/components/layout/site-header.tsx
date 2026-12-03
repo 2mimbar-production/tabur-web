@@ -3,20 +3,15 @@ import Link from "next/link";
 import type { User } from "@/db/schema";
 import { k, peran } from "@/content/kamus";
 import { env } from "@/lib/env";
-import { can } from "@/lib/auth/permissions";
+import { dashboardLinks } from "@/lib/auth/dashboards";
 import { DEMO_ACCOUNTS } from "@/integrations/thalib/demo-accounts";
 import { demoLogin, logout } from "@/features/akun/actions";
 import { Avatar, cx } from "@/components/ui";
 import { IconBell, IconCart } from "@/components/icons";
 import { DesktopNav } from "./nav-links";
 
-function dashLinks(user: User) {
-  const out: { href: string; label: string }[] = [];
-  if (can(user.role, "dashboard.mentor.read")) out.push({ href: "/mentor", label: k.nav.dashMentor });
-  if (can(user.role, "dashboard.pengampu.read")) out.push({ href: "/pengampu", label: k.nav.dashPengampu });
-  if (can(user.role, "dashboard.host")) out.push({ href: "/host", label: k.nav.dashHost });
-  if (can(user.role, "dashboard.owner")) out.push({ href: "/owner", label: k.nav.dashOwner });
-  return out;
+function hasDashboard(user: User) {
+  return dashboardLinks(user.role).length > 0;
 }
 
 const menuCls =
@@ -66,29 +61,23 @@ export function SiteHeader({ user, notifUnread, cart }: { user: User | null; not
                   <div className="text-sm font-bold">{user.name}</div>
                   <div className="text-xs text-ink-soft">{peran[user.role]}</div>
                 </div>
-                <Link className={itemCls} href="/akun">
-                  {k.nav.akun}
+                <Link className={itemCls} href="/akun#tiket">
+                  {k.nav.tiketSaya}
                 </Link>
-                <Link className={itemCls} href="/kebun">
-                  {k.nav.kebun}
-                </Link>
-                <Link className={itemCls} href="/rapor/indahkan-lukamu">
+                <Link className={itemCls} href="/akun#rapor">
                   {k.nav.rapor}
                 </Link>
-                <Link className={cx(itemCls, "lg:hidden")} href="/etalase">
-                  {k.nav.etalase}
+                <Link className={itemCls} href="/akun#profil">
+                  {k.nav.profil}
                 </Link>
-                <Link className={cx(itemCls, "lg:hidden")} href="/amal-club">
-                  {k.nav.amal}
+                <Link className={itemCls} href="/akun#pengaturan">
+                  {k.nav.pengaturan}
                 </Link>
-                <Link className={cx(itemCls, "lg:hidden")} href="/toko">
-                  {k.nav.toko}
-                </Link>
-                {dashLinks(user).map((l) => (
-                  <Link key={l.href} className={cx(itemCls, "font-semibold text-green-700")} href={l.href}>
-                    {l.label}
+                {hasDashboard(user) && (
+                  <Link className={cx(itemCls, "font-semibold text-green-700")} href="/dashboard">
+                    {k.nav.dashboard}
                   </Link>
-                ))}
+                )}
                 <form action={logout}>
                   <button className={cx(itemCls, "text-danger")}>{k.nav.keluar}</button>
                 </form>

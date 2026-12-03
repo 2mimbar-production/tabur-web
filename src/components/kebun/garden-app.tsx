@@ -1,9 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { Component, useActionState, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import Kebun2D from "./kebun-2d";
 import { k } from "@/content/kamus";
 import { kebun } from "@/config/kebun";
 import type { GardenView, TreeView } from "@/features/kebun/service";
@@ -17,15 +17,15 @@ import {
 import { cx } from "@/components/ui";
 import { IconX } from "@/components/icons";
 
-const GardenCanvas = dynamic(() => import("./scene"), {
-  ssr: false,
-  loading: () => <Loading />,
-});
-
-function Loading() {
-  return (
-    <div className="absolute inset-0 grid place-items-center font-semibold text-ink-soft">{k.kebun.menyiapkan}</div>
-  );
+/** Bila gambar kebun gagal dimuat, tampilkan daftar pohon 2D sebagai cadangan (SPEC §9.2). */
+class KebunBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
 }
 
 export type SeedTypeOption = { bidang: string; name: string };
@@ -63,20 +63,6 @@ function useReducedMotion() {
   return r;
 }
 
-function useWebGL() {
-  const [ok, setOk] = useState<boolean | null>(null);
-  useEffect(() => {
-    try {
-      const c = document.createElement("canvas");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- deteksi kemampuan peramban
-      setOk(!!(c.getContext("webgl2") || c.getContext("webgl")));
-    } catch {
-      setOk(false);
-    }
-  }, []);
-  return ok;
-}
-
 function statusOf(t: TreeView): keyof typeof k.kebun.status {
   if (t.award === "emas") return "emas";
   if (t.award === "perak") return "perak";
@@ -97,7 +83,6 @@ export function GardenApp(p: Props) {
   const v = p.view;
   const router = useRouter();
   const reduce = useReducedMotion();
-  const webgl = useWebGL();
   const [selected, setSelected] = useState<string | null>(null);
   const [dialog, setDialog] = useState<null | "tulis" | "penuh" | "daftar" | "teman" | "izin" | "atur">(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -158,33 +143,31 @@ export function GardenApp(p: Props) {
     });
   }
 
-  const scene =
-    webgl === false ? null : (
-      <GardenCanvas
-        name={k.kebun.judul(firstName)}
-        cols={v.cols}
-        rows={v.rows}
-        trees={v.trees}
-        selectedId={selected}
-        onSelect={setSelected}
-        asleep={v.workerAsleep}
-        wake={p.wake}
-        growId={growId}
-        reduceMotion={reduce}
-      />
-    );
+  const fallback = (
+    <div className="absolute inset-0 overflow-y-auto p-4 pt-28">
+      <p className="mb-3 rounded-2xl bg-white/90 p-3 text-sm">{k.kebun.tanpaWebgl}</p>
+      <TreeList trees={v.trees} onPick={setSelected} />
+    </div>
+  );
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#cfe9f7]">
-      <div className="absolute inset-0" aria-hidden={webgl === false}>
-        {webgl === null ? <Loading /> : scene}
+      <div className="absolute inset-x-0 top-20 bottom-36 md:top-16 md:bottom-24">
+        <KebunBoundary fallback={fallback}>
+          <Kebun2D
+            name={k.kebun.judul(firstName)}
+            cols={v.cols}
+            rows={v.rows}
+            trees={v.trees}
+            selectedId={selected}
+            onSelect={setSelected}
+            asleep={v.workerAsleep}
+            wake={p.wake}
+            growId={growId}
+            reduceMotion={reduce}
+          />
+        </KebunBoundary>
       </div>
-      {webgl === false && (
-        <div className="absolute inset-0 overflow-y-auto p-4 pt-28">
-          <p className="mb-3 rounded-2xl bg-white/90 p-3 text-sm">{k.kebun.tanpaWebgl}</p>
-          <TreeList trees={v.trees} onPick={setSelected} />
-        </div>
-      )}
 
       {/* HUD kiri atas */}
       <div className="absolute top-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-3 rounded-[20px] bg-white/95 py-2 pr-4 pl-2 shadow-[0_4px_0_rgba(0,0,0,.08)]">
@@ -215,9 +198,9 @@ export function GardenApp(p: Props) {
 
       {/* HUD kanan atas */}
       <div className="absolute top-[5.5rem] right-3 z-10 flex flex-wrap justify-end gap-2 sm:top-3">
-        <Link href="/papan-siklus" className={hudBtn} aria-label={k.kebun.papanSiklus}>
+        <Link href="/panen-terbaik" className={hudBtn} aria-label={k.kebun.panenTerbaik}>
           <TrophyIcon />
-          <span className="hidden sm:inline">{k.kebun.papanSiklus}</span>
+          <span className="hidden sm:inline">{k.kebun.panenTerbaik}</span>
         </Link>
         {v.isOwner ? (
           <button
@@ -575,7 +558,6 @@ export function GardenApp(p: Props) {
           </form>
         </Modal>
       )}
-      {webgl && <p className="sr-only">{k.kebun.putarHint}</p>}
     </div>
   );
 }

@@ -26,28 +26,37 @@ export const SEED_TYPES: Omit<typeof s.seedTypes.$inferInsert, "id">[] = [
   { bidang: "komunikasi", name: "Pohon yang baik", shape: "round", leafColor: "#3f9a3a", fruitColor: "#e0573a" },
 ].map((x) => ({ ...x, status: "draf" as const, shape: x.shape as "round" | "palm" | "ground" | "vine" }));
 
+/** Isian khusus tiket yang disepakati 3 Desember (SPEC §6.1 butir 2). Host bisa mengubahnya di dashboard. */
 export const TICKET_FIELDS: s.TicketField[] = [
-  // TODO(produser): isian khusus formulir tiket final.
-  {
-    key: "pekerjaan",
-    label: "Pekerjaan/status",
-    type: "select",
-    options: ["Pelajar/mahasiswa", "Karyawan", "Wirausaha", "Ibu rumah tangga", "Guru/pendidik", "Lainnya"],
-    required: true,
-  },
   {
     key: "sumber",
-    label: "Tahu seminar ini dari mana?",
-    type: "select",
-    options: ["Instagram", "YouTube", "WhatsApp", "Teman/keluarga", "Masjid/kajian", "Lainnya"],
+    label: "Tahu Tabur dari mana?",
+    type: "radio",
+    options: ["Instagram", "YouTube", "Teman", "Komunitas", "Lainnya"],
+    otherOption: "Lainnya",
     required: true,
   },
   {
     key: "pernah_kajian",
     label: "Pernah ikut kajian Ustadz Budi?",
     type: "radio",
-    options: ["Sering", "Pernah", "Belum"],
+    options: ["Belum", "Kadang", "Rutin"],
     required: true,
+  },
+  { key: "pekerjaan", label: "Pekerjaan atau bidang", type: "text" },
+  {
+    key: "pertanyaan",
+    label: "Pertanyaan untuk Ustadz Budi",
+    type: "textarea",
+    hint: "Akan dibaca saat sesi dialektika.",
+  },
+  {
+    key: "kebutuhan_khusus",
+    label: "Kebutuhan khusus",
+    type: "multi",
+    options: ["Kursi roda", "Membawa anak", "Lainnya"],
+    otherOption: "Lainnya",
+    hint: "Supaya tim event bisa menyiapkan tempat.",
   },
 ];
 
@@ -107,7 +116,7 @@ export async function truncateAll(db: DB) {
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-03-kebun-3d";
+export const DEMO_SEED_VERSION = "2026-12-03-spesifikasi-revisi";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
@@ -246,7 +255,12 @@ export async function seedDemo(db: DB) {
 
   // ── Petani: tiket, sedekah, enrollment, ide, karya ──
   const petani = DEMO_ACCOUNTS.filter((a) => a.group !== undefined);
-  const sumberList = ["Instagram", "YouTube", "WhatsApp", "Teman/keluarga", "Masjid/kajian"];
+  const sumberList = ["Instagram", "YouTube", "Teman", "Komunitas", "Instagram"];
+  const pertanyaanContoh = [
+    "Bagaimana cara menjaga semangat tadabbur saat sibuk bekerja? (contoh)",
+    "Apakah luka batin bisa menjadi jalan mendekat kepada Allah? (contoh)",
+    "",
+  ];
   let workIdx = 0;
   const allWorks: { id: string; group: number }[] = [];
   const enrollmentByUser = new Map<string, string>();
@@ -255,11 +269,18 @@ export async function seedDemo(db: DB) {
     const u = U(a.username);
     const g = groupRows[a.group!]!;
     const gc = groupChannels[a.group!]!;
-    const answers = {
-      pekerjaan: "Karyawan",
+    const answers: Record<string, string> = {
       sumber: sumberList[i % sumberList.length]!,
-      pernah_kajian: ["Sering", "Pernah", "Belum"][i % 3]!,
+      pernah_kajian: ["Belum", "Kadang", "Rutin"][i % 3]!,
+      pekerjaan: ["Guru (contoh)", "Mahasiswa (contoh)", "Karyawan swasta (contoh)", ""][i % 4]!,
     };
+    if (pertanyaanContoh[i % 3]) answers.pertanyaan = pertanyaanContoh[i % 3]!;
+    if (i === 2) answers.kebutuhan_khusus = "Membawa anak";
+    if (i === 7) {
+      answers.kebutuhan_khusus = "Kursi roda, Lainnya";
+      answers.kebutuhan_khusus_lainnya = "Butuh kursi dekat pintu (contoh)";
+    }
+    for (const key of Object.keys(answers)) if (!answers[key]) delete answers[key];
 
     const [ticket] = await db
       .insert(s.tickets)
@@ -361,7 +382,6 @@ export async function seedDemo(db: DB) {
         classUrl: `/demo/kursi-hikmah/${cls!.slug}`,
         stage: i % 2 === 0 ? "Pekan 5: Merawat" : "Pekan 3: Memilih benih",
         lastVideo: { videoId: "v3", percent: 40 + ((i * 13) % 60), at: daysAgo(1).toISOString() },
-        classification: i % 5 === 0 ? "kader" : i % 5 === 1 ? "simpatisan" : null,
       })
       .returning();
     enrollmentByUser.set(u.id, en!.id);
@@ -607,6 +627,8 @@ export async function seedDemo(db: DB) {
         methods: [CARA_TANAM],
         // Karya kelas Faiz belum diperiksa → lencana jam pasir
         reviewStatus: isKelas ? "menunggu" : "diperiksa",
+        assignedMentorId: isKelas ? null : mentors[0]!.id,
+        assignedAt: isKelas ? null : daysAgo(back),
         reviewedBy: isKelas ? null : mentors[0]!.id,
         reviewedAt: isKelas ? null : daysAgo(back - 1),
         plotIndex: nextPlot(faiz.id),
@@ -625,6 +647,32 @@ export async function seedDemo(db: DB) {
     });
   }
   for (const e of PERINTIS_EMAS) await addPerintisWork(U(e.username).id, e.bidang, e.title, "emas", 50);
+
+  // ── Antrean karya mandiri (SPEC §6.4 butir 7) ──
+  // Rafi → mentor kelompok terakhirnya (Mentor Hasan): tab "Untukku".
+  // Bilal → 9 hari belum diperiksa Mentor Zahra: sudah pindah ke "Antrean bersama".
+  const mandiriContoh = [
+    { username: "rafi", mentor: mentors[0]!, title: "Doa di Ujung Malam", bidang: "akhlak", back: 2, shared: false },
+    { username: "bilal", mentor: mentors[1]!, title: "Pasar dan Amanah", bidang: "ekonomi", back: 9, shared: true },
+  ];
+  for (const m of mandiriContoh) {
+    const uid = U(m.username).id;
+    await db.insert(s.works).values({
+      userId: uid,
+      source: "mandiri",
+      title: m.title,
+      body: `${m.title}. Tulisan di luar kelas. (contoh karya)`,
+      ayatRef: "Ayat pilihan (contoh)",
+      seedTypeId: T(m.bidang).id,
+      methods: [CARA_TANAM],
+      reviewStatus: "menunggu",
+      assignedMentorId: m.mentor.id,
+      assignedAt: daysAgo(m.back),
+      inSharedQueue: m.shared,
+      plotIndex: nextPlot(uid),
+      submittedAt: daysAgo(m.back),
+    });
+  }
 
   // ── Kebun setiap pengguna ──
   for (const u of userRows) {

@@ -7,7 +7,7 @@ import { getCampaign } from "@/features/amal/service";
 import { listProducts } from "@/features/toko/service";
 import { getGardenView } from "@/features/kebun/service";
 import { ButtonLink, Card, Chip, Contoh, Progress } from "@/components/ui";
-import { MiniGarden } from "@/components/kebun3d/mini-garden";
+import { MiniGarden } from "@/components/kebun/mini-garden";
 import { kebun } from "@/config/kebun";
 import { rupiah, tanggal } from "@/lib/format";
 

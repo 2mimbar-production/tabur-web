@@ -14,12 +14,17 @@ import { setSetting } from "@/features/owner/admin";
 import {
   expandLand,
   getGardenView,
-  papanSiklus,
+  panenTerbaik,
   requestTaste,
   reviewWork,
   writeOutsideClass,
   GardenError,
+  hostAssignWork,
+  mentorReviewQueue,
+  refreshSharedQueue,
+  takeFromSharedQueue,
 } from "@/features/kebun/service";
+import { exportClass, exportSeminar } from "@/features/owner/ekspor";
 import {
   decideClass,
   saveReportNote,
@@ -91,7 +96,7 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
     const r = await registerTicket({
       user: maryam,
       seminarSlug: "indahkan-lukamu",
-      answers: { pekerjaan: "Guru/pendidik", sumber: "Instagram", pernah_kajian: "Pernah" },
+      answers: { pekerjaan: "Guru", sumber: "Instagram", pernah_kajian: "Kadang", pertanyaan: "Bagaimana memulai?" },
       agreeHangus: true,
       sedekah: 50000,
       utm: {},
@@ -204,7 +209,7 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
       data: {
         workId: "w1",
         title: "Membaca",
-        body: "isi",
+        body: "ISI-RAHASIA-KARYA-AHMAD",
         ayatRef: "QS Al-Alaq: 1–5",
         bidang: "Pendidikan",
         methods: ["Tadabbur tematik", "tidak dikenal"],
@@ -298,7 +303,7 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
   });
 
   it("kurasi ditetapkan → buah emas & perak otomatis + Papan Siklus", async () => {
-    const before = await papanSiklus();
+    const before = await panenTerbaik();
     expect(before?.golds).toHaveLength(5); // dari Siklus Perintis (seed)
     const hasan = await user("mentor-hasan");
     const groups = (await mentorGroups(hasan)).filter((x) => x.cls.slug === "indahkan-lukamu");
@@ -323,9 +328,74 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
     expect(gold?.award).toBe("emas");
     const silver = await db.select().from(s.works).where(eq(s.works.id, picked[1]!.id));
     expect(silver[0]?.award).toBe("perak");
-    const after = await papanSiklus();
+    const after = await panenTerbaik();
     expect(after?.cls.slug).toBe("indahkan-lukamu");
     expect(after?.golds.map((x) => x.id)).toEqual([picked[0]!.id]);
+  });
+
+  it("antrean karya mandiri: Untukku → 7 hari → antrean bersama → Ambil; host bisa memindahkan", async () => {
+    const hasan = await user("mentor-hasan");
+    const zahra = await user("mentor-zahra");
+    const yusuf = await user("mentor-yusuf");
+    const host = await user("host");
+
+    // Seed: karya Rafi di "Untukku" Mentor Hasan; karya Bilal di antrean bersama.
+    let q = await mentorReviewQueue(hasan);
+    expect(q.untukku.map((x) => x.w.title)).toContain("Doa di Ujung Malam");
+    expect(q.bersama.map((x) => x.w.title)).toContain("Pasar dan Amanah");
+    // Mentor lain tidak bisa memeriksa karya yang bukan untuknya
+    const rafiWork = q.untukku.find((x) => x.w.title === "Doa di Ujung Malam")!.w;
+    await expect(reviewWork(zahra, rafiWork.id)).rejects.toThrow();
+
+    // 7 hari tanpa diperiksa → antrean bersama
+    await db
+      .update(s.works)
+      .set({ assignedAt: new Date(Date.now() - 8 * 86_400_000) })
+      .where(eq(s.works.id, rafiWork.id));
+    expect(await refreshSharedQueue()).toBeGreaterThanOrEqual(1);
+    q = await mentorReviewQueue(hasan);
+    expect(q.untukku.map((x) => x.w.id)).not.toContain(rafiWork.id);
+    expect(q.bersama.map((x) => x.w.id)).toContain(rafiWork.id);
+
+    // Mentor pertama yang mengambil menjadi pemeriksanya; yang kedua ditolak
+    await takeFromSharedQueue(yusuf, rafiWork.id);
+    await expect(takeFromSharedQueue(zahra, rafiWork.id)).rejects.toThrow();
+    expect((await mentorReviewQueue(yusuf)).untukku.map((x) => x.w.id)).toContain(rafiWork.id);
+    await reviewWork(yusuf, rafiWork.id);
+    const [done] = await db.select().from(s.works).where(eq(s.works.id, rafiWork.id));
+    expect(done).toMatchObject({ reviewStatus: "diperiksa", reviewedBy: yusuf.id, inSharedQueue: false });
+
+    // Host memindahkan karya Bilal dari antrean bersama ke Mentor Hasan
+    const bilalWork = (await mentorReviewQueue(hasan)).bersama.find((x) => x.w.title === "Pasar dan Amanah")!.w;
+    await hostAssignWork(host, bilalWork.id, hasan.id);
+    expect((await mentorReviewQueue(hasan)).untukku.map((x) => x.w.id)).toContain(bilalWork.id);
+    await expect(hostAssignWork(host, bilalWork.id, host.id)).rejects.toThrow(); // bukan mentor
+
+    // Mentor yang tidak aktif → karya baru langsung ke antrean bersama
+    await db.update(s.users).set({ role: "petani" }).where(eq(s.users.id, zahra.id));
+    const dimas = await user("dimas"); // kelompok 2 (Mentor Zahra)
+    const { work } = await writeOutsideClass(dimas, {
+      title: "Tanpa mentor aktif",
+      body: "",
+      ayatRef: "QS 2:2",
+      bidang: "sains",
+      methods: [],
+    });
+    expect(work).toMatchObject({ inSharedQueue: true, assignedMentorId: null });
+    await db.update(s.users).set({ role: "mentor" }).where(eq(s.users.id, zahra.id));
+  });
+
+  it("ekspor CSV per seminar & per kelas: jawaban tiket, kegiatan, judul karya tanpa isi", async () => {
+    const [sem] = await db.select().from(s.seminars).where(eq(s.seminars.slug, "indahkan-lukamu"));
+    const seminarCsv = (await exportSeminar(sem!.id))!;
+    expect(seminarCsv.filename).toBe("tabur-seminar-indahkan-lukamu.csv");
+    expect(seminarCsv.csv).toContain("Tahu Tabur dari mana?");
+    expect(seminarCsv.csv).toContain("Bagaimana memulai?");
+    const [cls] = await db.select().from(s.classes).where(eq(s.classes.slug, "indahkan-lukamu"));
+    const classCsv = (await exportClass(cls!.id))!;
+    expect(classCsv.csv).toContain("Judul karya");
+    expect(classCsv.csv).toContain("Membaca"); // judul karya Ahmad
+    expect(classCsv.csv).not.toContain("ISI-RAHASIA-KARYA-AHMAD"); // isi karya tidak pernah diekspor
   });
 
   it("check-in lalu tutup seminar → tiket aktif lain hangus", async () => {

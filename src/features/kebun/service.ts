@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db, type Tx } from "@/db";
 import {
   classCuration,
@@ -8,7 +9,6 @@ import {
   gardens,
   groups,
   methods,
-  publications,
   seedTypes,
   tasteRequests,
   users,
@@ -19,6 +19,7 @@ import {
   type Work,
 } from "@/db/schema";
 import { kebun } from "@/config/kebun";
+import { slugJenis } from "@/config/kebun-aset";
 import { track } from "@/lib/analytics";
 import { can } from "@/lib/auth/permissions";
 import { notify } from "@/features/notifikasi/notify";
@@ -29,6 +30,7 @@ import {
   expandedCols,
   firstFreePlot,
   isFull,
+  shouldMoveToSharedQueue,
   shouldSendInactiveNotice,
   visibleToVisitor,
   workerAsleep,
@@ -69,6 +71,8 @@ export type TreeView = {
   submittedAt: string;
   type: {
     name: string;
+    /** Kunci aset jenis: pohon-<slug>, buah-<slug> (src/config/kebun-aset.ts). */
+    slug: string;
     bidang: string;
     shape: SeedType["shape"];
     leafColor: string;
@@ -95,9 +99,10 @@ export type GardenView = {
 };
 
 function typeOf(t: SeedType | null): TreeView["type"] {
-  if (!t) return { ...kebun.jenisCadangan, bidang: "-", draf: true };
+  if (!t) return { ...kebun.jenisCadangan, slug: slugJenis(kebun.jenisCadangan.name), bidang: "-", draf: true };
   return {
     name: t.name,
+    slug: slugJenis(t.name),
     bidang: t.bidang,
     shape: t.shape,
     leafColor: t.leafColor,
@@ -253,6 +258,7 @@ export async function createWorkAndTree(input: NewWork, tx: Tx) {
       seedTypeId: t?.id ?? null,
       methods: m,
       submittedAt: now,
+      ...(input.source === "mandiri" ? await initialAssignment(input.userId, tx) : {}),
     })
     .returning();
   const plot = await plantWork(input.userId, w!.id, tx);
@@ -330,8 +336,41 @@ export async function setGardenPrivate(user: User, value: boolean) {
 
 // ── Pemeriksaan mentor ───────────────────────────────
 
-/** Mentor yang berhak memeriksa karya: mentor kelompok enrollment, atau (karya mandiri) mentor kelompok terakhir penulis. */
-export async function reviewerFor(work: Pick<Work, "userId" | "enrollmentId" | "source">) {
+/** Mentor dianggap aktif selama perannya masih mentor. */
+async function isActiveMentor(userId: string | null, tx: Runner = db) {
+  if (!userId) return false;
+  const [u] = await tx.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  return u?.role === "mentor";
+}
+
+/** Mentor kelompok terakhir yang diikuti penulis. */
+export async function lastGroupMentor(userId: string, tx: Runner = db) {
+  const [r] = await tx
+    .select({ mentorId: groups.mentorId })
+    .from(enrollments)
+    .innerJoin(groups, eq(groups.id, enrollments.groupId))
+    .where(eq(enrollments.userId, userId))
+    .orderBy(desc(enrollments.createdAt))
+    .limit(1);
+  return r?.mentorId ?? null;
+}
+
+/**
+ * Penugasan awal karya mandiri (SPEC §6.4 butir 7): ke mentor kelompok terakhir;
+ * bila mentor itu sudah tidak aktif, langsung ke antrean bersama.
+ */
+export async function initialAssignment(userId: string, tx: Runner = db) {
+  const mentorId = await lastGroupMentor(userId, tx);
+  const active = await isActiveMentor(mentorId, tx);
+  return active
+    ? { assignedMentorId: mentorId, assignedAt: new Date(), inSharedQueue: false }
+    : { assignedMentorId: null, assignedAt: null, inSharedQueue: true };
+}
+
+/** Mentor yang berhak memeriksa: kelas → mentor kelompoknya; mandiri → mentor yang ditugasi (bukan di antrean bersama). */
+export async function reviewerFor(
+  work: Pick<Work, "userId" | "enrollmentId" | "source" | "assignedMentorId" | "inSharedQueue">,
+) {
   if (work.source === "kelas" && work.enrollmentId) {
     const [r] = await db
       .select({ mentorId: groups.mentorId })
@@ -341,16 +380,7 @@ export async function reviewerFor(work: Pick<Work, "userId" | "enrollmentId" | "
       .limit(1);
     return r?.mentorId ?? null;
   }
-  // TODO(tim mentor): pembagian antrean karya di luar kelas belum diputuskan.
-  // Sementara: mentor kelompok terakhir yang diikuti penulis.
-  const [r] = await db
-    .select({ mentorId: groups.mentorId })
-    .from(enrollments)
-    .innerJoin(groups, eq(groups.id, enrollments.groupId))
-    .where(eq(enrollments.userId, work.userId))
-    .orderBy(desc(enrollments.createdAt))
-    .limit(1);
-  return r?.mentorId ?? null;
+  return work.inSharedQueue ? null : work.assignedMentorId;
 }
 
 export async function reviewWork(mentor: User, workId: string) {
@@ -366,22 +396,97 @@ export async function reviewWork(mentor: User, workId: string) {
 export async function markReviewed(workId: string, mentorId: string, tx: Runner = db) {
   await tx
     .update(works)
-    .set({ reviewStatus: "diperiksa", reviewedBy: mentorId, reviewedAt: new Date() })
+    .set({ reviewStatus: "diperiksa", reviewedBy: mentorId, reviewedAt: new Date(), inSharedQueue: false })
     .where(and(eq(works.id, workId), eq(works.reviewStatus, "menunggu")));
 }
 
-/** Antrean karya di luar kelas yang menunggu diperiksa mentor ini. */
+/** Pindahkan karya mandiri yang terlalu lama/mentornya tidak aktif ke antrean bersama. Dipanggil cron & saat dashboard dibuka. */
+export async function refreshSharedQueue(now = new Date()) {
+  const pending = await db
+    .select({ w: works, role: users.role })
+    .from(works)
+    .leftJoin(users, eq(users.id, works.assignedMentorId))
+    .where(and(eq(works.source, "mandiri"), eq(works.reviewStatus, "menunggu"), eq(works.inSharedQueue, false)));
+  let moved = 0;
+  for (const { w, role } of pending) {
+    if (!shouldMoveToSharedQueue(w, role === "mentor", now)) continue;
+    await db.update(works).set({ inSharedQueue: true }).where(eq(works.id, w.id));
+    moved++;
+  }
+  return moved;
+}
+
+const queueSelect = { w: works, author: users.name, username: users.username, jenis: seedTypes.name };
+
+/** Dua tab dashboard mentor: "Untukku" dan "Antrean bersama". */
 export async function mentorReviewQueue(mentor: User) {
-  const rows = await db
-    .select({ w: works, author: users.name, username: users.username, jenis: seedTypes.name })
+  await refreshSharedQueue();
+  const base = and(eq(works.source, "mandiri"), eq(works.reviewStatus, "menunggu"));
+  const [untukku, bersama] = await Promise.all([
+    db
+      .select(queueSelect)
+      .from(works)
+      .innerJoin(users, eq(users.id, works.userId))
+      .leftJoin(seedTypes, eq(seedTypes.id, works.seedTypeId))
+      .where(and(base, eq(works.inSharedQueue, false), eq(works.assignedMentorId, mentor.id)))
+      .orderBy(asc(works.submittedAt)),
+    db
+      .select(queueSelect)
+      .from(works)
+      .innerJoin(users, eq(users.id, works.userId))
+      .leftJoin(seedTypes, eq(seedTypes.id, works.seedTypeId))
+      .where(and(base, eq(works.inSharedQueue, true)))
+      .orderBy(asc(works.submittedAt)),
+  ]);
+  return { untukku, bersama };
+}
+
+/** "Ambil": mentor pertama yang menekan menjadi pemeriksanya. */
+export async function takeFromSharedQueue(mentor: User, workId: string) {
+  if (!(await isActiveMentor(mentor.id))) throw new GardenError(k.kurasi.errors.tidakBoleh, "TIDAK_BOLEH");
+  const taken = await db
+    .update(works)
+    .set({ assignedMentorId: mentor.id, assignedAt: new Date(), inSharedQueue: false })
+    .where(and(eq(works.id, workId), eq(works.inSharedQueue, true), eq(works.reviewStatus, "menunggu")))
+    .returning({ id: works.id });
+  if (taken.length === 0) throw new GardenError(k.kurasi.errors.sudahDiambil, "TIDAK_ADA");
+  await track("work.taken", { workId }, mentor.id);
+}
+
+/** Host memindahkan karya mandiri ke mentor tertentu (atau ke antrean bersama) kapan saja. */
+export async function hostAssignWork(host: User, workId: string, mentorId: string | null) {
+  const [w] = await db.select().from(works).where(eq(works.id, workId)).limit(1);
+  if (!w || w.source !== "mandiri" || w.reviewStatus !== "menunggu")
+    throw new GardenError(k.kebun.errors.karyaTidakAda, "TIDAK_ADA");
+  if (mentorId && !(await isActiveMentor(mentorId))) throw new GardenError(k.kurasi.errors.bukanMentor);
+  await db
+    .update(works)
+    .set(
+      mentorId ? { assignedMentorId: mentorId, assignedAt: new Date(), inSharedQueue: false } : { inSharedQueue: true },
+    )
+    .where(eq(works.id, workId));
+  await track("work.reassigned", { workId, mentorId }, host.id);
+}
+
+/** Karya mandiri menunggu untuk dashboard host. */
+export async function pendingMandiriWorks() {
+  const mentor = alias(users, "mentor");
+  return db
+    .select({ w: works, author: users.name, mentorName: mentor.name, jenis: seedTypes.name })
     .from(works)
     .innerJoin(users, eq(users.id, works.userId))
+    .leftJoin(mentor, eq(mentor.id, works.assignedMentorId))
     .leftJoin(seedTypes, eq(seedTypes.id, works.seedTypeId))
     .where(and(eq(works.source, "mandiri"), eq(works.reviewStatus, "menunggu")))
     .orderBy(asc(works.submittedAt));
-  const out = [];
-  for (const r of rows) if ((await reviewerFor(r.w)) === mentor.id) out.push(r);
-  return out;
+}
+
+export async function activeMentors() {
+  return db
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(eq(users.role, "mentor"))
+    .orderBy(asc(users.name));
 }
 
 // ── Kebun teman & izin mencicipi ─────────────────────
@@ -466,11 +571,9 @@ export async function respondTaste(owner: User, requestId: string, approve: bool
 
 /**
  * Siapa yang boleh membaca isi karya: pemilik, mentor pemeriksanya, pengampu/host/owner,
- * semua orang bila dipublikasikan, atau peminta yang diizinkan (hanya karya yang sudah diperiksa).
+ * atau peminta yang diizinkan (hanya karya yang sudah diperiksa). Publikasi belum dibangun (SPEC §6.4 butir 5).
  */
 export async function canReadWork(viewer: User | null, w: Work): Promise<boolean> {
-  const [pub] = await db.select().from(publications).where(eq(publications.workId, w.id)).limit(1);
-  if (pub && !pub.withdrawnAt) return true;
   if (!viewer) return false;
   if (viewer.id === w.userId) return true;
   if (can(viewer.role, "group.readAll")) return true;
@@ -497,8 +600,8 @@ export async function getWork(id: string) {
 
 // ── Papan Siklus & notifikasi 14 hari ────────────────
 
-/** 5 karya emas dari siklus kelas terakhir yang sudah ditetapkan, tanpa skor (aturan 13). */
-export async function papanSiklus() {
+/** Panen Terbaik: 5 karya emas dari siklus kelas terakhir yang sudah ditetapkan, tanpa skor (aturan 13). */
+export async function panenTerbaik() {
   const [last] = await db
     .select({ c: classes, decidedAt: classCuration.decidedAt })
     .from(classCuration)

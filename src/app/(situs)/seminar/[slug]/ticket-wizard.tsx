@@ -5,7 +5,7 @@ import type { TicketField } from "@/db/schema";
 import { k } from "@/content/kamus";
 import { rupiah } from "@/lib/format";
 import { registerTicketAction } from "@/features/tiket/actions";
-import { Button, Card, Checkbox, Field, Input, Notice, Select, cx } from "@/components/ui";
+import { Button, Card, Checkbox, Field, Input, Notice, Select, Textarea, cx } from "@/components/ui";
 
 type Profile = Record<"nama" | "email" | "whatsapp" | "gender" | "lahir" | "kota", string | null>;
 
@@ -82,57 +82,78 @@ export function TicketWizard({
               </dl>
             </div>
             <h3 className="font-bold">{k.tiket.isianJudul}</h3>
-            {fields.map((f) => (
-              <Field key={f.key} label={f.label + (f.required ? " *" : "")} htmlFor={`f-${f.key}`}>
-                {f.type === "select" ? (
-                  <Select
-                    id={`f-${f.key}`}
-                    value={String(answers[f.key] ?? "")}
-                    onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
-                  >
-                    <option value="">—</option>
-                    {f.options?.map((o) => (
-                      <option key={o}>{o}</option>
-                    ))}
-                  </Select>
-                ) : f.type === "radio" ? (
-                  <div role="radiogroup" aria-label={f.label} className="flex flex-wrap gap-2">
-                    {f.options?.map((o) => (
-                      <label
-                        key={o}
-                        className={cx(
-                          "cursor-pointer rounded-full border px-4 py-2 text-sm",
-                          answers[f.key] === o
-                            ? "border-green-700 bg-mint font-bold text-green-700"
-                            : "border-line bg-white",
-                        )}
-                      >
-                        <input
-                          type="radio"
-                          className="sr-only"
-                          name={`radio-${f.key}`}
-                          checked={answers[f.key] === o}
-                          onChange={() => setAnswers({ ...answers, [f.key]: o })}
-                        />
-                        {o}
-                      </label>
-                    ))}
-                  </div>
-                ) : f.type === "checkbox" ? (
-                  <Checkbox
-                    label={f.label}
-                    checked={!!answers[f.key]}
-                    onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.checked })}
-                  />
-                ) : (
-                  <Input
-                    id={`f-${f.key}`}
-                    value={String(answers[f.key] ?? "")}
-                    onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
-                  />
-                )}
-              </Field>
-            ))}
+            {fields.map((f) => {
+              const val = String(answers[f.key] ?? "");
+              const picked = f.type === "multi" ? val.split("|").filter(Boolean) : val ? [val] : [];
+              const set = (v: string) => setAnswers({ ...answers, [f.key]: v });
+              const chip = (on: boolean) =>
+                cx(
+                  "cursor-pointer rounded-full border px-4 py-2 text-sm",
+                  on ? "border-green-700 bg-mint font-bold text-green-700" : "border-line bg-white",
+                );
+              return (
+                <Field key={f.key} label={f.label + (f.required ? " *" : "")} htmlFor={`f-${f.key}`} hint={f.hint}>
+                  {f.type === "select" ? (
+                    <Select id={`f-${f.key}`} value={val} onChange={(e) => set(e.target.value)}>
+                      <option value="">—</option>
+                      {f.options?.map((o) => (
+                        <option key={o}>{o}</option>
+                      ))}
+                    </Select>
+                  ) : f.type === "radio" ? (
+                    <div role="radiogroup" aria-label={f.label} className="flex flex-wrap gap-2">
+                      {f.options?.map((o) => (
+                        <label key={o} className={chip(val === o)}>
+                          <input
+                            type="radio"
+                            className="sr-only"
+                            name={`radio-${f.key}`}
+                            checked={val === o}
+                            onChange={() => set(o)}
+                          />
+                          {o}
+                        </label>
+                      ))}
+                    </div>
+                  ) : f.type === "multi" ? (
+                    <div role="group" aria-label={f.label} className="flex flex-wrap gap-2">
+                      {f.options?.map((o) => (
+                        <label key={o} className={chip(picked.includes(o))}>
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={picked.includes(o)}
+                            onChange={(e) =>
+                              set((e.target.checked ? [...picked, o] : picked.filter((x) => x !== o)).join("|"))
+                            }
+                          />
+                          {o}
+                        </label>
+                      ))}
+                    </div>
+                  ) : f.type === "checkbox" ? (
+                    <Checkbox
+                      label={f.label}
+                      checked={!!answers[f.key]}
+                      onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.checked })}
+                    />
+                  ) : f.type === "textarea" ? (
+                    <Textarea id={`f-${f.key}`} value={val} maxLength={2000} onChange={(e) => set(e.target.value)} />
+                  ) : (
+                    <Input id={`f-${f.key}`} value={val} maxLength={300} onChange={(e) => set(e.target.value)} />
+                  )}
+                  {f.otherOption && picked.includes(f.otherOption) && (
+                    <Input
+                      aria-label={`${f.label}: ${f.otherOption}`}
+                      placeholder={k.tiket.lainnyaPlaceholder}
+                      maxLength={200}
+                      value={String(answers[`${f.key}_lainnya`] ?? "")}
+                      onChange={(e) => setAnswers({ ...answers, [`${f.key}_lainnya`]: e.target.value })}
+                    />
+                  )}
+                </Field>
+              );
+            })}
             <Checkbox
               label={<b>{k.tiket.hangusLabel}</b>}
               checked={agree}
@@ -230,7 +251,12 @@ export function TicketWizard({
               {fields.map((f) => (
                 <div key={f.key} className="flex justify-between gap-4 p-3">
                   <dt className="text-ink-soft">{f.label}</dt>
-                  <dd className="text-right font-semibold">{String(answers[f.key] ?? "–")}</dd>
+                  <dd className="text-right font-semibold whitespace-pre-wrap">
+                    {answers[f.key] === undefined || answers[f.key] === ""
+                      ? "–"
+                      : String(answers[f.key]).split("|").join(", ") +
+                        (answers[`${f.key}_lainnya`] ? ` (${String(answers[`${f.key}_lainnya`])})` : "")}
+                  </dd>
                 </div>
               ))}
               <div className="flex justify-between gap-4 p-3">

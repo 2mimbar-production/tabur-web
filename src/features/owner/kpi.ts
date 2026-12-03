@@ -51,10 +51,6 @@ export async function ownerKpi() {
     .select({ avg: sql<number | null>`avg((${events.props}->>'skor')::numeric)::float`, n: count() })
     .from(events)
     .where(eq(events.name, "survey.submitted"));
-  const klas = await db
-    .select({ c: enrollments.classification, n: count() })
-    .from(enrollments)
-    .groupBy(enrollments.classification);
   const sumber = await db
     .select({ s: sql<string>`coalesce(${events.props}->>'sumber', '-')`, n: count() })
     .from(events)
@@ -75,7 +71,6 @@ export async function ownerKpi() {
     sedekah: { total: Number(sed?.total ?? 0), n: sed?.n ?? 0 },
     wakaf: { total: Number(wkf?.total ?? 0), n: wkf?.n ?? 0 },
     kepuasan: { rata: survey?.avg ?? null, n: survey?.n ?? 0 },
-    klasifikasi: Object.fromEntries(klas.map((r) => [r.c ?? "belum", r.n])) as Record<string, number>,
     sumber,
   };
 }
@@ -87,17 +82,4 @@ export async function recentEvents(limit = 40) {
     .leftJoin(users, eq(users.id, events.userId))
     .orderBy(desc(events.occurredAt))
     .limit(limit);
-}
-
-export async function enrollmentsForClassification() {
-  return db
-    .select({
-      id: enrollments.id,
-      classification: enrollments.classification,
-      name: users.name,
-      stage: enrollments.stage,
-    })
-    .from(enrollments)
-    .innerJoin(users, eq(users.id, enrollments.userId))
-    .orderBy(users.name);
 }

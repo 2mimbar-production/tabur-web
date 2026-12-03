@@ -89,7 +89,6 @@ export default async function RaporPage({ params }: { params: Promise<{ kelas: s
                     </Chip>
                   )}
                   {w.reviewStatus === "menunggu" && <Chip tone="warn">{k.karya.menunggu}</Chip>}
-                  {w.published && <Chip tone="navy">{k.karya.terbit}</Chip>}
                 </div>
               </li>
             ))}

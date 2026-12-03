@@ -3,12 +3,11 @@ import { expect, test } from "@playwright/test";
 /** Semua halaman utama nyaman di lebar 360 px: tanpa gulir horizontal, bilah bawah tampil. */
 const PATHS = [
   "/",
-  "/papan-siklus",
+  "/panen-terbaik",
   "/seminar/indahkan-lukamu",
   "/kelas",
   "/kelas/indahkan-lukamu",
   "/kebun",
-  "/etalase",
   "/amal-club",
   "/toko",
   "/akun",

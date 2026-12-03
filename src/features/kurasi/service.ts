@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   classActivity,
@@ -9,7 +9,6 @@ import {
   enrollments,
   groupCuration,
   groups,
-  publications,
   reportNotes,
   users,
   works,
@@ -18,7 +17,6 @@ import {
 import { track } from "@/lib/analytics";
 import { notifyMany } from "@/features/notifikasi/notify";
 import { k } from "@/content/kamus";
-import { can } from "@/lib/auth/permissions";
 import { canMentorPick, canPengampuPick, canSendToPengampu } from "./rules";
 import { awardFor } from "@/features/kebun/rules";
 import { markReviewed } from "@/features/kebun/service";
@@ -75,7 +73,6 @@ export async function mentorGroups(viewer: User) {
       members: members.map((m) => ({
         enrollmentId: m.e.id,
         user: m.u,
-        classification: m.e.classification,
         stage: m.e.stage,
         note: notes.find((n) => n.enrollmentId === m.e.id)?.note ?? "",
         works: ws.filter((x) => x.w.enrollmentId === m.e.id).map((x) => ({ ...x.w, mentorPick: !!x.cu?.mentorPick })),
@@ -177,24 +174,6 @@ export async function sendToPengampu(mentor: User, groupId: string) {
       .where(and(inArray(works.enrollmentId, eIds), eq(works.reviewStatus, "menunggu")));
     for (const w of ws) await markReviewed(w.id, mentor.id);
   }
-}
-
-export async function setClassification(
-  viewer: User,
-  enrollmentId: string,
-  value: "simpatisan" | "kader" | "ahli" | null,
-) {
-  if (!can(viewer.role, "classification.edit")) throw new CurationError(k.kurasi.errors.tidakBoleh);
-  if (viewer.role === "mentor") {
-    const [row] = await db
-      .select({ g: groups })
-      .from(enrollments)
-      .innerJoin(groups, eq(groups.id, enrollments.groupId))
-      .where(eq(enrollments.id, enrollmentId))
-      .limit(1);
-    if (row?.g.mentorId !== viewer.id) throw new CurationError(k.kurasi.errors.bukanKelompokmu);
-  }
-  await db.update(enrollments).set({ classification: value }).where(eq(enrollments.id, enrollmentId));
 }
 
 // ── Pengampu ─────────────────────────────────────────
@@ -309,64 +288,6 @@ export async function decideClass(pengampu: User, classId: string) {
   return members.length;
 }
 
-// ── Host: publikasi etalase ──────────────────────────
-
-export async function curatedForHost() {
-  return db
-    .select({
-      w: { id: works.id, title: works.title, submittedAt: works.submittedAt },
-      author: users.name,
-      cu: curation,
-      pub: publications,
-      cls: classes.title,
-    })
-    .from(works)
-    .innerJoin(users, eq(users.id, works.userId))
-    .innerJoin(enrollments, eq(enrollments.id, works.enrollmentId))
-    .innerJoin(classes, eq(classes.id, enrollments.classId))
-    .leftJoin(curation, eq(curation.workId, works.id))
-    .leftJoin(publications, eq(publications.workId, works.id))
-    .orderBy(desc(curation.pengampuPick), desc(curation.mentorPick), desc(works.submittedAt));
-}
-
-export async function publishWork(host: User, workId: string) {
-  await db
-    .insert(publications)
-    .values({ workId, publishedBy: host.id })
-    .onConflictDoUpdate({
-      target: publications.workId,
-      set: { withdrawnAt: null, publishedAt: new Date(), publishedBy: host.id },
-    });
-  await track("work.published", { workId }, host.id);
-}
-
-export async function withdrawWork(host: User, workId: string) {
-  await db.update(publications).set({ withdrawnAt: new Date() }).where(eq(publications.workId, workId));
-  await track("work.withdrawn", { workId }, host.id);
-}
-
-export async function etalase() {
-  return db
-    .select({
-      id: works.id,
-      title: works.title,
-      body: works.body,
-      author: users.name,
-      username: users.username,
-      cls: classes.title,
-      publishedAt: publications.publishedAt,
-      pengampuPick: curation.pengampuPick,
-    })
-    .from(publications)
-    .innerJoin(works, eq(works.id, publications.workId))
-    .innerJoin(users, eq(users.id, works.userId))
-    .innerJoin(enrollments, eq(enrollments.id, works.enrollmentId))
-    .innerJoin(classes, eq(classes.id, enrollments.classId))
-    .leftJoin(curation, eq(curation.workId, works.id))
-    .where(isNull(publications.withdrawnAt))
-    .orderBy(desc(publications.publishedAt));
-}
-
 // ── Rapor ────────────────────────────────────────────
 
 export async function reportFor(userId: string, classSlug: string) {
@@ -389,10 +310,9 @@ export async function reportFor(userId: string, classSlug: string) {
         .limit(1)
     : [];
   const ws = await db
-    .select({ w: works, cu: curation, pub: publications })
+    .select({ w: works, cu: curation })
     .from(works)
     .leftJoin(curation, eq(curation.workId, works.id))
-    .leftJoin(publications, eq(publications.workId, works.id))
     .where(eq(works.enrollmentId, e.id))
     .orderBy(asc(works.submittedAt));
   const acts = await db
@@ -419,7 +339,6 @@ export async function reportFor(userId: string, classSlug: string) {
       pengampuPick: !!x.cu?.pengampuPick,
       award: x.w.award,
       reviewStatus: x.w.reviewStatus,
-      published: !!x.pub && !x.pub.withdrawnAt,
     })),
     activity: {
       video: actCount("video.progress"),

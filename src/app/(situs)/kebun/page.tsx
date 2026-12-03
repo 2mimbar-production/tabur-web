@@ -8,8 +8,8 @@ import {
   listSeedTypes,
   recordVisit,
 } from "@/features/kebun/service";
-import { GardenApp } from "@/components/kebun3d/garden-app";
-import { GardenFrame } from "@/components/kebun3d/garden-frame";
+import { GardenApp } from "@/components/kebun/garden-app";
+import { GardenFrame } from "@/components/kebun/garden-frame";
 
 export const metadata = { title: k.nav.kebun };
 

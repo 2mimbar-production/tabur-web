@@ -1,9 +1,10 @@
 /**
  * Kamus tampilan Web Tabur.
+ * Prinsip (SPEC §5 Navigasi): menu memakai kata biasa, metafora dipakai di dalam halaman.
  * Semua teks tampilan diambil dari sini (SPEC §2), supaya istilah metafora
  * bisa diganti di satu tempat.
  *
- * TODO(produser): nama final peserta (sementara "Petani") dan nama menu.
+ * TODO(tarahum): nama "Amal Club" masih sementara.
  */
 import { rupiah } from "@/lib/format";
 
@@ -23,7 +24,7 @@ export const istilah = {
   siklus: "Siklus Panen",
   lahanKosong: "Lahan kosong",
   kebun: "Kebun",
-  papanSiklus: "Papan Siklus",
+  panenTerbaik: "Panen Terbaik",
 } as const;
 
 /** Status pohon untuk kartu (SPEC §9.1). */
@@ -40,13 +41,6 @@ export const peran = {
   pengampu: "Pengampu",
   host: "Host",
   owner: "Owner",
-} as const;
-
-export const klasifikasi = {
-  simpatisan: "Simpatisan",
-  kader: "Kader",
-  ahli: "Ahli",
-  belum: "Belum diisi",
 } as const;
 
 const contoh = "contoh";
@@ -84,16 +78,21 @@ export const k = {
     seminar: "Seminar",
     kelas: "Kelas",
     kebun: "Kebun",
-    etalase: "Etalase",
     amal: "Amal Club",
     toko: "Toko",
-    chat: "Chat",
+    chat: "Obrolan",
+    panenTerbaik: istilah.panenTerbaik,
+    tiketSaya: "Tiket saya",
+    kelasSaya: "Kelas saya",
+    profil: "Profil",
+    pengaturan: "Pengaturan",
     akun: "Akun",
     masuk: "Masuk",
     keluar: "Keluar",
     notifikasi: "Notifikasi",
     keranjang: "Pesanan pre-order",
     dashboard: "Dashboard",
+    dashboardLede: "Pilih dashboard sesuai peranmu.",
     menu: "Menu utama",
     rapor: "Rapor",
     dashMentor: "Dashboard mentor",
@@ -163,6 +162,7 @@ export const k = {
     profilHint: "Data ini diambil dari akun Thālib dan tidak perlu diisi ulang.",
     isianJudul: "Isian tiket",
     hangusLabel: "Saya paham tiket hangus jika tidak hadir di hari H",
+    lainnyaPlaceholder: "Tulis di sini",
     konfirmasiJudul: "Periksa lagi",
     ambilTiket: "Ambil tiket",
     lanjutBayar: "Lanjut ke pembayaran sedekah",
@@ -242,7 +242,7 @@ export const k = {
     bayar: "Bayar sekarang",
     sudahTerdaftar: "Kamu sudah terdaftar di kelas ini.",
     menungguKh: "Pembayaran terkonfirmasi. Kursi Hikmah sedang membuka kelasmu.",
-    masukKelas: "Masuk kelas",
+    masukKelas: "Masuk ke Kursi Hikmah",
     rapor: "Lihat rapor",
     masukDulu: "Masuk dulu untuk membeli kelas",
     tidakAda: "Belum ada kelas.",
@@ -308,7 +308,7 @@ export const k = {
       emas: (n: number) => `${n} emas`,
       perak: (n: number) => `${n} perak`,
     },
-    papanSiklus: istilah.papanSiklus,
+    panenTerbaik: istilah.panenTerbaik,
     kunjungiTeman: "Kunjungi teman",
     kebunKu: "Kebunku",
     daftarPohon: "Daftar pohon",
@@ -366,9 +366,8 @@ export const k = {
     kembaliKeKebunku: "Kembali ke kebunku",
     tidakDitemukan: "Kebun tidak ditemukan.",
     draf: "draf",
-    tanpaWebgl: "Perangkat ini belum bisa menampilkan kebun 3D. Ini daftar pohonmu.",
-    catatanDraf: "Daftar jenis pohon masih draf dan akan dikoreksi Ustadz Budi.",
-    putarHint: "Geser untuk memutar, cubit atau gulir untuk zoom.",
+    tanpaWebgl: "Gambar kebun belum bisa dimuat. Ini daftar pohonmu.",
+    catatanDraf: "Daftar jenis pohon masih draf dan akan dikoreksi Ustadz Budi. Tampilan kebun masih sementara.",
     errors: {
       bukanMilikmu: "Ini bukan milikmu.",
       karyaTidakAda: "Karya tidak ditemukan.",
@@ -388,7 +387,6 @@ export const k = {
     sumber: { kelas: "Dari kelas", mandiri: "Ditulis di luar kelas" },
     dipilihMentor: "Pilihan mentor",
     dipilihPengampu: "Pilihan pengampu",
-    terbit: "Di etalase",
   },
   rapor: {
     judul: (nama: string) => `Rapor ${nama}`,
@@ -408,18 +406,13 @@ export const k = {
     terbitPada: "Terbit",
   },
   papan: {
-    judul: istilah.papanSiklus,
+    judul: istilah.panenTerbaik,
     lede: "Lima karya emas pilihan Ustadz Budi dari siklus kelas terakhir. Tanpa skor dan tanpa peringkat.",
-    kosong: "Papan Siklus terisi setelah pengampu menetapkan karya terbaik siklus.",
+    kosong: "Panen Terbaik terisi setelah pengampu menetapkan karya terbaik siklus.",
     siklus: (n: number, judul: string) => `${istilah.siklus} ${n} · ${judul}`,
     kunjungi: "Kunjungi kebunnya",
   },
-  etalase: {
-    judul: "Etalase karya",
-    lede: "Karya pilihan petani Tabur yang dipublikasikan host.",
-    kosong: "Belum ada karya yang dipublikasikan.",
-    baca: "Baca karya",
-  },
+
   amal: {
     judul: "Wakaf pendidikan Madrasah Al-Fatih",
     kicker: "Tabur Amal Club",
@@ -526,7 +519,7 @@ export const k = {
     }),
   },
   chat: {
-    judul: "Chat",
+    judul: "Obrolan",
     buka: "Buka chat",
     tutup: "Tutup chat",
     layarPenuh: "Layar penuh",
@@ -570,6 +563,11 @@ export const k = {
     antreanLede:
       "Karya yang ditulis petani di luar kelas. Tidak ikut kurasi; cukup diperiksa supaya bisa dicicipi teman.",
     antreanKosong: "Tidak ada karya yang menunggu diperiksa.",
+    tabUntukku: "Untukku",
+    tabBersama: "Antrean bersama",
+    bersamaLede: (hari: number) =>
+      `Karya yang ${hari} hari belum diperiksa mentor terakhirnya, atau mentornya tidak aktif. Mentor pertama yang menekan "Ambil" menjadi pemeriksanya.`,
+    ambil: "Ambil",
     dipilih: "Dipilih",
     batalPilih: "Batal pilih",
     pilihan: (n: number, max: number) => `${n}/${max} dipilih`,
@@ -589,13 +587,14 @@ export const k = {
       ditetapkan_pengampu: "Ditetapkan pengampu",
       rapor_terbit: "Rapor terbit",
     },
-    klasifikasi: "Klasifikasi",
     belumAdaGrup: "Belum ada kelompok.",
     belumAdaPilihan: "Belum ada karya pilihan mentor yang dikirim.",
     hanyaBaca: "Kamu melihat dashboard ini dalam mode baca.",
     baca: "Baca",
     errors: {
       bukanKelompokmu: "Ini bukan kelompokmu.",
+      sudahDiambil: "Karya ini sudah diambil mentor lain.",
+      bukanMentor: "Pilih mentor yang aktif.",
       terkunci: "Pilihan sudah terkunci.",
       batasMentor: "Sudah mencapai batas pilihan mentor.",
       batasPengampu: "Sudah mencapai batas pilihan pengampu.",
@@ -610,7 +609,8 @@ export const k = {
     judul: "Dashboard host",
     tab: {
       checkin: "Check-in",
-      etalase: "Etalase",
+      pertanyaan: "Pertanyaan",
+      karya: "Karya mandiri",
       konten: "Seminar, kelas, produk",
       akses: "Akses kelas",
       moderasi: "Moderasi",
@@ -632,13 +632,24 @@ export const k = {
       ditutup: (n: number) => `Seminar ditutup. ${n} tiket hangus.`,
       statistik: (a: number, h: number, x: number) => `Aktif ${a} · Hadir ${h} · Hangus ${x}`,
     },
-    etalase: {
-      publikasi: "Publikasikan",
-      tarik: "Tarik",
-      terbit: "Terbit",
-      ditarik: "Ditarik",
-      lede: "Publikasi ke etalase hanya oleh host, per karya, dan bisa ditarik kembali.",
+    pertanyaan: {
+      lede: "Pertanyaan peserta untuk Ustadz Budi dari isian tiket, untuk sesi dialektika.",
+      kosong: "Belum ada pertanyaan.",
     },
+    kebutuhan: {
+      judul: "Kebutuhan khusus peserta",
+      lede: "Untuk tim event saat check-in.",
+      kosong: "Tidak ada peserta dengan kebutuhan khusus.",
+    },
+    karyaMandiri: {
+      lede: "Karya di luar kelas yang belum diperiksa. Host bisa memindahkannya ke mentor tertentu kapan saja.",
+      kosong: "Tidak ada karya mandiri yang menunggu.",
+      pindahkan: "Pindahkan",
+      ke: "Ke mentor",
+      antreanBersama: "Antrean bersama",
+      dipindah: "Karya dipindahkan.",
+    },
+
     konten: {
       simpan: "Simpan perubahan",
       status: "Status",
@@ -669,7 +680,7 @@ export const k = {
     judul: "Dashboard owner",
     tab: {
       kpi: "KPI",
-      klasifikasi: "Klasifikasi",
+      ekspor: "Ekspor data",
       log: "Log kejadian",
       peran: "Atur peran",
       sistem: "Pengaturan sistem",
@@ -694,6 +705,43 @@ export const k = {
       khGagal: "Simulasikan Kursi Hikmah gagal",
       khGagalLede: "Untuk mencoba antrean coba ulang dan buka akses manual.",
       integrasi: "Adapter integrasi",
+    },
+  },
+  ekspor: {
+    lede: "Unduh data peserta per seminar atau per kelas untuk rekap tim. Isi karya tidak ikut diekspor, hanya judul dan status.",
+    perSeminar: "Per seminar",
+    perKelas: "Per kelas",
+    unduh: "Unduh CSV",
+    tanpaTiket: "Tanpa tiket",
+    kurasi: {
+      emas: "Buah emas",
+      perak: "Buah perak",
+      pengampu: "Pilihan pengampu",
+      mentor: "Pilihan mentor",
+      diperiksa: "Diperiksa",
+      menunggu: "Menunggu diperiksa",
+    },
+    kolom: {
+      nama: "Nama",
+      email: "Email",
+      whatsapp: "WhatsApp",
+      gender: "Jenis kelamin",
+      lahir: "Tanggal lahir",
+      kota: "Kota",
+      kodeTiket: "Kode tiket",
+      statusTiket: "Status tiket",
+      checkIn: "Waktu check-in",
+      hadirSeminar: "Kehadiran seminar",
+      kelompok: "Kelompok",
+      tahap: "Tahap kelas",
+      videoTerakhir: "Video terakhir",
+      videoDisimak: "Catatan progres video",
+      hadirLive: "Hadir live",
+      jumlahIde: "Jumlah ide",
+      jumlahKarya: "Jumlah karya",
+      judulKarya: "Judul karya",
+      statusKurasi: "Status kurasi",
+      karyaMandiri: "Karya mandiri setelah kelas",
     },
   },
   akses: {

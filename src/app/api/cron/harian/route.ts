@@ -6,7 +6,7 @@ import { isCronAuthorized } from "@/lib/cron";
 import { refreshCampaign } from "@/features/amal/service";
 import { notifyMany } from "@/features/notifikasi/notify";
 import { runDueJobs } from "@/features/kelas/service";
-import { sendInactiveNotices } from "@/features/kebun/service";
+import { refreshSharedQueue, sendInactiveNotices } from "@/features/kebun/service";
 import { k } from "@/content/kamus";
 
 /**
@@ -47,5 +47,6 @@ export async function GET(req: Request) {
   out.pengingat = soon.length;
   out.jobs = (await runDueJobs()).length;
   out.ajakanKebun = await sendInactiveNotices();
+  out.antreanBersama = await refreshSharedQueue();
   return NextResponse.json({ ok: true, ...out });
 }

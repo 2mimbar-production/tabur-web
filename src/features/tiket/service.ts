@@ -34,8 +34,10 @@ export async function getUserTicket(seminarId: string, userId: string) {
 }
 
 /** Validasi isian khusus tiket sesuai konfigurasi seminar (ticket_fields). */
+/** Validasi isian khusus tiket sesuai konfigurasi seminar (ticket_fields). */
 export function validateAnswers(fields: TicketField[], raw: Record<string, unknown>) {
   const answers: Record<string, string | boolean> = {};
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
   for (const f of fields) {
     const v = raw[f.key];
     if (f.type === "checkbox") {
@@ -44,10 +46,25 @@ export function validateAnswers(fields: TicketField[], raw: Record<string, unkno
       answers[f.key] = b;
       continue;
     }
-    const s = typeof v === "string" ? v.trim().slice(0, 300) : "";
-    if (f.required && !s) throw new TicketError(k.tiket.errors.wajib(f.label));
-    if (s && f.options && !f.options.includes(s)) throw new TicketError(k.tiket.errors.pilihan(f.label));
-    if (s) answers[f.key] = s;
+    let picked: string[] = [];
+    if (f.type === "multi") {
+      const list = Array.isArray(v) ? v : typeof v === "string" && v ? v.split("|") : [];
+      picked = list.map((x) => String(x).trim()).filter(Boolean);
+      if (picked.some((x) => f.options && !f.options.includes(x)))
+        throw new TicketError(k.tiket.errors.pilihan(f.label));
+      if (f.required && picked.length === 0) throw new TicketError(k.tiket.errors.wajib(f.label));
+      if (picked.length) answers[f.key] = picked.join(", ");
+    } else {
+      const s = str(v, f.type === "textarea" ? 2000 : 300);
+      if (f.required && !s) throw new TicketError(k.tiket.errors.wajib(f.label));
+      if (s && f.options && !f.options.includes(s)) throw new TicketError(k.tiket.errors.pilihan(f.label));
+      if (s) answers[f.key] = s;
+      if (s) picked = [s];
+    }
+    if (f.otherOption && picked.includes(f.otherOption)) {
+      const other = str(raw[`${f.key}_lainnya`], 200);
+      if (other) answers[`${f.key}_lainnya`] = other;
+    }
   }
   return answers;
 }

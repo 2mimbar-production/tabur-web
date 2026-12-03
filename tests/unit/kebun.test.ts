@@ -9,6 +9,7 @@ import {
   firstFreePlot,
   fruitColor,
   plotToCell,
+  shouldMoveToSharedQueue,
   shouldSendInactiveNotice,
   visibleToVisitor,
   workerAsleep,
@@ -82,5 +83,15 @@ describe("Kebun Tabur — aturan inti (SPEC §9.1)", () => {
     expect(fruitColor("emas", "#123456")).toBe(kebun.buah.emas);
     expect(fruitColor("perak", "#123456")).toBe(kebun.buah.perak);
     expect(fruitColor("none", "#123456")).toBe("#123456");
+  });
+
+  it("karya mandiri pindah ke antrean bersama setelah 7 hari atau bila mentor tidak aktif", () => {
+    const w = { assignedMentorId: "m1", assignedAt: ago(6), inSharedQueue: false, reviewStatus: "menunggu" as const };
+    expect(shouldMoveToSharedQueue(w, true, now)).toBe(false);
+    expect(shouldMoveToSharedQueue({ ...w, assignedAt: ago(kebun.hariSampaiAntreanBersama) }, true, now)).toBe(true);
+    expect(shouldMoveToSharedQueue(w, false, now)).toBe(true); // mentor tidak aktif
+    expect(shouldMoveToSharedQueue({ ...w, assignedMentorId: null }, true, now)).toBe(true);
+    expect(shouldMoveToSharedQueue({ ...w, assignedAt: ago(30), reviewStatus: "diperiksa" }, true, now)).toBe(false);
+    expect(shouldMoveToSharedQueue({ ...w, assignedAt: ago(30), inSharedQueue: true }, true, now)).toBe(false);
   });
 });

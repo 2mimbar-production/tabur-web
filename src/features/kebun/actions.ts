@@ -9,6 +9,8 @@ import {
   requestTaste,
   respondTaste,
   reviewWork,
+  takeFromSharedQueue,
+  hostAssignWork,
   setGardenPrivate,
   writeOutsideClass,
 } from "./service";
@@ -75,6 +77,32 @@ export async function reviewWorkAction(_prev: GardenState, fd: FormData): Promis
     await reviewWork(mentor, String(fd.get("workId")));
     revalidatePath("/mentor");
     return { ok: "ok" };
+  } catch (e) {
+    if (e instanceof GardenError) return { error: e.message };
+    throw e;
+  }
+}
+
+export async function takeWorkAction(_prev: GardenState, fd: FormData): Promise<GardenState> {
+  const mentor = await assertCapability("dashboard.mentor");
+  try {
+    await takeFromSharedQueue(mentor, String(fd.get("workId")));
+    revalidatePath("/mentor");
+    return { ok: "ok" };
+  } catch (e) {
+    if (e instanceof GardenError) return { error: e.message };
+    throw e;
+  }
+}
+
+/** Host memindahkan karya mandiri ke mentor tertentu atau ke antrean bersama. */
+export async function assignWorkAction(_prev: GardenState, fd: FormData): Promise<GardenState> {
+  const host = await assertCapability("dashboard.host");
+  const to = String(fd.get("mentorId") ?? "");
+  try {
+    await hostAssignWork(host, String(fd.get("workId")), to === "bersama" || !to ? null : to);
+    revalidatePath("/host");
+    return { ok: k.host.karyaMandiri.dipindah };
   } catch (e) {
     if (e instanceof GardenError) return { error: e.message };
     throw e;

@@ -16,13 +16,11 @@ export type Capability =
   | "forum.moderate"
   | "group.moderate"
   | "group.readAll"
-  | "etalase.publish"
   | "seminar.checkin"
   | "content.manage"
   | "enrollment.manualOpen"
   | "roles.manage"
   | "system.settings"
-  | "classification.edit"
   | "report.readAll";
 
 const matrix: Record<Capability, Role[]> = {
@@ -35,13 +33,11 @@ const matrix: Record<Capability, Role[]> = {
   "forum.moderate": ["host", "owner"],
   "group.moderate": ["host"],
   "group.readAll": ["pengampu", "host", "owner"],
-  "etalase.publish": ["host", "owner"],
   "seminar.checkin": ["host", "owner"],
   "content.manage": ["host", "owner"],
   "enrollment.manualOpen": ["host", "owner"],
   "roles.manage": ["owner"],
   "system.settings": ["owner"],
-  "classification.edit": ["mentor", "owner"],
   "report.readAll": ["mentor", "pengampu", "host", "owner"],
 };
 

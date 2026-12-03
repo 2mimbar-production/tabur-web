@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { requireCapability } from "@/lib/auth/session";
 import { env } from "@/lib/env";
-import { k, klasifikasi, peran } from "@/content/kamus";
+import { k, peran } from "@/content/kamus";
 import { rupiah } from "@/lib/format";
-import { KPI_TARGET, enrollmentsForClassification, ownerKpi, recentEvents } from "@/features/owner/kpi";
+import { KPI_TARGET, ownerKpi, recentEvents } from "@/features/owner/kpi";
+import { asc } from "drizzle-orm";
+import { db } from "@/db";
+import { classes, seminars } from "@/db/schema";
 import { getSetting, listUsers } from "@/features/owner/admin";
 import { setRoleAction, toggleKhFailAction } from "@/features/owner/actions";
-import { classificationAction } from "@/features/kurasi/actions";
 import { resetDemoData } from "@/features/akun/actions";
 import { KH_MOCK_FAIL_SETTING } from "@/integrations/kursi-hikmah/mock";
 import { ROLES } from "@/lib/auth/permissions";
@@ -46,7 +48,7 @@ export default async function OwnerDashboard({ searchParams }: { searchParams: P
         </ul>
       </nav>
       {tab === "kpi" && <KpiTab />}
-      {tab === "klasifikasi" && <KlasifikasiTab />}
+      {tab === "ekspor" && <EksporTab />}
       {tab === "log" && <LogTab />}
       {tab === "peran" && <PeranTab />}
       {tab === "sistem" && <SistemTab />}
@@ -107,24 +109,6 @@ async function KpiTab() {
       </section>
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
-          <h2 className="mb-3 font-bold">{k.owner.tab.klasifikasi}</h2>
-          <ul className="space-y-2">
-            {(["simpatisan", "kader", "ahli", "belum"] as const).map((c) => {
-              const n = d.klasifikasi[c] ?? 0;
-              const total = Object.values(d.klasifikasi).reduce((a, b) => a + b, 0);
-              return (
-                <li key={c}>
-                  <div className="flex justify-between text-sm">
-                    <span>{klasifikasi[c]}</span>
-                    <b>{n}</b>
-                  </div>
-                  <Progress value={n} max={total || 1} label={klasifikasi[c]} />
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-        <Card>
           <h2 className="mb-3 font-bold">{t.sumber}</h2>
           <ul className="space-y-2">
             {d.sumber.map((s) => (
@@ -143,38 +127,38 @@ async function KpiTab() {
   );
 }
 
-async function KlasifikasiTab() {
-  const rows = await enrollmentsForClassification();
+async function EksporTab() {
+  const [ss, cs] = await Promise.all([
+    db.select().from(seminars).orderBy(asc(seminars.createdAt)),
+    db.select().from(classes).orderBy(asc(classes.cycleNo)),
+  ]);
+  const row = (href: string, title: string) => (
+    <li
+      key={href}
+      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white p-3"
+    >
+      <span className="font-semibold">{title}</span>
+      <a
+        href={href}
+        className="inline-flex min-h-9 items-center rounded-full bg-green-700 px-4 text-sm font-semibold text-white"
+        download
+      >
+        {k.ekspor.unduh}
+      </a>
+    </li>
+  );
   return (
-    <ul className="grid gap-2 md:grid-cols-2">
-      {rows.map((r) => (
-        <li key={r.id} className="rounded-2xl border border-line bg-white p-3">
-          <ActionForm
-            action={classificationAction}
-            className="flex flex-wrap items-center gap-2"
-            okText={k.app.berhasil}
-          >
-            <input type="hidden" name="enrollmentId" value={r.id} />
-            <input type="hidden" name="path" value="/owner" />
-            <span className="flex-1 font-semibold">{r.name}</span>
-            <Select
-              name="classification"
-              defaultValue={r.classification ?? ""}
-              aria-label={`${k.kurasi.klasifikasi} ${r.name}`}
-              className="w-40 py-1.5 text-sm"
-            >
-              <option value="">{klasifikasi.belum}</option>
-              <option value="simpatisan">{klasifikasi.simpatisan}</option>
-              <option value="kader">{klasifikasi.kader}</option>
-              <option value="ahli">{klasifikasi.ahli}</option>
-            </Select>
-            <Button variant="secondary" className="min-h-9 px-3">
-              {k.app.simpan}
-            </Button>
-          </ActionForm>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-5">
+      <p className="text-sm text-ink-soft">{k.ekspor.lede}</p>
+      <section className="space-y-2">
+        <h2 className="font-bold">{k.ekspor.perSeminar}</h2>
+        <ul className="space-y-2">{ss.map((s) => row(`/api/owner/ekspor?jenis=seminar&id=${s.id}`, s.title))}</ul>
+      </section>
+      <section className="space-y-2">
+        <h2 className="font-bold">{k.ekspor.perKelas}</h2>
+        <ul className="space-y-2">{cs.map((c) => row(`/api/owner/ekspor?jenis=kelas&id=${c.id}`, c.title))}</ul>
+      </section>
+    </div>
   );
 }
 

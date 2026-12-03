@@ -2,17 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { assertCapability } from "@/lib/auth/session";
-import {
-  CurationError,
-  decideClass,
-  publishWork,
-  saveReportNote,
-  sendToPengampu,
-  setClassification,
-  setMentorPick,
-  setPengampuPick,
-  withdrawWork,
-} from "./service";
+import { CurationError, decideClass, saveReportNote, sendToPengampu, setMentorPick, setPengampuPick } from "./service";
 
 export type CurState = { ok?: string; error?: string } | null;
 
@@ -42,16 +32,6 @@ export async function sendToPengampuAction(_p: CurState, fd: FormData) {
   return wrap(() => sendToPengampu(mentor, String(fd.get("groupId"))), "/mentor");
 }
 
-export async function classificationAction(_p: CurState, fd: FormData) {
-  const viewer = await assertCapability("classification.edit");
-  const v = String(fd.get("classification") ?? "");
-  const value = v === "simpatisan" || v === "kader" || v === "ahli" ? v : null;
-  return wrap(
-    () => setClassification(viewer, String(fd.get("enrollmentId")), value),
-    String(fd.get("path") ?? "/mentor"),
-  );
-}
-
 export async function pengampuPickAction(_p: CurState, fd: FormData) {
   const p = await assertCapability("dashboard.pengampu");
   return wrap(() => setPengampuPick(p, String(fd.get("workId")), fd.get("pick") === "1"), "/pengampu");
@@ -60,13 +40,4 @@ export async function pengampuPickAction(_p: CurState, fd: FormData) {
 export async function decideAction(_p: CurState, fd: FormData) {
   const p = await assertCapability("dashboard.pengampu");
   return wrap(() => decideClass(p, String(fd.get("classId"))), "/pengampu");
-}
-
-export async function publishAction(fd: FormData) {
-  const host = await assertCapability("etalase.publish");
-  const workId = String(fd.get("workId"));
-  if (fd.get("op") === "withdraw") await withdrawWork(host, workId);
-  else await publishWork(host, workId);
-  revalidatePath("/host");
-  revalidatePath("/etalase");
 }

@@ -62,60 +62,58 @@ body {
   outline-offset: 2px;
 }
 
-/* Animasi kebun */
-@keyframes sway {
+/* Animasi kebun — tampilan sementara (SPEC §9.2): tumbuh, buah emas berkedip, pekerja tidur */
+@keyframes kebun-tumbuh {
+  0% {
+    transform: scale(0.05);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes kebun-kedip {
   0%,
   100% {
-    transform: rotate(-1.2deg);
+    opacity: 1;
   }
   50% {
-    transform: rotate(1.2deg);
+    opacity: 0.45;
   }
 }
-@keyframes bob {
-  0%,
+@keyframes kebun-z {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  50% {
+    opacity: 1;
+  }
   100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
+    opacity: 0;
+    transform: translateY(-8px);
   }
 }
-@keyframes drift {
-  from {
-    transform: translateX(-40px);
-  }
-  to {
-    transform: translateX(40px);
-  }
-}
-.sway {
+.kebun-tumbuh {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: sway 3.2s ease-in-out infinite;
+  animation: kebun-tumbuh 0.9s ease-out both;
 }
-.bob {
-  animation: bob 2s ease-in-out infinite;
+.kebun-kedip {
+  animation: kebun-kedip 2.4s ease-in-out infinite;
 }
-.drift {
-  animation: drift 18s ease-in-out infinite alternate;
+.kebun-z {
+  animation: kebun-z 2.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sway,
-  .bob,
-  .drift {
+  .kebun-tumbuh,
+  .kebun-kedip,
+  .kebun-z {
     animation: none;
   }
-}
-
-.plot:hover .soil,
-.plot:focus-visible .soil {
-  fill: #ad7846;
-}
-.plot {
-  cursor: pointer;
-  outline: none;
 }
 
 /* Ruang untuk bilah navigasi bawah di HP */

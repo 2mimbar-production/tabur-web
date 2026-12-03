@@ -11,8 +11,8 @@ describe("hak akses per peran (SPEC §4)", () => {
     expect(can("pengampu", "dashboard.pengampu")).toBe(true);
     expect(can("owner", "dashboard.pengampu")).toBe(false);
     expect(can("owner", "dashboard.pengampu.read")).toBe(true);
-    expect(can("host", "etalase.publish")).toBe(true);
-    expect(can("mentor", "etalase.publish")).toBe(false);
+    expect(can("host", "content.manage")).toBe(true);
+    expect(can("mentor", "content.manage")).toBe(false);
     expect(can("host", "roles.manage")).toBe(false);
     expect(can("owner", "roles.manage")).toBe(true);
     expect(can(null, "dashboard.owner")).toBe(false);

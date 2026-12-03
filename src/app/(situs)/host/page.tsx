@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { and, asc, count, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { classes, jobs, products, seminars } from "@/db/schema";
+import { classes, jobs, products, seminars, tickets, users } from "@/db/schema";
 import { requireCapability } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
 import { rupiah } from "@/lib/format";
 import { seminarStats } from "@/features/tiket/service";
 import { closeSeminarAction } from "@/features/tiket/actions";
-import { curatedForHost } from "@/features/kurasi/service";
-import { publishAction } from "@/features/kurasi/actions";
+import { activeMentors, pendingMandiriWorks } from "@/features/kebun/service";
+import { assignWorkAction } from "@/features/kebun/actions";
+import { tanggal } from "@/lib/format";
 import { pendingEnrollments } from "@/features/kelas/service";
 import { manualOpenAction, retryJobsAction } from "@/features/kelas/actions";
 import { openReports } from "@/features/chat/service";
@@ -57,7 +58,8 @@ export default async function HostDashboard({
       </nav>
       {sp.info && <Notice tone="mint">{sp.info}</Notice>}
       {tab === "checkin" && <CheckinTab />}
-      {tab === "etalase" && <EtalaseTab />}
+      {tab === "pertanyaan" && <PertanyaanTab />}
+      {tab === "karya" && <KaryaTab />}
       {tab === "konten" && <KontenTab />}
       {tab === "akses" && <AksesTab />}
       {tab === "moderasi" && <ModerasiTab />}
@@ -68,6 +70,12 @@ export default async function HostDashboard({
 async function CheckinTab() {
   const list = await db.select().from(seminars).orderBy(asc(seminars.createdAt));
   const stats = await seminarStats(list.map((s) => s.id));
+  const needs = await db
+    .select({ code: tickets.code, status: tickets.status, name: users.name, answers: tickets.answers })
+    .from(tickets)
+    .innerJoin(users, eq(users.id, tickets.userId))
+    .where(sql`coalesce(${tickets.answers}->>'kebutuhan_khusus', '') <> ''`)
+    .orderBy(asc(users.name));
   return (
     <div className="space-y-4">
       <Card>
@@ -92,45 +100,117 @@ async function CheckinTab() {
           </Card>
         );
       })}
+      <Card>
+        <h2 className="font-bold">{k.host.kebutuhan.judul}</h2>
+        <p className="mb-3 text-sm text-ink-soft">{k.host.kebutuhan.lede}</p>
+        {needs.length === 0 ? (
+          <p className="text-sm text-ink-soft">{k.host.kebutuhan.kosong}</p>
+        ) : (
+          <ul className="divide-y divide-line text-sm">
+            {needs.map((n) => (
+              <li key={n.code} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>
+                  <b>{n.name}</b> <span className="font-mono text-xs text-ink-soft">{n.code}</span>
+                </span>
+                <span>
+                  {String(n.answers.kebutuhan_khusus)}
+                  {n.answers.kebutuhan_khusus_lainnya ? ` (${String(n.answers.kebutuhan_khusus_lainnya)})` : ""}
+                  <Chip className="ml-2">{k.tiket.status[n.status]}</Chip>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }
 
-async function EtalaseTab() {
-  const rows = await curatedForHost();
+/** Pertanyaan peserta untuk Ustadz Budi (isian tiket) — untuk sesi dialektika. */
+async function PertanyaanTab() {
+  const rows = await db
+    .select({
+      q: sql<string>`${tickets.answers}->>'pertanyaan'`,
+      name: users.name,
+      seminar: seminars.title,
+      at: tickets.createdAt,
+    })
+    .from(tickets)
+    .innerJoin(users, eq(users.id, tickets.userId))
+    .innerJoin(seminars, eq(seminars.id, tickets.seminarId))
+    .where(sql`coalesce(${tickets.answers}->>'pertanyaan', '') <> ''`)
+    .orderBy(asc(tickets.createdAt));
   return (
     <div className="space-y-3">
-      <p className="text-sm text-ink-soft">{k.host.etalase.lede}</p>
-      {rows.length === 0 && <Empty>{k.etalase.kosong}</Empty>}
-      <ul className="space-y-2">
-        {rows.map((r) => {
-          const live = !!r.pub && !r.pub.withdrawnAt;
-          return (
-            <li key={r.w.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3">
+      <p className="text-sm text-ink-soft">{k.host.pertanyaan.lede}</p>
+      {rows.length === 0 ? (
+        <Empty>{k.host.pertanyaan.kosong}</Empty>
+      ) : (
+        <ol className="list-decimal space-y-2 pl-6">
+          {rows.map((r, i) => (
+            <li key={i} className="rounded-2xl border border-line bg-white p-3">
+              <p className="whitespace-pre-wrap">{r.q}</p>
+              <p className="mt-1 text-xs text-ink-soft">
+                {r.name} · {r.seminar}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** Karya mandiri yang belum diperiksa: host bisa memindahkannya ke mentor tertentu (SPEC §6.4 butir 7). */
+async function KaryaTab() {
+  const [rows, mentors] = await Promise.all([pendingMandiriWorks(), activeMentors()]);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-ink-soft">{k.host.karyaMandiri.lede}</p>
+      {rows.length === 0 ? (
+        <Empty>{k.host.karyaMandiri.kosong}</Empty>
+      ) : (
+        <ul className="space-y-2">
+          {rows.map((r) => (
+            <li key={r.w.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-3">
               <div className="min-w-0 flex-1">
                 <Link href={`/karya/${r.w.id}`} className="font-semibold hover:underline">
                   {r.w.title}
                 </Link>
                 <p className="text-xs text-ink-soft">
-                  {k.karya.oleh(r.author)} · {r.cls}
+                  {k.karya.oleh(r.author)} · {r.jenis ?? "–"} · {tanggal(r.w.submittedAt)}
                 </p>
+                <Chip tone={r.w.inSharedQueue ? "warn" : "mint"} className="mt-1">
+                  {r.w.inSharedQueue ? k.host.karyaMandiri.antreanBersama : (r.mentorName ?? "–")}
+                </Chip>
               </div>
-              {r.cu?.mentorPick && <Chip>{k.karya.dipilihMentor}</Chip>}
-              {r.cu?.pengampuPick && <Chip tone="warn">{k.karya.dipilihPengampu}</Chip>}
-              {r.pub && (
-                <Chip tone={live ? "navy" : "red"}>{live ? k.host.etalase.terbit : k.host.etalase.ditarik}</Chip>
-              )}
-              <form action={publishAction}>
+              <ActionForm
+                action={assignWorkAction}
+                className="flex items-center gap-2"
+                okText={k.host.karyaMandiri.dipindah}
+              >
                 <input type="hidden" name="workId" value={r.w.id} />
-                <input type="hidden" name="op" value={live ? "withdraw" : "publish"} />
-                <Button variant={live ? "danger" : "primary"} className="min-h-9 px-4">
-                  {live ? k.host.etalase.tarik : k.host.etalase.publikasi}
+                <Select
+                  name="mentorId"
+                  aria-label={k.host.karyaMandiri.ke}
+                  defaultValue={r.w.inSharedQueue ? "bersama" : (r.w.assignedMentorId ?? "bersama")}
+                  className="w-44 py-1.5 text-sm"
+                >
+                  <option value="bersama">{k.host.karyaMandiri.antreanBersama}</option>
+                  {mentors.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </Select>
+                <Button variant="secondary" className="min-h-9 px-3">
+                  {k.host.karyaMandiri.pindahkan}
                 </Button>
-              </form>
+              </ActionForm>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

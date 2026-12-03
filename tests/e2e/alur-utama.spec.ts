@@ -13,9 +13,16 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   await page.goto("/seminar/indahkan-lukamu");
   await page.getByRole("button", { name: "Daftar seminar" }).click();
   await expect(page.getByText("Data dari akun Thālib")).toBeVisible();
-  await page.locator("#f-pekerjaan").selectOption("Karyawan");
-  await page.locator("#f-sumber").selectOption("YouTube");
-  await page.getByText("Belum", { exact: true }).click();
+  const sumber = page.getByRole("radiogroup", { name: "Tahu Tabur dari mana?" });
+  await sumber.getByText("Lainnya", { exact: true }).click();
+  await page.getByLabel("Tahu Tabur dari mana?: Lainnya").fill("Radio dakwah");
+  await page
+    .getByRole("radiogroup", { name: "Pernah ikut kajian Ustadz Budi?" })
+    .getByText("Belum", { exact: true })
+    .click();
+  await page.locator("#f-pekerjaan").fill("Guru");
+  await page.locator("#f-pertanyaan").fill("Bagaimana menjaga tadabbur saat sibuk?");
+  await page.getByRole("group", { name: "Kebutuhan khusus" }).getByText("Membawa anak", { exact: true }).click();
   await page.getByText("Saya paham tiket hangus").click();
   await page.getByRole("button", { name: "Lanjut" }).click();
   await page.getByText("Rp25.000").click();
@@ -137,4 +144,43 @@ test("kebun teman: pengunjung hanya melihat pohon yang sudah diperiksa", async (
   await expect(daftar.getByText("Luka yang Mengajari Sabar")).toBeVisible();
   // Karya di luar kelas dari tes sebelumnya masih menunggu diperiksa → tidak tampil untuk pengunjung
   await expect(daftar.getByText("Pohon ketiga belas")).toBeHidden();
+});
+
+test("navigasi 5 tab dan satu tautan Dashboard sesuai peran", async ({ page }) => {
+  await login(page, "owner");
+  const menu = page.getByRole("navigation", { name: "Menu utama" }).first();
+  for (const tab of ["Beranda", "Kelas", "Kebun", "Obrolan", "Akun"])
+    await expect(menu.getByRole("link", { name: tab })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Etalase" })).toHaveCount(0);
+  await page.goto("/akun");
+  await page.getByRole("link", { name: "Dashboard" }).first().click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await page.getByRole("link", { name: /Dashboard owner/ }).click();
+  await page.getByRole("link", { name: "Ekspor data" }).click();
+  await expect(page.getByRole("link", { name: "Unduh CSV" }).first()).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Unduh CSV" }).first().click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^tabur-seminar-.*\.csv$/);
+});
+
+test("host melihat pertanyaan peserta dan kebutuhan khusus", async ({ page }) => {
+  await login(page, "host");
+  await page.goto("/host?tab=pertanyaan");
+  await expect(page.getByText("Bagaimana menjaga tadabbur saat sibuk?")).toBeVisible();
+  await page.goto("/host?tab=checkin");
+  await expect(page.getByText("Kebutuhan khusus peserta")).toBeVisible();
+  await expect(page.getByText(/Membawa anak/).first()).toBeVisible();
+});
+
+test("mentor: tab Untukku dan Antrean bersama, Ambil karya", async ({ page }) => {
+  await login(page, "mentor-yusuf");
+  await page.goto("/mentor");
+  await expect(page.getByRole("heading", { name: /Antrean bersama/ })).toBeVisible();
+  const item = page.locator("li", { hasText: "Pasar dan Amanah" });
+  await item.getByRole("button", { name: "Ambil" }).click();
+  await expect(
+    page.locator("li", { hasText: "Pasar dan Amanah" }).getByRole("button", { name: "Tandai diperiksa" }),
+  ).toBeVisible();
 });

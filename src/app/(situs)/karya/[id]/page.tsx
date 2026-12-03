@@ -1,8 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { publications } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
 import { istilah, k, statusPohon } from "@/content/kamus";
 import { tanggal } from "@/lib/format";
@@ -18,7 +15,6 @@ export default async function KaryaPage({ params }: { params: Promise<{ id: stri
   const allowed = await canReadWork(viewer, row.w);
   // Pengunjung tidak boleh tahu karya yang belum diperiksa (SPEC §9.1 aturan 6).
   if (!allowed && row.w.reviewStatus === "menunggu") notFound();
-  const [pub] = await db.select().from(publications).where(eq(publications.workId, id)).limit(1);
   const w = row.w;
 
   return (
@@ -35,7 +31,6 @@ export default async function KaryaPage({ params }: { params: Promise<{ id: stri
           </Chip>
         )}
         {w.reviewStatus === "menunggu" && <Chip tone="warn">{k.karya.menunggu}</Chip>}
-        {pub && !pub.withdrawnAt && <Chip tone="navy">{k.karya.terbit}</Chip>}
         <Chip>{k.karya.sumber[w.source]}</Chip>
       </div>
       <h1 className="font-display text-4xl font-black">{w.title}</h1>
@@ -53,7 +48,8 @@ export default async function KaryaPage({ params }: { params: Promise<{ id: stri
         <dt className="text-ink-soft">{k.kebun.kartu.caraTanam}</dt>
         <dd>{w.methods.join(", ") || "–"}</dd>
       </dl>
-      <Card className="mt-6">
+      {/* Isi karya tidak bisa diunduh atau dicetak (SPEC §6.4 butir 6). */}
+      <Card className="mt-6 print:hidden">
         {allowed ? (
           <div className="leading-relaxed whitespace-pre-wrap">{w.body || "—"}</div>
         ) : (

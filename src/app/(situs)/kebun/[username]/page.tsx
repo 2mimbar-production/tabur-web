@@ -3,8 +3,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { k } from "@/content/kamus";
 import { ensureGarden, getGardenView, getUserByUsername, myTasteStatuses, recordVisit } from "@/features/kebun/service";
-import { GardenApp } from "@/components/kebun3d/garden-app";
-import { GardenFrame } from "@/components/kebun3d/garden-frame";
+import { GardenApp } from "@/components/kebun/garden-app";
+import { GardenFrame } from "@/components/kebun/garden-frame";
 import { ButtonLink, Card } from "@/components/ui";
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {

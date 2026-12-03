@@ -21,8 +21,6 @@ export type EventName =
   | "work.mentor_picked"
   | "work.pengampu_picked"
   | "report.published"
-  | "work.published"
-  | "work.withdrawn"
   | "garden.tree_grown"
   | "garden.expanded"
   | "garden.owner_visited"
@@ -30,12 +28,15 @@ export type EventName =
   | "garden.taste_requested"
   | "garden.taste_approved"
   | "work.reviewed"
+  | "work.taken"
+  | "work.reassigned"
   | "notification.inactive_sent"
   | "survey.submitted"
   | "amal.donated"
   | "preorder.created"
   | "user.signed_in"
   | "user.role_changed"
+  | "data.exported"
   | "demo.reset";
 
 export async function track(name: EventName, props: Record<string, unknown> = {}, userId?: string | null, tx?: Tx) {
