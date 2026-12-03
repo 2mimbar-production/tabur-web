@@ -3,12 +3,13 @@
  * Dipakai oleh `pnpm db:seed` dan tombol "Reset data demo" (owner).
  */
 import { eq, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as s from "@/db/schema";
 import { kebun } from "@/config/kebun";
 import { DEMO_ACCOUNTS } from "@/integrations/thalib/demo-accounts";
 
-type DB = PostgresJsDatabase<typeof s>;
+/** Bisa klien runtime (node-postgres) maupun skrip seed/build (postgres-js). */
+type DB = PgDatabase<PgQueryResultHKT, typeof s>;
 
 export const SEED_TYPES: Omit<typeof s.seedTypes.$inferInsert, "id">[] = [
   { bidang: "pendidikan", name: "Kurma", shape: "palm", leafColor: "#5f9a34", fruitColor: "#9a5320" },
