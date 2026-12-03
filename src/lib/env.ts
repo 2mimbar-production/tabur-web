@@ -11,7 +11,12 @@ export const env = {
   },
   khWebhookSecret: process.env.KH_WEBHOOK_SECRET ?? "",
   cronSecret: process.env.CRON_SECRET ?? "",
-  tarahumCampaignId: process.env.TARAHUM_CAMPAIGN_ID ?? "wakaf-al-fatih",
+  tarahumWebhookSecret: process.env.TARAHUM_WEBHOOK_SECRET ?? "",
+  /** Domain link fundraiser yang boleh diinput host, dipisah koma. Kosong = semua https. TODO(tarahum): isi domain resmi. */
+  tarahumFundraiserHosts: (process.env.TARAHUM_FUNDRAISER_HOSTS ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean),
 };
 
 export function sessionKey(): Uint8Array {

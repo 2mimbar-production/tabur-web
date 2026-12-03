@@ -1,16 +1,18 @@
-import type { Campaign, TarahumProgress } from "./types";
+import type { TarahumClient } from "./types";
+import { parseProposedWebhook } from "./webhook";
 
-/** TODO(produser): kontrak API progres Tarahum belum ada. Usulan: GET ${TARAHUM_API_URL}/campaigns/:id */
-export const tarahumReal: TarahumProgress = {
+/**
+ * Tarahum sungguhan.
+ * TODO(tarahum): format webhook resmi dan cara tanda tangan. Sementara memakai kontrak usulan v0.
+ * TODO(tarahum): API untuk menarik transaksi per fundraiser (rekonsiliasi). Belum ada dokumentasi,
+ *   jadi tidak dipanggil: endpoint, autentikasi, dan paginasinya tidak ditebak.
+ */
+export const tarahumReal: TarahumClient = {
   kind: "real",
-  async getCampaign(campaignId) {
-    const base = process.env.TARAHUM_API_URL;
-    if (!base) throw new Error("TARAHUM_API_URL belum diisi");
-    const res = await fetch(`${base.replace(/\/$/, "")}/campaigns/${encodeURIComponent(campaignId)}`, {
-      headers: { authorization: `Bearer ${process.env.TARAHUM_API_KEY ?? ""}` },
-      cache: "no-store",
-    });
-    if (!res.ok) throw new Error(`Tarahum gagal (${res.status})`);
-    return (await res.json()) as Campaign;
+  parseWebhook(rawBody, headers, now) {
+    return parseProposedWebhook(rawBody, headers, process.env.TARAHUM_WEBHOOK_SECRET ?? "", now);
+  },
+  async listTransactions() {
+    return null;
   },
 };

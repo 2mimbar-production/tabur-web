@@ -114,14 +114,16 @@ export function Field({
   hint,
   children,
   htmlFor,
+  className,
 }: {
   label: ReactNode;
   hint?: ReactNode;
   children: ReactNode;
   htmlFor?: string;
+  className?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={cx("flex flex-col gap-1.5", className)}>
       <label htmlFor={htmlFor} className="text-sm font-semibold">
         {label}
       </label>

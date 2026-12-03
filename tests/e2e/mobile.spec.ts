@@ -9,6 +9,7 @@ const PATHS = [
   "/kelas/indahkan-lukamu",
   "/kebun",
   "/amal-club",
+  "/amal-club/wakaf-asrama-putra",
   "/toko",
   "/akun",
   "/chat",

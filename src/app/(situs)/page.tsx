@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
 import { listClasses } from "@/features/kelas/service";
 import { getSeminarBySlug } from "@/features/tiket/service";
-import { getCampaign } from "@/features/amal/service";
+import { publicPrograms } from "@/features/amal/service";
 import { listProducts } from "@/features/toko/service";
 import { getGardenView } from "@/features/kebun/service";
 import { ButtonLink, Card, Chip, Contoh, Progress } from "@/components/ui";
@@ -13,16 +13,16 @@ import { rupiah, tanggal } from "@/lib/format";
 
 export default async function Beranda() {
   const user = await getCurrentUser();
-  const [classes, seminar, campaign, products] = await Promise.all([
+  const [classes, seminar, programs, products] = await Promise.all([
     listClasses(),
     getSeminarBySlug("indahkan-lukamu"),
-    getCampaign().catch(() => null),
+    publicPrograms().catch(() => []),
     listProducts(),
   ]);
   const active = classes.find((c) => c.status === "buka" || c.status === "berjalan") ?? classes[0];
   const garden = user ? await getGardenView(user.id, user) : null;
-  const totalTarget = campaign?.data.milestones.reduce((a, m) => a + m.target, 0) ?? 0;
-  const totalCollected = campaign?.data.milestones.reduce((a, m) => a + m.collected, 0) ?? 0;
+  // Program unggulan Amal Club: urutan pertama yang masih berjalan.
+  const amal = programs.find((p) => p.status === "tampil") ?? programs[0] ?? null;
 
   return (
     <div className="space-y-6">
@@ -98,13 +98,13 @@ export default async function Beranda() {
         <div className="flex flex-col gap-4">
           <Card>
             <Chip>{k.amal.kicker}</Chip>
-            <h2 className="font-display mt-3 text-2xl font-black">{campaign?.data.title ?? k.amal.judul}</h2>
+            <h2 className="font-display mt-3 text-2xl font-black">{amal?.title ?? k.amal.judul}</h2>
             <p className="mt-1 text-sm text-ink-soft">{k.beranda.amalLede}</p>
-            {campaign && (
+            {amal && (
               <div className="mt-4 space-y-2">
-                <Progress value={totalCollected} max={totalTarget} label={k.amal.terkumpul} />
+                <Progress value={amal.collected} max={amal.target} label={k.amal.terkumpul} />
                 <p className="text-sm">
-                  <b>{rupiah(totalCollected)}</b> <span className="text-ink-soft">/ {rupiah(totalTarget)}</span>
+                  <b>{rupiah(amal.collected)}</b> <span className="text-ink-soft">/ {rupiah(amal.target)}</span>
                   <Contoh />
                 </p>
               </div>

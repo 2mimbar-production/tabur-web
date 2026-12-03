@@ -12,14 +12,14 @@ export const program = {
   weeks: 8,
   /** Nominal pilihan sedekah tiket (Rp) */
   sedekahOptions: [25_000, 50_000, 100_000, 250_000],
-  /** Nominal pilihan wakaf Amal Club (Rp) */
-  wakafOptions: [50_000, 100_000, 250_000, 500_000],
   /** Coba ulang pemanggilan Kursi Hikmah: jeda (detik) per percobaan */
   retryBackoffSeconds: [30, 120, 600, 1800, 3600],
   /** Riwayat chat per halaman */
   chatPageSize: 30,
   /** Interval polling chat & notifikasi (ms) */
   pollIntervalMs: 3000,
+  /** Amal Club: jeda polling progres program di halaman (ms), mendekati real-time setelah webhook Tarahum masuk */
+  amalPollMs: 10_000,
   /** Laman panitia (SPEC §6.1a) */
   panitia: {
     /** Panitia yang sama boleh membatalkan check-in dalam jangka ini (host kapan saja) */

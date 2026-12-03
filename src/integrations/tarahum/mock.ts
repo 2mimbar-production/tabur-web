@@ -1,28 +1,16 @@
-import "server-only";
-import { and, eq, sum } from "drizzle-orm";
-import { db } from "@/db";
-import { donations } from "@/db/schema";
-import type { TarahumProgress } from "./types";
-import { MOCK_CAMPAIGN_BASE } from "./mock-data";
+import type { TarahumClient } from "./types";
+import { parseProposedWebhook } from "./webhook";
 
-export { MOCK_CAMPAIGN_BASE };
-
-export const tarahumMock: TarahumProgress = {
+/**
+ * Tiruan Tarahum: fundraiser tiruan di /demo/tarahum/[fundraiserId] mengirim webhook
+ * usulan v0 ke endpoint Tabur yang sama dengan sistem sungguhan.
+ */
+export const tarahumMock: TarahumClient = {
   kind: "mock",
-  async getCampaign() {
-    const [row] = await db
-      .select({ total: sum(donations.amount) })
-      .from(donations)
-      .where(and(eq(donations.status, "paid")));
-    let extra = Number(row?.total ?? 0);
-    const milestones = MOCK_CAMPAIGN_BASE.milestones.map((m) => ({ ...m }));
-    for (const m of milestones) {
-      const room = m.target - m.collected;
-      const add = Math.min(room, extra);
-      m.collected += add;
-      extra -= add;
-    }
-    if (extra > 0) milestones[milestones.length - 1]!.collected += extra;
-    return { ...MOCK_CAMPAIGN_BASE, milestones, updatedAt: new Date().toISOString() };
+  parseWebhook(rawBody, headers, now) {
+    return parseProposedWebhook(rawBody, headers, process.env.TARAHUM_WEBHOOK_SECRET ?? "", now);
+  },
+  async listTransactions() {
+    return null;
   },
 };

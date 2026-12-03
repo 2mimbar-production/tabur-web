@@ -2,12 +2,11 @@
  * Data demo (SPEC §14). Semua nama fiktif; angka, harga, dan tanggal ditandai contoh.
  * Dipakai oleh `pnpm db:seed` dan tombol "Reset data demo" (owner).
  */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as s from "@/db/schema";
 import { kebun } from "@/config/kebun";
 import { DEMO_ACCOUNTS } from "@/integrations/thalib/demo-accounts";
-import { MOCK_CAMPAIGN_BASE } from "@/integrations/tarahum/mock-data";
 
 type DB = PostgresJsDatabase<typeof s>;
 
@@ -106,7 +105,7 @@ const WORKS: { title: string; body: string }[] = [
 
 export async function truncateAll(db: DB) {
   await db.execute(sql`TRUNCATE TABLE
-    events, jobs, app_settings, preorders, products, amal_snapshots, notifications, push_subscriptions,
+    events, jobs, app_settings, preorders, products, amal_transactions, amal_programs, notifications, push_subscriptions,
     message_reports, messages, channel_members, channels, publications, report_notes, class_curation,
     group_curation, curation, taste_requests, works, gardens, methods, seed_types, class_activity, integration_events,
     enrollments, groups, orders, classes, donations, checkin_scans, seminar_staff, tickets, seminars, consents, users
@@ -116,7 +115,7 @@ export async function truncateAll(db: DB) {
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-03-laman-panitia";
+export const DEMO_SEED_VERSION = "2026-12-03-amal-club-program";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
@@ -730,7 +729,7 @@ export async function seedDemo(db: DB) {
   ]);
 
   // ── Amal Club, toko ──
-  await db.insert(s.amalSnapshots).values({ campaignId: "wakaf-al-fatih", data: MOCK_CAMPAIGN_BASE });
+  await seedAmal(db, U);
   await db.insert(s.products).values([
     {
       name: "Buku catatan tadabbur",
@@ -757,4 +756,106 @@ export async function resetDemo(db: DB) {
     await seedDemo(tx as unknown as DB);
     await tx.insert(s.appSettings).values({ key: DEMO_SEED_SETTING, value: DEMO_SEED_VERSION });
   });
+}
+
+/**
+ * Program Amal Club contoh (SPEC §7.4). Fundraiser menunjuk ke halaman tiruan /demo/tarahum.
+ * Transaksi fiktif; dana terkumpul dihitung dari transaksi berhasil, sama seperti di layanan.
+ */
+async function seedAmal(db: DB, U: (username: string) => s.User) {
+  const programs = await db
+    .insert(s.amalPrograms)
+    .values([
+      {
+        slug: "wakaf-asrama-putra",
+        title: "Wakaf Pembangunan Asrama Putra (contoh)",
+        description:
+          "Asrama untuk 120 santri penghafal Qur'an. Dana dipakai bertahap: fondasi, struktur, lalu atap dan perabot. (contoh)",
+        target: 1_500_000_000,
+        fundraiserUrl: "/demo/tarahum/FR-DEMO-ASRAMA",
+        tarahumFundraiserId: "FR-DEMO-ASRAMA",
+        milestones: [
+          { name: "Fondasi", target: 300_000_000 },
+          { name: "Struktur bangunan", target: 900_000_000 },
+          { name: "Atap dan perabot", target: 1_500_000_000 },
+        ],
+        status: "tampil" as const,
+        sortOrder: 1,
+      },
+      {
+        slug: "wakaf-madrasah-al-fatih",
+        title: "Wakaf Pendidikan Madrasah Al-Fatih (contoh)",
+        description: "Beasiswa dan perlengkapan belajar untuk santri Madrasah Al-Fatih. (contoh)",
+        target: 250_000_000,
+        fundraiserUrl: "/demo/tarahum/FR-DEMO-ALFATIH",
+        tarahumFundraiserId: "FR-DEMO-ALFATIH",
+        milestones: [
+          { name: "Mushaf dan buku", target: 50_000_000 },
+          { name: "Beasiswa satu semester", target: 150_000_000 },
+          { name: "Beasiswa satu tahun", target: 250_000_000 },
+        ],
+        status: "tampil" as const,
+        sortOrder: 2,
+      },
+      {
+        slug: "wakaf-sumur-desa",
+        title: "Wakaf Sumur Desa (contoh, draf)",
+        description: "Draf program; belum tampil di situs. (contoh)",
+        target: 100_000_000,
+        fundraiserUrl: "/demo/tarahum/FR-DEMO-SUMUR",
+        tarahumFundraiserId: "FR-DEMO-SUMUR",
+        milestones: [],
+        status: "draf" as const,
+        sortOrder: 3,
+      },
+    ])
+    .returning();
+  const [asrama, alfatih] = programs;
+  const faiz = U("faiz");
+  type Tx = typeof s.amalTransactions.$inferInsert;
+  const tx = (
+    n: number,
+    p: s.AmalProgram,
+    amount: number,
+    d: number,
+    status: Tx["status"] = "berhasil",
+    donorName: string | null = null,
+    userId: string | null = null,
+  ): Tx => ({
+    tarahumTransactionId: `TRX-DEMO-${String(n).padStart(4, "0")}`,
+    tarahumFundraiserId: p.tarahumFundraiserId,
+    programId: p.id,
+    amount,
+    status,
+    transactedAt: daysAgo(d, n % 12),
+    donorName,
+    userId,
+    via: "webhook" as const,
+  });
+  const rows: Tx[] = [
+    tx(1, asrama!, 250_000_000, 40, "berhasil", "Yayasan Contoh Amanah"),
+    tx(2, asrama!, 120_000_000, 30),
+    tx(3, asrama!, 50_000_000, 21, "berhasil", "Keluarga Rahmat (contoh)"),
+    tx(4, asrama!, 500_000, 9, "berhasil", faiz.name, faiz.id),
+    tx(5, asrama!, 15_000_000, 6),
+    tx(6, asrama!, 1_000_000, 2, "berhasil", "Nadia (contoh)"),
+    tx(7, asrama!, 200_000, 1, "menunggu"),
+    tx(8, asrama!, 300_000, 1, "gagal"),
+    tx(9, alfatih!, 60_000_000, 25, "berhasil", "Hamba Allah"),
+    tx(10, alfatih!, 35_000_000, 12),
+    tx(11, alfatih!, 2_500_000, 3, "berhasil", "Dimas (contoh)"),
+    tx(12, alfatih!, 5_000_000, 4, "dikembalikan"),
+  ];
+  await db.insert(s.amalTransactions).values(rows);
+  for (const p of programs) {
+    const ok = rows.filter((r) => r.programId === p.id && r.status === "berhasil");
+    await db
+      .update(s.amalPrograms)
+      .set({
+        collected: ok.reduce((a, r) => a + r.amount, 0),
+        donorCount: ok.length,
+        lastTransactionAt: ok.length ? new Date(Math.max(...ok.map((r) => r.transactedAt.getTime()))) : null,
+      })
+      .where(eq(s.amalPrograms.id, p.id));
+  }
 }

@@ -15,6 +15,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/tabur_test",
       KH_WEBHOOK_SECRET: "rahasia-uji",
+      TARAHUM_WEBHOOK_SECRET: "rahasia-tarahum-uji",
       MIDTRANS_KELAS_SERVER_KEY: "kunci-kelas-uji",
       MIDTRANS_TARAHUM_SERVER_KEY: "kunci-tarahum-uji",
       INTEGRATION_PAYMENTS: "mock",

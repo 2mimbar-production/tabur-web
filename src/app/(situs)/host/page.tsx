@@ -8,6 +8,9 @@ import { rupiah } from "@/lib/format";
 import { seminarStats } from "@/features/tiket/service";
 import { listStaff, searchAccounts, seminarQuestions } from "@/features/panitia/service";
 import { addStaffAction, removeStaffAction } from "@/features/panitia/actions";
+import { formatMilestones, hostPrograms, unmatchedTransactions } from "@/features/amal/service";
+import { saveProgramAction } from "@/features/amal/actions";
+import type { AmalProgram } from "@/db/schema";
 import { closeSeminarAction } from "@/features/tiket/actions";
 import { activeMentors, pendingMandiriWorks } from "@/features/kebun/service";
 import { assignWorkAction } from "@/features/kebun/actions";
@@ -79,6 +82,7 @@ export default async function HostDashboard({
       {tab === "pertanyaan" && <PertanyaanTab />}
       {tab === "karya" && <KaryaTab />}
       {tab === "konten" && <KontenTab />}
+      {tab === "amal" && <AmalTab />}
       {tab === "akses" && <AksesTab />}
       {tab === "moderasi" && <ModerasiTab />}
     </div>
@@ -281,6 +285,118 @@ async function PanitiaTab({ slug, q }: { slug?: string; q?: string }) {
         )}
       </Card>
     </div>
+  );
+}
+
+/** Program wakaf Amal Club: data program + link & ID fundraiser Tarahum (SPEC §7.4). */
+async function AmalTab() {
+  const [programs, unmatched] = await Promise.all([hostPrograms(), unmatchedTransactions()]);
+  const t = k.amal.host;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-ink-soft">{t.lede}</p>
+      {programs.map((p) => (
+        <Card key={p.id} className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="flex-1 font-bold">{p.title}</h2>
+            <Chip tone={p.status === "tampil" ? "mint" : p.status === "draf" ? "warn" : "dark"}>
+              {t.statusNama[p.status]}
+            </Chip>
+            {p.status !== "draf" && (
+              <Link href={`/amal-club/${p.slug}`} className="text-sm font-semibold text-green-700 hover:underline">
+                {t.lihat}
+              </Link>
+            )}
+          </div>
+          <p className="text-sm text-ink-soft">
+            {rupiah(p.collected)} / {rupiah(p.target)} · {k.amal.donatur(p.donorCount)}
+          </p>
+          <ProgramForm program={p} />
+        </Card>
+      ))}
+      <Card className="space-y-3">
+        <h2 className="font-bold">{t.baru}</h2>
+        <ProgramForm />
+      </Card>
+      {unmatched.length > 0 && (
+        <Card className="space-y-2">
+          <h2 className="font-bold">{t.belumTerdaftar}</h2>
+          <p className="text-sm text-ink-soft">{t.belumTerdaftarLede}</p>
+          <ul className="divide-y divide-line text-sm">
+            {unmatched.map((u) => (
+              <li key={u.fundraiserId} className="flex flex-wrap justify-between gap-2 py-2">
+                <span className="font-mono">{u.fundraiserId}</span>
+                <span>{t.transaksi(u.n, rupiah(u.total))}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function ProgramForm({ program: p }: { program?: AmalProgram }) {
+  const t = k.amal.host;
+  const id = p?.id ?? "baru";
+  return (
+    <ActionForm action={saveProgramAction} okText={t.tersimpan} className="grid gap-3 sm:grid-cols-2">
+      {p && <input type="hidden" name="id" value={p.id} />}
+      <Field label={t.nama} htmlFor={`am-title-${id}`} className="sm:col-span-2">
+        <Input id={`am-title-${id}`} name="title" defaultValue={p?.title ?? ""} required minLength={3} />
+      </Field>
+      <Field label={t.deskripsi} htmlFor={`am-desc-${id}`} className="sm:col-span-2">
+        <Textarea id={`am-desc-${id}`} name="description" rows={3} defaultValue={p?.description ?? ""} />
+      </Field>
+      <Field label={t.target} htmlFor={`am-target-${id}`}>
+        <Input
+          id={`am-target-${id}`}
+          name="target"
+          type="number"
+          inputMode="numeric"
+          min={100000}
+          step={1000}
+          defaultValue={p?.target ?? ""}
+          required
+        />
+      </Field>
+      <Field label={t.status} htmlFor={`am-status-${id}`}>
+        <Select id={`am-status-${id}`} name="status" defaultValue={p?.status ?? "draf"}>
+          {(["draf", "tampil", "selesai"] as const).map((s) => (
+            <option key={s} value={s}>
+              {t.statusNama[s]}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label={t.link} htmlFor={`am-url-${id}`} hint={t.linkHint} className="sm:col-span-2">
+        <Input id={`am-url-${id}`} name="fundraiserUrl" defaultValue={p?.fundraiserUrl ?? ""} required />
+      </Field>
+      <Field label={t.fundraiserId} htmlFor={`am-fid-${id}`} hint={t.fundraiserIdHint}>
+        <Input
+          id={`am-fid-${id}`}
+          name="tarahumFundraiserId"
+          defaultValue={p?.tarahumFundraiserId ?? ""}
+          className="font-mono"
+          required
+        />
+      </Field>
+      <Field label={t.urutan} htmlFor={`am-sort-${id}`}>
+        <Input id={`am-sort-${id}`} name="sortOrder" type="number" defaultValue={p?.sortOrder ?? 0} />
+      </Field>
+      <Field label={t.milestones} htmlFor={`am-ms-${id}`} className="sm:col-span-2">
+        <Textarea
+          id={`am-ms-${id}`}
+          name="milestones"
+          rows={4}
+          defaultValue={p ? formatMilestones(p.milestones) : ""}
+          className="font-mono text-sm"
+        />
+      </Field>
+      <div className="sm:col-span-2">
+        <Button>{t.simpan}</Button>
+      </div>
+    </ActionForm>
   );
 }
 

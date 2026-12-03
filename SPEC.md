@@ -124,7 +124,8 @@ Semua pengecekan hak akses dilakukan di server (route handler / server action), 
 | `/kebun/[username]` | Kebun petani lain: judul buah + minta izin mencicipi | Fase 3, tetap dibangun di demo |
 | `/panen-terbaik` | **Panen Terbaik**: 5 karya emas siklus terakhir, tanpa skor | |
 | `/rapor/[kelas]` | Rapor: catatan mentor, status kurasi, ringkasan kebun dan kegiatan | |
-| `/amal-club` | Wakaf Madrasah Al-Fatih: progres dari Tarahum, ikut wakaf | |
+| `/amal-club` | Daftar program wakaf pilihan host: nama, deskripsi, target, terkumpul, persen, bilah milestone, "Beramal Sekarang" | Bagian 7.4 |
+| `/amal-club/[slug]` | Detail program: milestone, donatur terbaru (nama hanya bila diizinkan); `/amal-club/[slug]/beramal` mengalihkan ke fundraiser Tarahum | Mode demo: `/demo/tarahum/[fundraiserId]` |
 | `/toko` | Produk pre-order | |
 | `/akun` | Profil dari Thālib (baca saja), status di dua gedung, persetujuan data, pengaturan notifikasi | |
 | `/chat` | Chat box layar penuh (di halaman lain tampil sebagai panel melayang) | |
@@ -328,13 +329,24 @@ interface PaymentGateway {
 
 Dua instance: `payments.kelas` (merchant Media2Mimbar) dan `payments.tarahum` (merchant Tarahum). Mock: halaman `/demo/bayar/[orderId]` dengan tombol "Berhasil" dan "Gagal" yang memanggil endpoint notifikasi yang sama.
 
-### 7.4 Tarahum (progres Amal Club)
+### 7.4 Tarahum (Amal Club)
+
+Rancangan lengkap dan kontrak usulan v0: `docs/integrasi-tarahum.md`. Dokumentasi API Tarahum belum ada; bagian yang menunggu ditandai `TODO(tarahum)`.
+
+- Host menginput program wakaf (`/host?tab=amal`): nama, deskripsi, target, milestone, link fundraiser Tarahum, ID fundraiser, status (draf/tampil/selesai), urutan.
+- "Beramal Sekarang" mengalihkan ke halaman fundraiser Tarahum. Transaksi terjadi di Tarahum (sumber kebenaran). Tabur tidak menerima pembayaran Amal Club.
+- Tarahum mengirim setiap transaksi lewat webhook bertanda tangan (`POST /api/integrations/tarahum/transaksi`). Tabur menyimpannya di `amal_transactions`, unik per ID transaksi Tarahum.
+- Terkumpul = jumlah transaksi `berhasil`, dihitung ulang setiap ada perubahan. Status `dikembalikan` mengurangi total. Halaman diperbarui lewat polling 10 detik (`program.amalPollMs`).
+- Identitas donatur hanya disimpan bila donatur mengizinkan (nama, ID Thālib). Selain itu tampil "Hamba Allah".
 
 ```ts
-interface TarahumProgress { getCampaign(campaignId: string): Promise<{ milestones: { name: string; target: number; collected: number }[]; updatedAt: string }> }
+interface TarahumClient {
+  parseWebhook(rawBody: string, headers: Headers): TarahumTransaction   // verifikasi + validasi
+  listTransactions(fundraiserId: string, since: Date | null): Promise<TarahumTransaction[] | null> // null = belum didukung
+}
 ```
 
-Diperbarui otomatis (cron tiap jam atau webhook dari Tarahum). Mock: data seed yang bertambah saat ada sedekah/wakaf demo.
+Mock: halaman fundraiser tiruan `/demo/tarahum/[fundraiserId]` mengirim webhook yang sama, lengkap dengan tanda tangan.
 
 ### 7.5 Notifikasi (Web Push)
 
@@ -361,7 +373,9 @@ Satu fungsi `track(name, props, userId?)` yang menulis ke tabel `events`. Nama k
 | `work.mentor_picked`, `work.pengampu_picked`, `report.published`, `work.published` | | Kurasi |
 | `garden.tree_grown`, `garden.expanded`, `garden.owner_visited`, `garden.friend_visited`, `garden.taste_requested`, `garden.taste_approved`, `work.reviewed`, `notification.inactive_sent` | source (kelas/mandiri), jenis | Keterlibatan kebun, keaktifan setelah kelas |
 | `survey.submitted` | skor 1–5 | Kepuasan seminar 4/5 |
-| `amal.donated` | amount | Amal Club |
+| `amal.donated` | programId, amount | Amal Club (transaksi berhasil dari Tarahum) |
+| `amal.fundraiser_opened` | programId | Klik "Beramal Sekarang" |
+| `amal.program_saved` | programId | Host menyimpan program |
 
 Simpan parameter `utm_*` dari kunjungan pertama ke cookie dan sertakan di `ticket.created` serta `class.paid`. Link khusus YouTube memakai `utm_source=youtube`.
 
@@ -481,7 +495,8 @@ channels(kind: forum|group|dm, class_id, group_id null)
 channel_members(channel_id, user_id, role, last_read_at)
 messages(channel_id, user_id, body, reply_to null, pinned bool, deleted_at null)
 push_subscriptions(user_id, endpoint unique, keys jsonb)
-amal_snapshots(campaign_id, data jsonb, fetched_at)
+amal_programs(slug unique, title, description, target, fundraiser_url, tarahum_fundraiser_id unique, milestones jsonb, status: draf|tampil|selesai, sort_order, collected, donor_count, last_transaction_at)
+amal_transactions(tarahum_transaction_id unique, tarahum_fundraiser_id, program_id null, amount, status: menunggu|berhasil|gagal|dikembalikan, transacted_at, donor_name null, user_id null, via: webhook|rekonsiliasi)
 products(name, description, price null, status)
 preorders(product_id, user_id, qty, status)
 events(name, user_id null, props jsonb, occurred_at)
@@ -528,7 +543,7 @@ Seed minimal:
 - 1 seminar "Indahkan Lukamu" (status `buka`, tanggal kosong → "Tanggal menyusul").
 - 1 kelas Siklus Panen 1 "Indahkan Lukamu" dengan harga contoh `Rp0` yang ditandai "contoh".
 - Beberapa petani sudah punya tiket, enrollment, ide, dan karya, supaya dashboard mentor dan owner tidak kosong. Kebun Faiz berisi 12 pohon dari 6 jenis (1 emas, 2 perak, 1 menunggu) sehingga lahannya penuh dan tombol "Perluas lahan" langsung bisa dicoba.
-- Kampanye Amal Club dengan 3 milestone contoh.
+- Amal Club: 2 program wakaf tampil (Asrama Putra, Madrasah Al-Fatih) dengan milestone dan transaksi fiktif (termasuk menunggu, gagal, dan dikembalikan), plus 1 program draf.
 - 4 produk pre-order dengan harga kosong.
 - `seed_types` draf dari bagian 9.
 
@@ -569,5 +584,7 @@ Tandai di kode dengan `// TODO(produser): ...` atau `// TODO(kursi-hikmah): ...`
 | Daftar final jenis benih | Ustadz Budi | seed `seed_types` |
 | Harga kelas | Finance | data kelas |
 | Nama "Amal Club" (sementara) | Tim Tarahum | `kamus.ts` |
-| Isi milestone Amal Club | Tarahum | data kampanye |
+| Isi program & milestone Amal Club | Tim Tabur + Tarahum | input host di `/host?tab=amal` |
+| Format webhook, tanda tangan, API tarik transaksi, domain fundraiser, atribusi ekosistem | Tim Tarahum | `integrations/tarahum/*`, `docs/integrasi-tarahum.md` (`TODO(tarahum)`) |
+| Apakah sedekah tiket ikut dihitung ke program Amal Club | Produser | `features/amal/service.ts` (`TODO(produser)`) |
 | Teks kebijakan privasi | Legal | `/kebijakan-privasi` |

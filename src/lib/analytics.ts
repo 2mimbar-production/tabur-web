@@ -34,6 +34,8 @@ export type EventName =
   | "notification.inactive_sent"
   | "survey.submitted"
   | "amal.donated"
+  | "amal.fundraiser_opened"
+  | "amal.program_saved"
   | "preorder.created"
   | "user.signed_in"
   | "user.role_changed"

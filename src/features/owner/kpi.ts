@@ -1,6 +1,7 @@
 import "server-only";
 import { and, count, desc, eq, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
+import { amalTotals } from "@/features/amal/service";
 import { donations, enrollments, events, users, works } from "@/db/schema";
 
 /** Target KPI (Master Web Tabur). TODO(produser): pastikan angka target final. */
@@ -46,10 +47,8 @@ export async function ownerKpi() {
     .select({ total: sum(donations.amount), n: count() })
     .from(donations)
     .where(and(eq(donations.status, "paid"), eq(donations.kind, "sedekah_tiket")));
-  const [wkf] = await db
-    .select({ total: sum(donations.amount), n: count() })
-    .from(donations)
-    .where(and(eq(donations.status, "paid"), eq(donations.kind, "wakaf")));
+  // Amal Club: cermin transaksi berhasil dari Tarahum (sumber kebenaran tetap Tarahum).
+  const wkf = await amalTotals();
   const [survey] = await db
     .select({ avg: sql<number | null>`avg((${events.props}->>'skor')::numeric)::float`, n: count() })
     .from(events)
@@ -72,7 +71,7 @@ export async function ownerKpi() {
     },
     penyelesaian: { terbuka: opened, berkarya: selesai, rasio: opened ? selesai / opened : 0 },
     sedekah: { total: Number(sed?.total ?? 0), n: sed?.n ?? 0 },
-    wakaf: { total: Number(wkf?.total ?? 0), n: wkf?.n ?? 0 },
+    wakaf: wkf,
     kepuasan: { rata: survey?.avg ?? null, n: survey?.n ?? 0 },
     sumber,
   };

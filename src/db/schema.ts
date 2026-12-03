@@ -6,6 +6,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -498,18 +499,55 @@ export const notifications = pgTable(
 );
 
 // ── Amal Club & toko ──────────────────────────────────
-export type CampaignData = {
-  title: string;
-  milestones: { name: string; target: number; collected: number }[];
-  updatedAt: string;
-};
+/**
+ * Program wakaf Amal Club (SPEC §7.4). Diinput host; donasi terjadi di fundraiser Tarahum.
+ * `collected`/`donor_count` adalah cermin dari `amal_transactions` berstatus berhasil
+ * (Tarahum = sumber kebenaran), dihitung ulang setiap ada transaksi masuk.
+ */
+export const amalProgramStatusEnum = pgEnum("amal_program_status", ["draf", "tampil", "selesai"]);
+export const amalTxStatusEnum = pgEnum("amal_tx_status", ["menunggu", "berhasil", "gagal", "dikembalikan"]);
 
-export const amalSnapshots = pgTable("amal_snapshots", {
+export type AmalMilestone = { name: string; target: number };
+
+export const amalPrograms = pgTable("amal_programs", {
   ...base,
-  campaignId: text("campaign_id").notNull(),
-  data: jsonb("data").$type<CampaignData>().notNull(),
-  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  description: text("description"),
+  /** Target dana (Rp). bigint: target wakaf bisa melebihi 2,1 miliar. */
+  target: bigint("target", { mode: "number" }).notNull(),
+  /** Link fundraiser dari Tarahum (tujuan tombol "Beramal Sekarang"). */
+  fundraiserUrl: text("fundraiser_url").notNull(),
+  /** ID fundraiser di Tarahum, untuk mencocokkan transaksi yang masuk. */
+  tarahumFundraiserId: text("tarahum_fundraiser_id").notNull().unique(),
+  milestones: jsonb("milestones").$type<AmalMilestone[]>().notNull().default([]),
+  status: amalProgramStatusEnum("status").notNull().default("draf"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  collected: bigint("collected", { mode: "number" }).notNull().default(0),
+  donorCount: integer("donor_count").notNull().default(0),
+  lastTransactionAt: timestamp("last_transaction_at", { withTimezone: true }),
 });
+
+/** Cermin transaksi fundraiser dari Tarahum. Unik per ID transaksi Tarahum (cegah hitung ganda). */
+export const amalTransactions = pgTable(
+  "amal_transactions",
+  {
+    ...base,
+    tarahumTransactionId: text("tarahum_transaction_id").notNull().unique(),
+    tarahumFundraiserId: text("tarahum_fundraiser_id").notNull(),
+    /** null bila fundraiser belum terdaftar di Tabur (disimpan untuk diperiksa host). */
+    programId: uuid("program_id").references(() => amalPrograms.id, { onDelete: "set null" }),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    status: amalTxStatusEnum("status").notNull(),
+    transactedAt: timestamp("transacted_at", { withTimezone: true }).notNull(),
+    /** Identitas hanya disimpan bila donatur mengizinkan. Tanpa email/WA. */
+    donorName: text("donor_name"),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    /** Asal data: webhook atau rekonsiliasi (tarik ulang). */
+    via: text("via").notNull().default("webhook"),
+  },
+  (t) => [index("amal_tx_program_idx").on(t.programId, t.status)],
+);
 
 export const products = pgTable("products", {
   ...base,
@@ -574,6 +612,8 @@ export type Award = (typeof awardEnum.enumValues)[number];
 export type Work = typeof works.$inferSelect;
 export type Channel = typeof channels.$inferSelect;
 export type Message = typeof messages.$inferSelect;
+export type AmalProgram = typeof amalPrograms.$inferSelect;
+export type AmalTransaction = typeof amalTransactions.$inferSelect;
 
 // ── Pengaturan sistem (owner) ─────────────────────────
 export const appSettings = pgTable("app_settings", {
