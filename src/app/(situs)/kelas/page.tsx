@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { k, istilah } from "@/content/kamus";
 import { rupiah } from "@/lib/format";
 import { activeEnrollmentsOf, listClasses } from "@/features/kelas/service";

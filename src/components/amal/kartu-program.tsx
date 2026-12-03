@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { k } from "@/content/kamus";
 import { program as cfg } from "@/config/program";

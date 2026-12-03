@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { getCurrentUser } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
 import { listClasses } from "@/features/kelas/service";
@@ -13,14 +13,14 @@ import { rupiah, tanggal } from "@/lib/format";
 
 export default async function Beranda() {
   const user = await getCurrentUser();
-  const [classes, seminar, programs, products] = await Promise.all([
+  const [classes, seminar, programs, products, garden] = await Promise.all([
     listClasses(),
     getSeminarBySlug("indahkan-lukamu"),
     publicPrograms().catch(() => []),
     listProducts(),
+    user ? getGardenView(user.id, user) : null,
   ]);
   const active = classes.find((c) => c.status === "buka" || c.status === "berjalan") ?? classes[0];
-  const garden = user ? await getGardenView(user.id, user) : null;
   // Program unggulan Amal Club: urutan pertama yang masih berjalan.
   const amal = programs.find((p) => p.status === "tampil") ?? programs[0] ?? null;
 

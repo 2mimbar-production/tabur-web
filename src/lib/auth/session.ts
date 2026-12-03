@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
@@ -45,13 +46,14 @@ export async function readSessionUserId(token: string | undefined): Promise<stri
 }
 
 /** Pengguna yang sedang masuk, atau null. */
-export async function getCurrentUser(): Promise<User | null> {
+// cache(): layout dan halaman dalam satu request berbagi satu query pengguna.
+export const getCurrentUser = cache(async function getCurrentUser(): Promise<User | null> {
   const jar = await cookies();
   const id = await readSessionUserId(jar.get(SESSION_COOKIE)?.value);
   if (!id) return null;
   const [u] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   return u ?? null;
-}
+});
 
 /** Untuk halaman: alihkan ke /masuk bila belum masuk. */
 export async function requireUser(next?: string): Promise<User> {

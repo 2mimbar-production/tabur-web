@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { User } from "@/db/schema";
 import { k, peran } from "@/content/kamus";
 import { env } from "@/lib/env";

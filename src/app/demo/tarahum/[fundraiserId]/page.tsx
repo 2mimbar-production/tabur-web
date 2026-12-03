@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { amalPrograms } from "@/db/schema";

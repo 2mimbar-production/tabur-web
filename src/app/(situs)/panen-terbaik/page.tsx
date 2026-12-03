@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { k } from "@/content/kamus";
 import { kebun } from "@/config/kebun";
 import { panenTerbaik } from "@/features/kebun/service";

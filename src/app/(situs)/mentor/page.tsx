@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { requireCapability } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { k } from "@/content/kamus";

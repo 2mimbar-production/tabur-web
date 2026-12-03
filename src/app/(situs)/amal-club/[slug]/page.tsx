@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { k } from "@/content/kamus";
 import { rupiah, tanggal } from "@/lib/format";

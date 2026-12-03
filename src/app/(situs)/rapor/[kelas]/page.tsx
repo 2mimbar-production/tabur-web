@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { requireUser } from "@/lib/auth/session";
 import { k, istilah, statusPohon } from "@/content/kamus";
 import { tanggal } from "@/lib/format";

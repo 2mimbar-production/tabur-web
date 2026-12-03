@@ -44,43 +44,49 @@ export async function mentorGroups(viewer: User) {
     .innerJoin(users, eq(users.id, groups.mentorId))
     .where(viewer.role === "mentor" ? eq(groups.mentorId, viewer.id) : sql`true`)
     .orderBy(asc(classes.cycleNo), asc(groups.name));
-  const out = [];
-  for (const { g, c, mentor } of gs) {
-    const gc = await ensureGroupCuration(g.id);
-    const cc = await ensureClassCuration(c.id);
-    const members = await db
-      .select({ e: enrollments, u: { id: users.id, name: users.name, username: users.username } })
-      .from(enrollments)
-      .innerJoin(users, eq(users.id, enrollments.userId))
-      .where(eq(enrollments.groupId, g.id))
-      .orderBy(asc(users.name));
-    const eIds = members.map((m) => m.e.id);
-    const ws = eIds.length
-      ? await db
-          .select({ w: works, cu: curation })
-          .from(works)
-          .leftJoin(curation, eq(curation.workId, works.id))
-          .where(inArray(works.enrollmentId, eIds))
-          .orderBy(desc(works.submittedAt))
-      : [];
-    const notes = eIds.length ? await db.select().from(reportNotes).where(inArray(reportNotes.enrollmentId, eIds)) : [];
-    out.push({
-      group: g,
-      cls: c,
-      mentorName: mentor,
-      status: gc.status,
-      classDecided: cc.status === "ditetapkan",
-      members: members.map((m) => ({
-        enrollmentId: m.e.id,
-        user: m.u,
-        stage: m.e.stage,
-        note: notes.find((n) => n.enrollmentId === m.e.id)?.note ?? "",
-        works: ws.filter((x) => x.w.enrollmentId === m.e.id).map((x) => ({ ...x.w, mentorPick: !!x.cu?.mentorPick })),
-      })),
-      pickCount: ws.filter((x) => x.cu?.mentorPick).length,
-    });
-  }
-  return out;
+  // Kurasi kelas cukup sekali per kelas; tiap grup dimuat paralel (dulu berurutan: ±5 query × grup).
+  const classIds = [...new Set(gs.map((x) => x.c.id))];
+  const ccs = new Map(await Promise.all(classIds.map(async (id) => [id, await ensureClassCuration(id)] as const)));
+  return Promise.all(
+    gs.map(async ({ g, c, mentor }) => {
+      const [gc, members] = await Promise.all([
+        ensureGroupCuration(g.id),
+        db
+          .select({ e: enrollments, u: { id: users.id, name: users.name, username: users.username } })
+          .from(enrollments)
+          .innerJoin(users, eq(users.id, enrollments.userId))
+          .where(eq(enrollments.groupId, g.id))
+          .orderBy(asc(users.name)),
+      ]);
+      const eIds = members.map((m) => m.e.id);
+      const [ws, notes] = eIds.length
+        ? await Promise.all([
+            db
+              .select({ w: works, cu: curation })
+              .from(works)
+              .leftJoin(curation, eq(curation.workId, works.id))
+              .where(inArray(works.enrollmentId, eIds))
+              .orderBy(desc(works.submittedAt)),
+            db.select().from(reportNotes).where(inArray(reportNotes.enrollmentId, eIds)),
+          ])
+        : [[], []];
+      return {
+        group: g,
+        cls: c,
+        mentorName: mentor,
+        status: gc.status,
+        classDecided: ccs.get(c.id)!.status === "ditetapkan",
+        members: members.map((m) => ({
+          enrollmentId: m.e.id,
+          user: m.u,
+          stage: m.e.stage,
+          note: notes.find((n) => n.enrollmentId === m.e.id)?.note ?? "",
+          works: ws.filter((x) => x.w.enrollmentId === m.e.id).map((x) => ({ ...x.w, mentorPick: !!x.cu?.mentorPick })),
+        })),
+        pickCount: ws.filter((x) => x.cu?.mentorPick).length,
+      };
+    }),
+  );
 }
 
 async function groupOfWork(workId: string) {

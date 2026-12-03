@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { Component, useActionState, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import Kebun2D from "./kebun-2d";

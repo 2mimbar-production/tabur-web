@@ -121,16 +121,20 @@ async function everEnrolled(userId: string) {
  * sudah diperiksa mentor, tanpa isi (SPEC §9.1 aturan 6).
  */
 export async function getGardenView(ownerId: string, viewer: User | null): Promise<GardenView | null> {
-  const [owner] = await db.select().from(users).where(eq(users.id, ownerId)).limit(1);
+  // Query yang tidak saling bergantung dijalankan bersamaan (lebih sedikit putaran ke DB).
+  const [[owner], rows, enrolled] = await Promise.all([
+    db.select().from(users).where(eq(users.id, ownerId)).limit(1),
+    db
+      .select({ w: works, t: seedTypes })
+      .from(works)
+      .leftJoin(seedTypes, eq(seedTypes.id, works.seedTypeId))
+      .where(eq(works.userId, ownerId))
+      .orderBy(asc(works.submittedAt)),
+    everEnrolled(ownerId),
+  ]);
   if (!owner) return null;
   const g = await ensureGarden(ownerId);
   const isOwner = viewer?.id === ownerId;
-  const rows = await db
-    .select({ w: works, t: seedTypes })
-    .from(works)
-    .leftJoin(seedTypes, eq(seedTypes.id, works.seedTypeId))
-    .where(eq(works.userId, ownerId))
-    .orderBy(asc(works.submittedAt));
   const planted = rows.filter((r) => r.w.plotIndex !== null);
   const visible = isOwner ? planted : planted.filter((r) => visibleToVisitor(r.w.reviewStatus));
   const trees: TreeView[] = visible.map(({ w, t }) => ({
@@ -145,7 +149,6 @@ export async function getGardenView(ownerId: string, viewer: User | null): Promi
     submittedAt: w.submittedAt.toISOString(),
     type: typeOf(t),
   }));
-  const enrolled = await everEnrolled(ownerId);
   const full = isFull(planted.length, g.cols, g.rows);
   return {
     owner: { id: owner.id, name: owner.name, username: owner.username },

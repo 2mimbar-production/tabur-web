@@ -94,7 +94,8 @@ test("host: tab Panitia dan Kehadiran", async ({ page }) => {
 test("offline: pindaian diantrekan lalu terkirim saat online", async ({ page, context }) => {
   await login(page, "panitia");
   await page.goto("/panitia/indahkan-lukamu");
-  await expect(page.getByTestId("penghitung")).toContainText("/");
+  // Tunggu daftar tiket tersimpan di HP (total > 0), baru putus jaringan.
+  await expect(page.getByTestId("penghitung")).toContainText(/\/\s*[1-9]/);
   await context.setOffline(true);
   await page.getByPlaceholder("Kode tiket atau nama").fill("Dimas");
   await page.getByRole("button", { name: "Tandai hadir" }).click();

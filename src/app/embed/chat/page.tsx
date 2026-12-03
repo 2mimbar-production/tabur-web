@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { getCurrentUser } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
 import { ChatApp } from "@/components/chat/chat-room";

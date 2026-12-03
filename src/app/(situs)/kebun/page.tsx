@@ -16,14 +16,16 @@ export const metadata = { title: k.nav.kebun };
 export default async function KebunPage({ searchParams }: { searchParams: Promise<{ perluas?: string }> }) {
   const user = await requireUser("/kebun");
   // Hitung status pekerja SEBELUM kunjungan dicatat, supaya animasi bangun terlihat.
-  const view = (await getGardenView(user.id, user))!;
-  await recordVisit(user.id, user);
-  const [types, methods, friends, requests] = await Promise.all([
+  // Status kebun dibaca sebelum kunjungan dicatat (pekerja tampil bangun dari tidur).
+  const [viewOrNull, types, methods, friends, requests] = await Promise.all([
+    getGardenView(user.id, user),
     listSeedTypes(),
     listMethods(),
     friendGardens(user),
     incomingTasteRequests(user.id),
   ]);
+  const view = viewOrNull!;
+  await recordVisit(user.id, user);
   const sp = await searchParams;
   return (
     <GardenFrame>
