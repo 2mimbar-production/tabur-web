@@ -18,6 +18,15 @@
   --color-ink-soft: #5c6b55;
   --color-line: #dfe5d5;
   --color-kh-navy: #0f2a36;
+  /* Tiruan Kursi Hikmah (mode demo) */
+  --color-kh-amber: #f2b33d;
+  --color-kh-amber-line: #e0a12a;
+  --color-kh-amber-ink: #94660f;
+  --color-kh-amber-soft: #fff7e6;
+  --color-kh-ink: #1a1a1a;
+  --color-kh-muted: #8c8c8c;
+  --color-kh-line: #ececec;
+  --color-kh-band: #f6f6f6;
   --color-warn: #f6c445;
   --color-warn-bg: #fff3cd;
   --color-warn-ink: #7a5a00;

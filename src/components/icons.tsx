@@ -123,3 +123,42 @@ export const IconThalib = (p: P) => (
     <circle cx="12" cy="8" r="1.6" fill="#0f2a36" />
   </svg>
 );
+export const IconCheckCircle = (p: P) => (
+  <S {...p}>
+    <path d="M21 11.1V12a9 9 0 1 1-5.3-8.2" />
+    <path d="m21 4.5-9 9-3-3" />
+  </S>
+);
+export const IconCircleDot = (p: P) => (
+  <S {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+  </S>
+);
+export const IconCircle = (p: P) => (
+  <S {...p}>
+    <circle cx="12" cy="12" r="9" />
+  </S>
+);
+export const IconPlayCircle = (p: P) => (
+  <S {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m10 8.5 5 3.5-5 3.5z" />
+  </S>
+);
+export const IconChevron = (p: P) => (
+  <S {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </S>
+);
+export const IconArrowRight = (p: P) => (
+  <S {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </S>
+);
+export const IconGradCap = (p: P) => (
+  <S {...p}>
+    <path d="M2 9.5 12 5l10 4.5L12 14z" />
+    <path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5" />
+  </S>
+);

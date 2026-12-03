@@ -20,6 +20,8 @@ export const program = {
   pollIntervalMs: 3000,
   /** Amal Club: jeda polling progres program di halaman (ms), mendekati real-time setelah webhook Tarahum masuk */
   amalPollMs: 10_000,
+  /** Tiruan Kursi Hikmah: video dianggap sudah ditonton bila progresnya mencapai persen ini */
+  khVideoSelesaiPersen: 90,
   /** Laman panitia (SPEC §6.1a) */
   panitia: {
     /** Panitia yang sama boleh membatalkan check-in dalam jangka ini (host kapan saja) */

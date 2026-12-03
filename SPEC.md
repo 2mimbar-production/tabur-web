@@ -157,7 +157,7 @@ Nama halaman lain: **Panen Terbaik** (`/panen-terbaik`), **Rapor**, **Toko**, da
 
 ### Tiruan Kursi Hikmah (hanya mode demo)
 
-`/demo/kursi-hikmah/[slug]` meniru ruang kelas: tandai video disimak (dengan progres %), hadir live, kirim ide (pilih ayat + bidang ilmu), kumpulkan karya (judul, isi, ayat, bidang ilmu, dan cara tanam). Setiap aksi **memanggil webhook Tabur yang sama** dengan yang nanti dipakai Kursi Hikmah sungguhan (bagian 7.2), sehingga jalur datanya ikut teruji. Tampilannya memakai warna Kursi Hikmah ilustratif (`#0f2a36`) dan lencana "Kelas Tabur", serta saran "kelas lain dari Kursi Hikmah".
+`/demo/kursi-hikmah/[slug]` meniru ruang kelas: tandai video disimak (dengan progres %), hadir live, kirim ide (pilih ayat + bidang ilmu), kumpulkan karya (judul, isi, ayat, bidang ilmu, dan cara tanam). Setiap aksi **memanggil webhook Tabur yang sama** dengan yang nanti dipakai Kursi Hikmah sungguhan (bagian 7.2), sehingga jalur datanya ikut teruji. Tampilannya meniru laman kelas Kursi Hikmah (disepakati 3 Desember, keputusan #76): header putih, pita judul dengan chip "Ruang Belajar Mentorship", kartu langkah aktif dengan bilah "Tahap n dari 5", "Materi kelas" per modul, "Langkahmu" (lengkapi identitas, tonton video, tulis karya, review mentor, terbit & sertifikat), dan "Sharing session"; ditambah lencana "Kelas Tabur", saran "kelas lain dari Kursi Hikmah", dan kotak "Kontrol demo".
 
 ---
 
