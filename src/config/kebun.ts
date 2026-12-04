@@ -34,10 +34,10 @@ export const kebun = {
     /** Jeda diam (menoleh) sebelum pindah petak (detik). */
     jedaDiamDetik: 1.4,
   },
-  /** Kamera kebun 3D: batas zoom relatif terhadap ukuran awal, dan sudut pandang. */
+  /** Kamera kebun 3D (sudut tetap): batas zoom relatif terhadap ukuran awal. */
   kamera: { zoomMin: 0.7, zoomMax: 2.4 },
   /** Detail tampilan kebun 3D (turunkan bila berat di HP). */
-  tampilan: { rumputPerPetak: 420 },
+  tampilan: { rumputPerPetak: 420, pohonHutan: 650 },
 } as const;
 
 export type PlantShape = "round" | "palm" | "vine" | "ground";

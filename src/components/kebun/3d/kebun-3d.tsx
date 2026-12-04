@@ -2,9 +2,10 @@
 /* eslint-disable react-hooks/immutability -- objek three.js (kamera, tekstur) memang dimutasi per frame, di luar state React */
 
 /**
- * Kebun Tabur 3D low poly (keputusan #77, #81, #83): diorama pulau di atas meja dengan
- * awan seperti kapas yang melayang tinggi. Kamera ortografis isometrik yang bisa diputar
- * dan di-zoom (tanpa geser), cahaya pagi: matahari rendah keemasan, bayangan panjang.
+ * Kebun Tabur 3D low poly (keputusan #77, #83, #85): lahan kebun di tengah hutan belantara,
+ * dikelilingi hutan, pegunungan batu, dan sungai di bawah tebing; awan seperti kapas melayang
+ * tinggi. Kamera ortografis isometrik tetap (tidak diputar; zoom dan geser terbatas),
+ * cahaya pagi: matahari rendah keemasan, bayangan panjang.
  * Props sama dengan cadangan 2D (`../kebun-2d.tsx`), jadi keduanya bisa saling ganti.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -17,23 +18,29 @@ import { canvasTexture, hourglassTexture, seeded, zTexture } from "./bahan";
 import { Pohon } from "./pohon";
 import { Pekerja } from "./pekerja";
 import { Pulau, TEBING, layout, type Layout } from "./pulau";
+import { Sekitar } from "./sekitar";
 
-const ISO_POLAR = 0.9553; // atan(√2): sudut isometrik
-/** Latar & meja: biru-abu kalem supaya diorama menonjol; bagian bawah sedikit hangat (pagi). */
-const LATAR = { atas: "#5a6f7f", bawah: "#8f9a98", meja: "#6e8189", kabut: "#7a8a8e" };
+/** Arah pandang isometrik tetap: kamera tidak bisa diputar (keputusan #85). */
+const OFFSET = new THREE.Vector3(16, 16, 16);
+/** Langit pagi berkabut tipis; warna kabut sama dengan latar supaya gunung jauh memudar. */
+const LATAR = { atas: "#9fb6c6", bawah: "#c9d3cf", kabut: "#b7c6ca" };
 
 // ── Kamera & kontrol ────────────────────────────────────
-function Kamera({ L, interactive, onAzimuth }: { L: Layout; interactive: boolean; onAzimuth: (a: number) => void }) {
+/**
+ * Kamera ortografis isometrik tetap. Hanya zoom (cubit/gulir) dan geser; geser baru
+ * terasa saat diperbesar dan dibatasi supaya kebun tidak hilang dari layar.
+ */
+function Kamera({ L, interactive }: { L: Layout; interactive: boolean }) {
   const { camera, gl, size } = useThree();
   const controls = useRef<OrbitControls | null>(null);
-  // Muatkan pulau ke layar: permukaan + pohon di atas, tebing dan air terjun di bawah.
+  // Muatkan kebun ke layar: permukaan + pohon di atas, tebing di bawah.
   // Proyeksi isometrik: tinggi dunia × 0.8165, kedalaman horizontal × 0.577.
   const fit = useMemo(() => {
     const diag = (L.W + L.D) * 0.7071;
     const above = diag * 0.2887 + 1.5;
     const below = diag * 0.2887 + TEBING * 0.8165 + 0.35;
     const zoom = Math.min(size.width / (diag + 0.8), (size.height * 0.8) / (above + below));
-    // Geser titik pandang supaya pulau berada di tengah (sedikit ke bawah untuk HUD atas).
+    // Geser titik pandang supaya kebun berada di tengah (sedikit ke bawah untuk HUD atas).
     const targetY = -((below - above) / 2) / 0.8165 + 0.3;
     return { zoom, targetY };
   }, [L.W, L.D, size.width, size.height]);
@@ -41,22 +48,23 @@ function Kamera({ L, interactive, onAzimuth }: { L: Layout; interactive: boolean
   useEffect(() => {
     const cam = camera as THREE.OrthographicCamera;
     const target = new THREE.Vector3(0, fit.targetY, 0);
-    cam.position.set(target.x + 16, target.y + 16, target.z + 16); // sudut isometrik
+    cam.position.copy(target).add(OFFSET);
     cam.zoom = fit.zoom;
     cam.near = -100;
     cam.far = 200;
+    cam.lookAt(target);
     cam.updateProjectionMatrix();
-    if (!interactive) {
-      cam.lookAt(target);
-      return;
-    }
+    if (!interactive) return;
     const c = new OrbitControls(cam, gl.domElement);
     c.target.copy(target);
-    c.enablePan = false;
+    c.enableRotate = false;
+    c.enablePan = true;
+    c.screenSpacePanning = true;
+    c.zoomToCursor = true;
+    c.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+    c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
     c.enableDamping = true;
-    c.dampingFactor = 0.08;
-    c.rotateSpeed = 0.6;
-    c.minPolarAngle = c.maxPolarAngle = ISO_POLAR;
+    c.dampingFactor = 0.1;
     c.minZoom = fit.zoom * kebun.kamera.zoomMin;
     c.maxZoom = fit.zoom * kebun.kamera.zoomMax;
     c.update();
@@ -68,14 +76,26 @@ function Kamera({ L, interactive, onAzimuth }: { L: Layout; interactive: boolean
   }, [camera, gl, fit, interactive]);
 
   useFrame(() => {
-    controls.current?.update();
-    const cam = camera;
-    onAzimuth(Math.atan2(cam.position.x, cam.position.z));
+    const c = controls.current;
+    if (!c) return;
+    c.update();
+    // Batas geser: nol pada zoom awal, melebar saat diperbesar.
+    const cam = camera as THREE.OrthographicCamera;
+    const rad = Math.max(0, 1 - fit.zoom / cam.zoom) * Math.max(L.W, L.D) * 0.6;
+    const t = c.target;
+    const lim = (v: number, m: number) => Math.min(m, Math.max(-m, v));
+    const x = lim(t.x, rad);
+    const z = lim(t.z, rad);
+    const y = fit.targetY + lim(t.y - fit.targetY, rad * 0.6 + 0.01);
+    if (x !== t.x || y !== t.y || z !== t.z) {
+      t.set(x, y, z);
+      cam.position.copy(t).add(OFFSET);
+    }
   });
   return null;
 }
 
-// ── Latar, meja, awan kapas ─────────────────────────────
+// ── Latar dan awan kapas ─────────────────────────────
 function Latar() {
   const { scene } = useThree();
   useEffect(() => {
@@ -93,16 +113,6 @@ function Latar() {
     };
   }, [scene]);
   return null;
-}
-
-/** Meja tempat diorama diletakkan: menerima bayangan, memudar ke latar oleh kabut. */
-function Meja() {
-  return (
-    <mesh position={[0, -TEBING, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <planeGeometry args={[120, 120]} />
-      <meshStandardMaterial color={LATAR.meja} roughness={1} />
-    </mesh>
-  );
 }
 
 /** Material awan seperti kapas: halus (tanpa flat shading), lembut di tepi lewat "sheen". */
@@ -174,22 +184,10 @@ function Awan({
  * kamera supaya selalu di belakang dan di samping, tidak pernah menutupi kebun.
  * Sumbu lokal: +z menghadap kamera, −z ke belakang.
  */
-function AwanAwan({
-  azimuth,
-  reduceMotion,
-  L,
-}: {
-  azimuth: React.RefObject<number>;
-  reduceMotion: boolean;
-  L: Layout;
-}) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (ref.current) ref.current.rotation.y = azimuth.current;
-  });
+function AwanAwan({ reduceMotion, L }: { reduceMotion: boolean; L: Layout }) {
   const R = Math.max(L.W, L.D) * 0.5;
   return (
-    <group ref={ref}>
+    <group rotation={[0, Math.PI / 4, 0]}>
       <Awan at={[-R * 1.05, 2.5, -R * 0.8]} s={0.9} seed={11} reduceMotion={reduceMotion} speed={0.12} />
       <Awan at={[R * 0.9, 2.9, -R * 1.0]} s={0.8} seed={23} reduceMotion={reduceMotion} speed={0.09} />
       <Awan at={[R * 1.25, 2.2, -R * 0.1]} s={0.6} seed={5} reduceMotion={reduceMotion} speed={0.1} />
@@ -201,7 +199,7 @@ function AwanAwan({
 // ── Cahaya pagi: matahari rendah keemasan dari kiri, bayangan panjang ──
 function Cahaya({ L }: { L: Layout }) {
   const sun = useRef<THREE.DirectionalLight>(null);
-  const half = Math.max(L.W, L.D) * 0.9 + 3;
+  const half = Math.max(L.W, L.D) * 1.1 + 5;
   useEffect(() => {
     const s = sun.current;
     if (!s) return;
@@ -236,7 +234,7 @@ function Cahaya({ L }: { L: Layout }) {
   );
 }
 
-function Isi(p: KebunProps & { azimuth: React.RefObject<number> }) {
+function Isi(p: KebunProps) {
   const L = useMemo(() => layout(p.cols, p.rows), [p.cols, p.rows]);
   const hourglass = useMemo(() => hourglassTexture(), []);
   const zTex = useMemo(() => zTexture(), []);
@@ -245,10 +243,10 @@ function Isi(p: KebunProps & { azimuth: React.RefObject<number> }) {
   return (
     <>
       <Latar />
-      <fog attach="fog" args={[LATAR.kabut, 38, 70]} />
+      <fog attach="fog" args={[LATAR.kabut, 36, 66]} />
       <Cahaya L={L} />
-      <Meja />
-      <AwanAwan azimuth={p.azimuth} reduceMotion={p.reduceMotion} L={L} />
+      <Sekitar L={L} />
+      <AwanAwan reduceMotion={p.reduceMotion} L={L} />
       <Pulau L={L} name={p.name} reduceMotion={p.reduceMotion} />
       {p.trees.map((t) => (
         <Pohon
@@ -276,7 +274,6 @@ function Isi(p: KebunProps & { azimuth: React.RefObject<number> }) {
 
 export default function Kebun3D(p: KebunProps) {
   const [ready, setReady] = useState(false);
-  const azimuth = useRef(Math.PI / 4);
   const L = useMemo(() => layout(p.cols, p.rows), [p.cols, p.rows]);
   const interactive = p.interactive !== false;
   return (
@@ -295,8 +292,8 @@ export default function Kebun3D(p: KebunProps) {
       role="img"
       style={{ touchAction: interactive ? "none" : "auto", opacity: ready ? 1 : 0, transition: "opacity .4s" }}
     >
-      <Kamera L={L} interactive={interactive} onAzimuth={(a) => (azimuth.current = a)} />
-      <Isi {...p} azimuth={azimuth} />
+      <Kamera L={L} interactive={interactive} />
+      <Isi {...p} />
     </Canvas>
   );
 }
