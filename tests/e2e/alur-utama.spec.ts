@@ -184,3 +184,18 @@ test("mentor: tab Untukku dan Antrean bersama, Ambil karya", async ({ page }) =>
     page.locator("li", { hasText: "Pasar dan Amanah" }).getByRole("button", { name: "Tandai diperiksa" }),
   ).toBeVisible();
 });
+
+test("kebun 3D low poly dimuat tanpa error (cadangan 2D bila WebGL tidak ada)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await login(page, "faiz");
+  await page.goto("/kebun");
+  const webgl = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  });
+  if (webgl) await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
+  else await expect(page.getByRole("group", { name: /Kebun Faiz/ })).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(errors).toEqual([]);
+});

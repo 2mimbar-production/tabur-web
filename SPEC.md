@@ -17,7 +17,7 @@ Prinsip tahap demo:
 3. **Mode demo:** pengunjung bisa masuk sebagai peran apa pun lewat pemilih peran, dan ada tombol "Reset data demo".
 4. **Tidak memakai data pribadi asli** di staging.
 
-Di luar cakupan tahap ini (non-goals): aplikasi Qur’an untuk tadabbur, kelas on demand, visual final Kebun Tabur (tahap ini memakai tampilan sementara, bagian 9.2), integrasi real Thālib dan Kursi Hikmah (menunggu spesifikasi mereka), pembagian hasil.
+Di luar cakupan tahap ini (non-goals): aplikasi Qur’an untuk tadabbur, kelas on demand, integrasi real Thālib dan Kursi Hikmah (menunggu spesifikasi mereka), pembagian hasil.
 
 ---
 
@@ -64,7 +64,7 @@ Boleh diganti bila tim web punya alasan kuat; catat alasannya di `docs/keputusan
 | Realtime chat | Supabase Realtime (atau Pusher bila lebih cocok) |
 | Pembayaran | Midtrans Snap: dua akun merchant (Media2Mimbar untuk kelas, Tarahum untuk sedekah) |
 | PWA dan notifikasi | Web App Manifest + Service Worker + Web Push (VAPID) |
-| Grafik kebun | PixiJS, grid isometrik 2D dengan gambar pengganti (bagian 9.2) |
+| Grafik kebun | Three.js + @react-three/fiber, 3D low poly prosedural (bagian 9.2); cadangan grid isometrik 2D (SVG) |
 | Tes | Vitest untuk logika, Playwright untuk alur utama |
 | Deploy | Vercel (staging) |
 
@@ -411,16 +411,19 @@ Tujuan: menjaga kebiasaan bertadabbur dan berkarya lewat tulisan, juga setelah k
 
 ### 9.2 Tampilan dan teknologi
 
-**Tahap ini fokus ke sistem, bukan visual.** Semua aturan di 9.1 harus berjalan lengkap, tetapi tampilan kebun cukup sementara dan sederhana. Visual final menyusul sebagai aset gambar 2.5D yang tinggal ditukar tanpa mengubah logika.
+**Kebun 3D low poly, pulau melayang** (diputuskan produser 4 Desember, keputusan #77; menggantikan tampilan sementara 2D). Semua aturan di 9.1 tetap sama; hanya tampilannya yang berubah.
 
-- **Grid isometrik 2D dengan PixiJS** (atau Canvas/SVG biasa bila lebih cepat). Bukan 3D; three.js tidak dipakai.
-- **Gambar pengganti sementara:** bentuk sederhana yang digambar kode (belah ketupat untuk petak, lingkaran berwarna `seed_types` untuk pohon, titik perak/emas untuk buah, ikon sederhana untuk pekerja dan lencana). Tidak perlu cantik, yang penting setiap status terbaca jelas.
-- **Siap ditukar aset final:** semua gambar dimuat lewat satu peta aset di `src/config/kebun-aset.ts` (kunci → path). Nama kunci mengikuti daftar file di dokumen "Prompt Aset Kebun Tabur" (mis. `tile-rumput`, `pohon-kurma`, `buah-kurma`, `pekerja-tidur`, `lencana-emas`). Bila file `public/kebun/<kunci>.png` ada, pakai file itu; bila tidak, pakai gambar pengganti. Setiap aset punya titik tumpu di tengah bawah. Buah ditempel di atas pohon pada titik yang dicatat per jenis di konfigurasi.
-- **Gerakan minimal:** pohon baru muncul dengan animasi tumbuh, pekerja berpindah petak atau tidur, buah emas berkedip pelan. Gerakan yang lebih halus (goyang angin, kilau, air) ditunda sampai aset final.
-- **Performa:** ringan di HP kelas menengah. Bila kanvas gagal dimuat, tampilkan daftar pohon 2D sebagai cadangan.
-- **Aksesibilitas:** tombol "Daftar pohon" membuka semua pohon sebagai daftar teks (keyboard dan pembaca layar). `prefers-reduced-motion` mematikan animasi.
+- **Teknologi:** Three.js + @react-three/fiber, dimuat malas tanpa SSR. Semua model prosedural (tanpa file aset), material flat-shaded. Kode di `src/components/kebun/3d/`.
+- **Pulau melayang:** hamparan rumput berpetak dua nada, petak tanam tanah gembur beralur, tebing tanah yang turun tegak lalu meruncing menjadi batu tidak beraturan, rumput menjuntai di tepi, batu menonjol di tebing. Hiasan: saung, kolam berbatu dengan air terjun dari tepi pulau, pagar kayu, papan nama kebun, pohon hias, semak, batu, bunga, rumput liar. Pulau naik-turun pelan.
+- **Pohon:** gaya low poly seperti acuan "Nature Tree Pack". Bentuk `round` divariasikan tetap per jenis (gerombol, kubus, telur, cemara bertingkat); `palm` dengan pelepah menjuntai; `vine` di para-para; `ground` merambat dengan buah besar. Buah perak berkilap, emas bercahaya dengan kilau berputar, lencana jam pasir untuk karya menunggu. Pohon baru tumbuh dengan animasi elastis; tajuk bergoyang angin.
+- **Pekerja kebun:** karakter low poly bergaya kotak (kepala kubus, janggut, caping, rompi, sabuk, sepatu bot). Gerak tegas dan sedikit memantul: berjalan (langkah kaki-tangan berlawanan, badan memantul), mencangkul (ancang-ancang, hentakan, badan memampat, debu), menyiram dengan gembor (tetes air), diam (bernapas, menoleh), tidur di saung (Z melayang), bangun (duduk, melompat, merentang). Angka gerak di `kebun.pekerja`.
+- **Cahaya dan suasana:** matahari hangat dengan bayangan lembut, cahaya langit biru dan pantulan rumput, cahaya isi dari sisi berlawanan, langit bergradasi, awan low poly, pulau-pulau jauh berwarna pudar (selalu di belakang pulau), tone mapping ACES.
+- **Kamera:** ortografis isometrik, bisa diputar horizontal dan di-zoom (batas di `kebun.kamera`), tanpa geser. Pulau dan tebing selalu dimuat ke layar.
+- **Cadangan:** bila WebGL tidak tersedia, kebun memakai grid isometrik 2D (SVG) dengan peta aset `src/config/kebun-aset.ts`. Bila tampilan gagal (error saat render), tampil daftar pohon 2D.
+- **Performa:** ringan di HP kelas menengah (geometri dan material dipakai bersama, instancing untuk petak dan hiasan).
+- **Aksesibilitas:** tombol "Daftar pohon" membuka semua pohon sebagai daftar teks (keyboard dan pembaca layar). `prefers-reduced-motion` mematikan animasi (pekerja diam, tanpa goyang, awan, air, dan animasi tumbuh).
 - **HUD:** nama kebun dan angka (pohon, jenis, emas, perak) di kiri atas; Panen Terbaik dan Kunjungi teman di kanan atas; legenda warna buah; banner "Lahan sudah penuh" + "Perluas lahan"; tombol utama "Tulis karya".
-- `reference/kebun-target-visual.png` hanya arah gaya jangka panjang, bukan target tahap ini. `reference/kebun-tabur-3d.html` hanya acuan perilaku (alur, dialog, status), bukan tampilan.
+- Acuan: `reference/kebun-target-visual.png` (pulau melayang) dan contoh gaya low poly dari produser (karakter kotak, paket pohon). `reference/kebun-tabur-3d.html` tetap acuan perilaku.
 
 ### 9.3 Konfigurasi
 

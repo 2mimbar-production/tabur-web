@@ -19,8 +19,23 @@ export const kebun = {
   jenisCadangan: { name: "Pohon", shape: "round" as PlantShape, leafColor: "#4fa83a", fruitColor: "#d6323f" },
   /** Cara tanam bawaan bila petani tidak memilih. */
   caraTanamBawaan: "Tadabbur tematik",
-  /** Pekerja pindah petak tiap N milidetik (tampilan sementara). */
+  /** Pekerja pindah petak tiap N milidetik (cadangan 2D). */
   pekerjaPindahMs: 2600,
+  /** Gerak pekerja di kebun 3D. */
+  pekerja: {
+    /** Kecepatan jalan (petak per detik). */
+    kecepatan: 0.85,
+    /** Langkah kaki per detik. */
+    langkahPerDetik: 2.6,
+    /** Jumlah ayunan cangkul per petak. */
+    ayunanCangkul: 3,
+    /** Lama menyiram satu pohon (detik). */
+    lamaSiramDetik: 2.8,
+    /** Jeda diam (menoleh) sebelum pindah petak (detik). */
+    jedaDiamDetik: 1.4,
+  },
+  /** Kamera kebun 3D: batas zoom relatif terhadap ukuran awal, dan sudut pandang. */
+  kamera: { zoomMin: 0.7, zoomMax: 2.4 },
 } as const;
 
 export type PlantShape = "round" | "palm" | "vine" | "ground";

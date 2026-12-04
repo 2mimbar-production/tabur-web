@@ -1,6 +1,6 @@
 # Aset Kebun Tabur
 
-SPEC §9.2 (3 Desember): tahap ini memakai **tampilan sementara** — grid isometrik 2D (SVG) dengan gambar pengganti yang digambar kode. Visual final menyusul sebagai gambar 2.5D yang tinggal ditukar tanpa mengubah logika.
+SPEC §9.2 (4 Desember): kebun utama sekarang **3D low poly prosedural** (`src/components/kebun/3d/`, tanpa file aset). Peta aset di bawah hanya berlaku untuk **cadangan 2D** yang tampil bila WebGL tidak tersedia.
 
 ## Cara menukar aset
 

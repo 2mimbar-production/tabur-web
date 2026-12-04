@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { TreeView } from "@/features/kebun/service";
-import Kebun2D from "./kebun-2d";
+import { TampilanKebun } from "./tampilan-kebun";
 
 /** Pratinjau kebun di beranda (tanpa interaksi). */
 export function MiniGarden({
@@ -22,8 +22,8 @@ export function MiniGarden({
     setReduce(matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[24px] bg-[#cfe9f7] p-3">
-      <Kebun2D
+    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[24px] bg-[#cfe9f7]">
+      <TampilanKebun
         name={name}
         cols={cols}
         rows={rows}

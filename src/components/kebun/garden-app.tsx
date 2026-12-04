@@ -3,7 +3,7 @@
 import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { Component, useActionState, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import Kebun2D from "./kebun-2d";
+import { TampilanKebun } from "./tampilan-kebun";
 import { k } from "@/content/kamus";
 import { kebun } from "@/config/kebun";
 import type { GardenView, TreeView } from "@/features/kebun/service";
@@ -152,9 +152,9 @@ export function GardenApp(p: Props) {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#cfe9f7]">
-      <div className="absolute inset-x-0 top-20 bottom-36 md:top-16 md:bottom-24">
+      <div className="absolute inset-0">
         <KebunBoundary fallback={fallback}>
-          <Kebun2D
+          <TampilanKebun
             name={k.kebun.judul(firstName)}
             cols={v.cols}
             rows={v.rows}
