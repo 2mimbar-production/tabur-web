@@ -113,7 +113,7 @@ Semua pengecekan hak akses dilakukan di server (route handler / server action), 
 
 | Rute | Isi | Catatan |
 | --- | --- | --- |
-| `/` | Beranda: hero Siklus Panen aktif, 3 langkah (Menabur, Memupuk, Membesarkan), mini kebun, Amal Club, toko | |
+| `/` | Beranda: hero Siklus Panen aktif, 3 langkah (Menabur, Memupuk, Membesarkan), teaser kebun (gambar statis + tombol "Lihat kebunku"), Amal Club, toko | |
 | `/masuk` | Tombol "Masuk dengan Thālib" | Mode demo: daftar akun demo per peran |
 | `/seminar/[slug]` | Detail seminar + alur tiket 4 langkah: pilih seminar → lengkapi tiket → sedekah → konfirmasi | Lihat bagian 6.1 |
 | `/tiket/[id]` | E-tiket dengan QR, status (aktif/hadir/hangus), info undangan khusus bila bersedekah | |
@@ -411,19 +411,20 @@ Tujuan: menjaga kebiasaan bertadabbur dan berkarya lewat tulisan, juga setelah k
 
 ### 9.2 Tampilan dan teknologi
 
-**Kebun 3D low poly, pulau melayang** (diputuskan produser 4 Desember, keputusan #77; menggantikan tampilan sementara 2D). Semua aturan di 9.1 tetap sama; hanya tampilannya yang berubah.
+**Kebun 3D low poly, diorama di atas meja** (diputuskan produser 4 Desember, keputusan #77 dan #81; menggantikan tampilan sementara 2D). Semua aturan di 9.1 tetap sama; hanya tampilannya yang berubah.
 
 - **Teknologi:** Three.js + @react-three/fiber, dimuat malas tanpa SSR. Semua model prosedural (tanpa file aset), material flat-shaded. Kode di `src/components/kebun/3d/`.
-- **Pulau melayang:** hamparan rumput berpetak dua nada, petak tanam tanah gembur beralur, tebing tanah yang turun tegak lalu meruncing menjadi batu tidak beraturan, rumput menjuntai di tepi, batu menonjol di tebing. Hiasan: saung, kolam berbatu dengan air terjun dari tepi pulau, pagar kayu, papan nama kebun, pohon hias, semak, batu, bunga, rumput liar. Pulau naik-turun pelan.
+- **Diorama di atas meja:** pulau datar tidak melayang, diletakkan di atas meja abu kebiruan dengan bayangan. Hamparan rumput hijau kekuningan berpetak dua nada, petak tanam tanah gembur beralur, jalan batu, dinding tebing dari balok batu bertumpuk dengan lapisan tanah di atasnya dan rumput menjuntai di tepi. Hiasan: saung, kolam berbatu dengan air terjun yang jatuh ke kolam kecil di meja, pagar kayu, papan nama kebun, pohon cemara dan pohon hias, semak, batu, bunga, rumput liar.
 - **Pohon:** gaya low poly seperti acuan "Nature Tree Pack". Bentuk `round` divariasikan tetap per jenis (gerombol, kubus, telur, cemara bertingkat); `palm` dengan pelepah menjuntai; `vine` di para-para; `ground` merambat dengan buah besar. Buah perak berkilap, emas bercahaya dengan kilau berputar, lencana jam pasir untuk karya menunggu. Pohon baru tumbuh dengan animasi elastis; tajuk bergoyang angin.
 - **Pekerja kebun:** karakter low poly bergaya kotak (kepala kubus, janggut, caping, rompi, sabuk, sepatu bot). Gerak tegas dan sedikit memantul: berjalan (langkah kaki-tangan berlawanan, badan memantul), mencangkul (ancang-ancang, hentakan, badan memampat, debu), menyiram dengan gembor (tetes air), diam (bernapas, menoleh), tidur di saung (Z melayang), bangun (duduk, melompat, merentang). Angka gerak di `kebun.pekerja`.
-- **Cahaya dan suasana:** matahari hangat dengan bayangan lembut, cahaya langit biru dan pantulan rumput, cahaya isi dari sisi berlawanan, langit bergradasi, awan low poly, pulau-pulau jauh berwarna pudar (selalu di belakang pulau), tone mapping ACES.
+- **Cahaya dan suasana:** kontras tinggi seperti diorama isometrik: matahari hangat dari kiri atas dengan bayangan tegas, cahaya isi kebiruan dari sisi berlawanan, latar abu kebiruan gelap bergradasi, tone mapping ACES. Awan tetap ada dengan tekstur halus seperti kapas (bola-bola halus, material sheen), di belakang dan di sudut depan diorama.
 - **Kamera:** ortografis isometrik, bisa diputar horizontal dan di-zoom (batas di `kebun.kamera`), tanpa geser. Pulau dan tebing selalu dimuat ke layar.
 - **Cadangan:** bila WebGL tidak tersedia, kebun memakai grid isometrik 2D (SVG) dengan peta aset `src/config/kebun-aset.ts`. Bila tampilan gagal (error saat render), tampil daftar pohon 2D.
 - **Performa:** ringan di HP kelas menengah (geometri dan material dipakai bersama, instancing untuk petak dan hiasan).
 - **Aksesibilitas:** tombol "Daftar pohon" membuka semua pohon sebagai daftar teks (keyboard dan pembaca layar). `prefers-reduced-motion` mematikan animasi (pekerja diam, tanpa goyang, awan, air, dan animasi tumbuh).
 - **HUD:** nama kebun dan angka (pohon, jenis, emas, perak) di kiri atas; Panen Terbaik dan Kunjungi teman di kanan atas; legenda warna buah; banner "Lahan sudah penuh" + "Perluas lahan"; tombol utama "Tulis karya".
-- Acuan: `reference/kebun-target-visual.png` (pulau melayang) dan contoh gaya low poly dari produser (karakter kotak, paket pohon). `reference/kebun-tabur-3d.html` tetap acuan perilaku.
+- **Beranda** tidak memuat 3D (supaya ringan): hanya gambar teaser statis `public/gambar/kebun-teaser.webp` dengan jumlah pohon/emas pengguna dan tombol "Lihat kebunku" ke `/kebun`.
+- Acuan: diorama isometrik low poly dari produser (4 Des; gaya, kontras, cahaya, detail), `reference/kebun-target-visual.png`, dan contoh gaya low poly dari produser (karakter kotak, paket pohon). `reference/kebun-tabur-3d.html` tetap acuan perilaku.
 
 ### 9.3 Konfigurasi
 

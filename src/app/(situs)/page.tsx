@@ -7,8 +7,7 @@ import { publicPrograms } from "@/features/amal/service";
 import { listProducts } from "@/features/toko/service";
 import { getGardenView } from "@/features/kebun/service";
 import { ButtonLink, Card, Chip, Contoh, Progress } from "@/components/ui";
-import { MiniGarden } from "@/components/kebun/mini-garden";
-import { kebun } from "@/config/kebun";
+import Image from "next/image";
 import { rupiah, tanggal } from "@/lib/format";
 
 export default async function Beranda() {
@@ -77,21 +76,37 @@ export default async function Beranda() {
       </section>
 
       <section className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.2fr)_1fr]">
+        {/* Teaser kebun: gambar diam (ringan), kebun 3D hanya dimuat di /kebun. */}
         <Link href="/kebun" className="group block">
-          <MiniGarden
-            name={k.kebun.judul(user?.name.split(" ")[0] ?? k.app.name)}
-            cols={garden?.cols ?? kebun.lahanAwal.kolom}
-            rows={garden?.rows ?? kebun.lahanAwal.baris}
-            trees={garden?.trees ?? []}
-          />
-          <div className="mt-2 flex items-center justify-between px-1">
-            <div>
-              <h2 className="font-display text-xl font-black">{k.beranda.kebunJudul}</h2>
-              <p className="text-sm text-ink-soft">{k.beranda.kebunLede}</p>
-            </div>
-            <span className="shrink-0 text-sm font-semibold text-green-700 group-hover:underline">
-              {k.beranda.bukaKebun} →
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[24px] bg-[#93a8b1]">
+            <Image
+              src="/gambar/kebun-teaser.webp"
+              alt={k.beranda.kebunTeaserAlt}
+              fill
+              sizes="(min-width: 1024px) 640px, 100vw"
+              className="object-cover transition duration-500 group-hover:scale-[1.03]"
+            />
+            {garden && (
+              <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+                <span className="rounded-full bg-white/95 px-2.5 py-1 text-green-700">
+                  {k.kebun.hitung.pohon(garden.counts.pohon)}
+                </span>
+                {garden.counts.emas > 0 && (
+                  <span className="rounded-full bg-[#fff1c2] px-2.5 py-1 text-[#6b4b00]">
+                    {k.kebun.hitung.emas(garden.counts.emas)}
+                  </span>
+                )}
+              </div>
+            )}
+            <span className="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-green-700 px-4 text-sm font-bold text-white shadow-[0_4px_0_#123a0b]">
+              {k.beranda.lihatKebunku} →
             </span>
+          </div>
+          <div className="mt-2 px-1">
+            <h2 className="font-display text-xl font-black">{k.beranda.kebunJudul}</h2>
+            <p className="text-sm text-ink-soft">
+              {garden && garden.counts.pohon === 0 ? k.beranda.kebunTeaserKosong : k.beranda.kebunLede}
+            </p>
           </div>
         </Link>
 

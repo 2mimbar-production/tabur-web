@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { plotToCell } from "@/features/kebun/rules";
-import { canvasTexture, mat, seeded, shade, vertexMat } from "./bahan";
+import { canvasTexture, mat, seeded, shade } from "./bahan";
 
 // ── Tata letak ──────────────────────────────────────────
 /**
@@ -38,70 +38,56 @@ export function layout(cols: number, rows: number) {
 }
 export type Layout = ReturnType<typeof layout>;
 
-export const TEBING = 5.6; // kedalaman tebing di bawah rumput
+export const TEBING = 1.35; // tinggi dinding batu dari meja sampai rumput
 
-// ── Tebing: cincin bertingkat yang menyempit dan bergerigi ──
-function cliffGeometry(W: number, D: number) {
+// ── Dinding batu: balok-balok bersegi tak beraturan, seperti diorama di atas meja ──
+const BATU = ["#8f877b", "#9e968a", "#80796f", "#a8a194", "#776f66"];
+function dindingBatu(W: number, D: number) {
   const r = seeded(W * 131 + D * 17);
-  const hw = W / 2;
-  const hd = D / 2;
-  // Dinding tanah tegak di atas, lalu batu yang meruncing tidak beraturan ke bawah.
-  const levels = [
-    { y: -0.3, s: 1, j: 0, c: "#a86f3e" },
-    { y: -0.95, s: 1.0, j: 0.05, c: "#9d6638" },
-    { y: -1.6, s: 0.97, j: 0.12, c: "#8f5a32" },
-    { y: -2.5, s: 0.84, j: 0.2, c: "#7d5a42" },
-    { y: -3.5, s: 0.62, j: 0.26, c: "#6f5747" },
-    { y: -4.45, s: 0.38, j: 0.22, c: "#645146" },
-    { y: -5.15, s: 0.16, j: 0.12, c: "#5a4a41" },
-  ];
-  // Titik keliling persegi panjang, kira-kira tiap 0.7 unit.
-  const per = 2 * (W + D);
-  const N = Math.max(16, Math.round(per / 0.7));
-  const ring = Array.from({ length: N }, (_, i) => {
-    const t = (i / N) * per;
-    if (t < W) return [-hw + t, -hd];
-    if (t < W + D) return [hw, -hd + (t - W)];
-    if (t < 2 * W + D) return [hw - (t - W - D), hd];
-    return [-hw, hd - (t - 2 * W - D)];
-  });
-  const pts = levels.map((lv, li) =>
-    ring.map(([x, z]) => {
-      const k = li === 0 ? 0 : (r() - 0.5) * 2 * lv.j;
-      // Sudut membulat di tingkat bawah: tarik ke arah elips.
-      const ex = x! * lv.s;
-      const ez = z! * lv.s;
-      const len = Math.hypot(x!, z!) || 1;
-      return new THREE.Vector3(ex + (x! / len) * k, lv.y + (li ? (r() - 0.5) * 0.22 : 0), ez + (z! / len) * k);
-    }),
-  );
-  const pos: number[] = [];
-  const col: number[] = [];
-  const pushTri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, color: THREE.Color) => {
-    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-    for (let i = 0; i < 3; i++) col.push(color.r, color.g, color.b);
-  };
-  const tmp = new THREE.Color();
-  for (let li = 0; li < levels.length - 1; li++) {
-    const A = pts[li]!;
-    const B = pts[li + 1]!;
-    for (let i = 0; i < N; i++) {
-      const j = (i + 1) % N;
-      tmp.set(levels[li]!.c).offsetHSL(0, 0, (r() - 0.5) * 0.05);
-      pushTri(A[i]!, B[i]!, A[j]!, tmp.clone());
-      tmp.set(levels[li + 1]!.c).offsetHSL(0, 0, (r() - 0.5) * 0.05);
-      pushTri(A[j]!, B[i]!, B[j]!, tmp.clone());
+  const blocks: Inst[] = [];
+  const side = (
+    len: number,
+    place: (t: number, w: number, out: number) => [number, number, number, number, number],
+  ) => {
+    for (let t = -len / 2; t < len / 2 - 0.05;) {
+      const w = Math.min(0.28 + r() * 0.42, len / 2 - t);
+      // Tumpukan balok dari bawah rumput sampai meja.
+      let y = -0.2;
+      let first = true;
+      while (y > -TEBING + 0.02) {
+        const h = Math.min(first ? 0.18 + r() * 0.22 : 0.22 + r() * 0.55, y + TEBING);
+        const out = first ? 0.02 : r() < 0.3 ? -0.04 : r() * 0.13;
+        const [x, z, sx, sz, ry] = place(t + w / 2, w * (0.94 + r() * 0.08), out);
+        const c = first
+          ? shade("#8c6b4c", (r() - 0.5) * 0.06)
+          : shade(BATU[Math.floor(r() * BATU.length)]!, (r() - 0.5) * 0.04);
+        blocks.push({ p: [x, y - h / 2, z], s: [sx, h, sz], r: [0, ry + (r() - 0.5) * 0.08, 0], c });
+        y -= h;
+        first = false;
+      }
+      t += w;
     }
+  };
+  const dep = 0.34;
+  side(W, (c, w, o) => [c, D / 2 - dep / 2 + o, w, dep, 0]);
+  side(W, (c, w, o) => [c, -D / 2 + dep / 2 - o, w, dep, 0]);
+  side(D, (c, w, o) => [W / 2 - dep / 2 + o, c, dep, w, 0]);
+  side(D, (c, w, o) => [-W / 2 + dep / 2 - o, c, dep, w, 0]);
+  // Bongkah besar di kaki dinding (dekat meja), sesekali.
+  for (let i = 0; i < Math.round((W + D) * 0.8); i++) {
+    const sd = i % 4;
+    const t = r() - 0.5;
+    const s = 0.18 + r() * 0.22;
+    const x = sd < 2 ? t * (W - 0.4) : sd === 2 ? -W / 2 - 0.08 : W / 2 + 0.08;
+    const z = sd < 2 ? (sd === 0 ? -D / 2 - 0.08 : D / 2 + 0.08) : t * (D - 0.4);
+    blocks.push({
+      p: [x, -TEBING + s * 0.45, z],
+      s: [s * 1.4, s, s * 1.1],
+      r: [0, r() * 3, 0],
+      c: shade(BATU[i % BATU.length]!, -0.04),
+    });
   }
-  // Ujung bawah: satu titik runcing.
-  const last = pts[levels.length - 1]!;
-  const tip = new THREE.Vector3((r() - 0.5) * 0.3, -TEBING, (r() - 0.5) * 0.3);
-  for (let i = 0; i < N; i++) pushTri(last[i]!, tip, last[(i + 1) % N]!, new THREE.Color("#574a42"));
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
+  return blocks;
 }
 
 // ── Instanced mesh sederhana ────────────────────────────
@@ -300,14 +286,14 @@ function AirTerjun({ x, z, reduceMotion }: { x: number; z: number; reduceMotion:
       m.scale.setScalar(0.06 * (1 - k) + 0.02);
     });
   });
-  const H = 3.4;
+  const H = TEBING - 0.02;
   return (
     <group position={[x, 0, z]}>
       {/* Bibir air di tepi */}
       <mesh position={[0.02, 0.01, 0]} rotation={[0, 0, -0.6]} material={mat("#8fd8f6", { roughness: 0.2 })}>
         <boxGeometry args={[0.16, 0.03, 0.3]} />
       </mesh>
-      <mesh position={[0.1, -H / 2, 0]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh position={[0.17, -H / 2, 0]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[0.32, H]} />
         <meshStandardMaterial
           map={tex}
@@ -320,7 +306,11 @@ function AirTerjun({ x, z, reduceMotion }: { x: number; z: number; reduceMotion:
           emissiveIntensity={0.25}
         />
       </mesh>
-      <group ref={mist}>
+      {/* Kolam kecil di kaki dinding, di atas meja */}
+      <mesh position={[0.45, -TEBING + 0.02, 0]} receiveShadow material={mat("#5fb3d6", { roughness: 0.2 })}>
+        <cylinderGeometry args={[0.5, 0.55, 0.04, 9]} />
+      </mesh>
+      <group ref={mist} position={[0, -TEBING + 0.05, 0]}>
         {[0, 1, 2, 3].map((i) => (
           <mesh key={i} material={mat("#ffffff", { transparent: true, opacity: 0.85 })}>
             <icosahedronGeometry args={[1, 0]} />
@@ -422,10 +412,44 @@ export function PohonHias({
   );
 }
 
+/** Cemara hias bertingkat (tiga nada: hijau tua, hijau, hijau kekuningan). */
+const NADA_CEMARA = [
+  ["#3f6b35", "#4c7d3c"],
+  ["#5a8a38", "#6b9a3e"],
+  ["#88ad3c", "#9cbf48"],
+];
+function CemaraHias({ at, scale, nada }: { at: [number, number, number]; scale: number; nada: number }) {
+  const [a, b] = NADA_CEMARA[nada]!;
+  return (
+    <group position={at} scale={scale}>
+      <mesh position={[0, 0.12, 0]} castShadow material={mat("#6b4a2e")}>
+        <cylinderGeometry args={[0.04, 0.06, 0.24, 5]} />
+      </mesh>
+      {[
+        [0.34, 0.34, 0.5],
+        [0.6, 0.27, 0.42],
+        [0.84, 0.2, 0.34],
+        [1.04, 0.12, 0.24],
+      ].map(([y, r, h], i) => (
+        <mesh
+          key={i}
+          position={[0, y, 0]}
+          rotation={[0, i * 0.6, 0]}
+          castShadow
+          receiveShadow
+          material={mat(i % 2 ? b! : a!)}
+        >
+          <coneGeometry args={[r, h, 7]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 // ── Pulau ───────────────────────────────────────────────
 export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; reduceMotion: boolean }) {
   const { W, D, pos } = L;
-  const cliff = useMemo(() => cliffGeometry(W, D), [W, D]);
+  const batu = useMemo(() => dindingBatu(W, D), [W, D]);
 
   // Petak rumput: dua nada hijau dengan sedikit variasi, seperti acuan.
   const tiles = useMemo(() => {
@@ -434,8 +458,12 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
     for (let ix = 0; ix < W; ix++)
       for (let iz = 0; iz < D; iz++) {
         const p = pos(ix, iz);
-        const base = (ix + iz) % 2 ? "#8ccf55" : "#82c64e";
-        out.push({ p: [p.x, -0.07, p.z], s: [0.985, 0.14, 0.985], c: shade(base, (r() - 0.5) * 0.04) });
+        const base = (ix + iz) % 2 ? "#aac84a" : "#9fbf43";
+        // Variasi halus per petak + sesekali petak lebih kuning/lebih tua, seperti acuan.
+        const k = r();
+        const tone =
+          k < 0.12 ? shade(base, 0.05, 0.05) : k > 0.9 ? shade(base, -0.06) : shade(base, (r() - 0.5) * 0.05);
+        out.push({ p: [p.x, -0.07, p.z], s: [0.985, 0.14, 0.985], c: tone });
       }
     return out;
   }, [W, D, pos]);
@@ -459,17 +487,17 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
     const boxes: Inst[] = [];
     const spikes: Inst[] = [];
     const add = (x: number, z: number, nx: number, nz: number) => {
-      const c = shade("#5fa63a", (r() - 0.5) * 0.08);
+      const c = shade("#8db53c", (r() - 0.5) * 0.08);
       const w = 0.14 + r() * 0.24;
-      if (r() < 0.55) {
-        const h = 0.12 + r() * 0.16;
+      if (r() < 0.7) {
+        const h = 0.06 + r() * 0.1;
         boxes.push({
           p: [x + nx * 0.025, -0.16 - h / 2, z + nz * 0.025],
           s: [nx ? 0.06 : w, h, nz ? 0.06 : w],
           c,
         });
       } else {
-        const h = 0.25 + r() * 0.4;
+        const h = 0.12 + r() * 0.2;
         spikes.push({
           p: [x + nx * 0.04, -0.16 - h / 2, z + nz * 0.04],
           s: [w * 0.5, h, w * 0.5],
@@ -487,23 +515,6 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
       add(-W / 2, z, -1, 0);
     }
     return { boxes, spikes };
-  }, [W, D]);
-
-  // Lumut, akar, dan batu menonjol di tebing.
-  const cliffBits = useMemo(() => {
-    const r = seeded(W + D * 29);
-    const rocks: Inst[] = [];
-    for (let i = 0; i < 18; i++) {
-      const side = i % 4;
-      const t = r() - 0.5;
-      const y = -0.9 - r() * 2.6;
-      const s = 0.14 + r() * 0.16;
-      const shrink = 1 - (-(y + 0.3) / TEBING) * 0.35;
-      const x = side < 2 ? t * W * shrink : (side === 2 ? -W / 2 : W / 2) * shrink;
-      const z = side < 2 ? (side === 0 ? -D / 2 : D / 2) * shrink : t * D * shrink;
-      rocks.push({ p: [x, y, z], s: [s * 1.3, s, s], r: [r(), r(), r()], c: shade("#8f857a", (r() - 0.5) * 0.1) });
-    }
-    return rocks;
   }, [W, D]);
 
   // Hiasan di atas: semak, batu, bunga, rumput liar.
@@ -530,13 +541,13 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
         p: [x, s * 0.6, z],
         s: [s, s * 0.85, s],
         r: [r(), r(), 0],
-        c: shade("#4e9e34", (r() - 0.5) * 0.1),
+        c: shade("#5f8f32", (r() - 0.5) * 0.1),
       });
       bushes.push({
         p: [x + s * 0.7, s * 0.45, z + s * 0.3],
         s: [s * 0.7, s * 0.6, s * 0.7],
         r: [r(), r(), 0],
-        c: "#62b23e",
+        c: "#7aa63a",
       });
       n++;
     }
@@ -568,11 +579,34 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
           p: [x + (b - 1) * 0.035, h / 2, z + (r() - 0.5) * 0.04],
           s: [0.03, h * (b === 1 ? 1 : 0.75), 0.03],
           r: [(b - 1) * 0.3, r(), 0],
-          c: shade("#5aa83a", (r() - 0.5) * 0.1),
+          c: shade("#7fa83a", (r() - 0.5) * 0.1),
         });
       n++;
     }
-    return { bushes, rocks, flowers, tufts };
+    // Cemara hias di tepi, seperti acuan diorama.
+    const cemara: { p: [number, number, number]; s: number; c: number }[] = [];
+    for (let i = 0, n = 0; i < 400 && n < Math.round((W + D) * 0.6); i++) {
+      const [x, z] = rand();
+      const nearEdge = Math.abs(x) > W / 2 - 0.9 || Math.abs(z) > D / 2 - 0.8;
+      if (!nearEdge || occupied(x, z) || cemara.some((c) => Math.hypot(c.p[0] - x, c.p[2] - z) < 0.45)) continue;
+      if (Math.hypot(x - L.papan.x, z - L.papan.z) < 0.8) continue;
+      cemara.push({ p: [x, 0, z], s: 0.55 + r() * 0.5, c: n % 3 });
+      n++;
+    }
+    // Jalan batu pipih dari saung ke petak tanam.
+    const jalan: Inst[] = [];
+    for (let k = 0; k < 7; k++) {
+      const t = k / 6;
+      const x = L.saung.x + 0.2 + t * (L.pos(1.6, 0).x - L.saung.x);
+      const z = L.saung.z + 0.95 + t * 1.2;
+      jalan.push({
+        p: [x + (r() - 0.5) * 0.1, 0.012, z],
+        s: [0.22 + r() * 0.08, 0.025, 0.18 + r() * 0.06],
+        r: [0, r(), 0],
+        c: shade("#cdbf9f", (r() - 0.5) * 0.08),
+      });
+    }
+    return { bushes, rocks, flowers, tufts, cemara, jalan };
   }, [W, D, L]);
 
   // Pagar kayu di tepi belakang kanan.
@@ -590,22 +624,27 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
 
   return (
     <group>
-      {/* Tebing */}
-      <mesh geometry={cliff} material={vertexMat()} castShadow receiveShadow />
-      {/* Lapisan tanah atas tepat di bawah rumput */}
-      <mesh position={[0, -0.22, 0]} receiveShadow material={mat("#a46b3c")}>
-        <boxGeometry args={[W, 0.16, D]} />
+      {/* Inti batu + dinding balok */}
+      <mesh position={[0, -TEBING / 2 - 0.1, 0]} receiveShadow material={mat("#6d665e")}>
+        <boxGeometry args={[W - 0.4, TEBING - 0.2, D - 0.4]} />
       </mesh>
+      <mesh position={[0, -0.18, 0]} receiveShadow material={mat("#8c6b4c")}>
+        <boxGeometry args={[W - 0.1, 0.1, D - 0.1]} />
+      </mesh>
+      <Instanced geo={G.box} material={mat("#ffffff")} items={batu} />
       <Instanced geo={G.box} material={mat("#ffffff")} items={tiles} cast={false} />
       <Instanced geo={G.box} material={mat("#ffffff")} items={drips.boxes} />
       <Instanced geo={G.cone5} material={mat("#ffffff")} items={drips.spikes} />
-      <Instanced geo={G.dodeca} material={mat("#ffffff")} items={cliffBits} />
       <Instanced geo={G.box} material={mat("#8a5a33")} items={plots.out} cast={false} />
       <Instanced geo={G.box} material={mat("#7a4c2a")} items={plots.ridges} cast={false} />
       <Instanced geo={G.ico} material={mat("#ffffff")} items={decor.bushes} />
       <Instanced geo={G.dodeca} material={mat("#ffffff")} items={decor.rocks} />
       <Instanced geo={G.ico} material={mat("#ffffff")} items={decor.flowers} cast={false} />
       <Instanced geo={G.box} material={mat("#ffffff")} items={decor.tufts} cast={false} />
+      <Instanced geo={G.box} material={mat("#ffffff")} items={decor.jalan} cast={false} />
+      {decor.cemara.map((c, i) => (
+        <CemaraHias key={i} at={c.p} scale={c.s} nada={c.c} />
+      ))}
       <Instanced geo={G.box} material={mat("#8b5a31")} items={fence.posts} />
       <Instanced geo={G.box} material={mat("#a7713f")} items={fence.rails} />
       <Saung at={L.saung} />
@@ -613,7 +652,6 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
       <AirTerjun x={W / 2} z={L.kolam.z} reduceMotion={reduceMotion} />
       <PapanNama at={L.papan} name={name} />
       <PohonHias at={[W / 2 - 0.55, 0, -D / 2 + 0.75]} scale={0.95} seed={3} reduceMotion={reduceMotion} />
-      <PohonHias at={[-W / 2 + 0.5, 0, D / 2 - 0.55]} scale={0.62} seed={7} reduceMotion={reduceMotion} />
     </group>
   );
 }

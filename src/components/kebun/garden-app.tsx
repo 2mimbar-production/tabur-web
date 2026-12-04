@@ -151,7 +151,7 @@ export function GardenApp(p: Props) {
   );
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#cfe9f7]">
+    <div className="relative h-full w-full overflow-hidden bg-[#93a8b1]">
       <div className="absolute inset-0">
         <KebunBoundary fallback={fallback}>
           <TampilanKebun

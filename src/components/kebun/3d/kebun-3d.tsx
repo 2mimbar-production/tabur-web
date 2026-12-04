@@ -2,9 +2,9 @@
 /* eslint-disable react-hooks/immutability -- objek three.js (kamera, tekstur) memang dimutasi per frame, di luar state React */
 
 /**
- * Kebun Tabur 3D low poly (keputusan #77): pulau melayang di langit, kamera ortografis
- * isometrik yang bisa diputar dan di-zoom (tanpa geser), cahaya matahari hangat dengan
- * bayangan lembut, cahaya langit, kabut tipis, awan, dan pulau-pulau jauh.
+ * Kebun Tabur 3D low poly (keputusan #77, #81): diorama pulau di atas meja dengan awan
+ * seperti kapas. Kamera ortografis isometrik yang bisa diputar dan di-zoom (tanpa geser),
+ * cahaya matahari hangat berkontras tinggi dengan bayangan lembut.
  * Props sama dengan cadangan 2D (`../kebun-2d.tsx`), jadi keduanya bisa saling ganti.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,13 +13,14 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { kebun } from "@/config/kebun";
 import type { KebunProps } from "../kebun-2d";
-import { canvasTexture, hourglassTexture, mat, seeded, zTexture } from "./bahan";
+import { canvasTexture, hourglassTexture, seeded, zTexture } from "./bahan";
 import { Pohon } from "./pohon";
 import { Pekerja } from "./pekerja";
 import { Pulau, TEBING, layout, type Layout } from "./pulau";
 
 const ISO_POLAR = 0.9553; // atan(√2): sudut isometrik
-const LANGIT = { atas: "#7ec4ee", tengah: "#bfe3f6", bawah: "#f4efdc" };
+/** Latar & meja: biru-abu kalem supaya diorama menonjol (kontras seperti acuan). */
+const LATAR = { atas: "#5d727b", bawah: "#7f939b", meja: "#6e8189", kabut: "#73878f" };
 
 // ── Kamera & kontrol ────────────────────────────────────
 function Kamera({ L, interactive, onAzimuth }: { L: Layout; interactive: boolean; onAzimuth: (a: number) => void }) {
@@ -30,10 +31,10 @@ function Kamera({ L, interactive, onAzimuth }: { L: Layout; interactive: boolean
   const fit = useMemo(() => {
     const diag = (L.W + L.D) * 0.7071;
     const above = diag * 0.2887 + 1.5;
-    const below = Math.max(diag * 0.2887, TEBING * 0.8165) + 0.4;
+    const below = diag * 0.2887 + TEBING * 0.8165 + 0.35;
     const zoom = Math.min(size.width / (diag + 0.8), (size.height * 0.8) / (above + below));
     // Geser titik pandang supaya pulau berada di tengah (sedikit ke bawah untuk HUD atas).
-    const targetY = -((below - above) / 2) / 0.8165 + 0.6;
+    const targetY = -((below - above) / 2) / 0.8165 + 0.3;
     return { zoom, targetY };
   }, [L.W, L.D, size.width, size.height]);
 
@@ -74,15 +75,14 @@ function Kamera({ L, interactive, onAzimuth }: { L: Layout; interactive: boolean
   return null;
 }
 
-// ── Langit, awan, pulau jauh ────────────────────────────
-function Langit() {
+// ── Latar, meja, awan kapas ─────────────────────────────
+function Latar() {
   const { scene } = useThree();
   useEffect(() => {
     const t = canvasTexture(4, 256, (c) => {
       const g = c.createLinearGradient(0, 0, 0, 256);
-      g.addColorStop(0, LANGIT.atas);
-      g.addColorStop(0.55, LANGIT.tengah);
-      g.addColorStop(1, LANGIT.bawah);
+      g.addColorStop(0, LATAR.atas);
+      g.addColorStop(1, LATAR.bawah);
       c.fillStyle = g;
       c.fillRect(0, 0, 4, 256);
     });
@@ -95,101 +95,133 @@ function Langit() {
   return null;
 }
 
+/** Meja tempat diorama diletakkan: menerima bayangan, memudar ke latar oleh kabut. */
+function Meja() {
+  return (
+    <mesh position={[0, -TEBING, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[120, 120]} />
+      <meshStandardMaterial color={LATAR.meja} roughness={1} />
+    </mesh>
+  );
+}
+
+/** Material awan seperti kapas: halus (tanpa flat shading), lembut di tepi lewat "sheen". */
+let kapas: THREE.MeshPhysicalMaterial | null = null;
+function bahanKapas() {
+  kapas ??= new THREE.MeshPhysicalMaterial({
+    color: "#ffffff",
+    roughness: 1,
+    sheen: 1,
+    sheenRoughness: 0.9,
+    sheenColor: new THREE.Color("#ffffff"),
+    emissive: new THREE.Color("#e6eef5"),
+    emissiveIntensity: 0.28,
+  });
+  return kapas;
+}
+const BOLA = new THREE.SphereGeometry(1, 28, 18);
+
 function Awan({
   at,
   s,
   reduceMotion,
   speed,
+  seed,
 }: {
   at: [number, number, number];
   s: number;
   reduceMotion: boolean;
   speed: number;
+  seed: number;
 }) {
   const ref = useRef<THREE.Group>(null);
   const puffs = useMemo(() => {
-    const r = seeded(Math.round(at[0] * 100 + at[2] * 7));
-    return Array.from({ length: 5 }, (_, i) => ({
-      p: [(i - 2) * 0.55 + (r() - 0.5) * 0.2, (r() - 0.3) * 0.25, (r() - 0.5) * 0.4] as [number, number, number],
-      r: 0.38 + r() * 0.3 - Math.abs(i - 2) * 0.08,
-    }));
-  }, [at]);
+    const r = seeded(seed);
+    // Gumpalan bulat bertumpuk: besar di tengah, mengecil ke tepi, dasar agak rata.
+    const n = 9;
+    return Array.from({ length: n }, (_, i) => {
+      const t = i / (n - 1) - 0.5;
+      const rad = 0.55 - Math.abs(t) * 0.55 + r() * 0.15;
+      return {
+        p: [t * 2.4 + (r() - 0.5) * 0.15, rad * 0.35 + (r() - 0.5) * 0.08, (r() - 0.5) * 0.5] as [
+          number,
+          number,
+          number,
+        ],
+        r: rad,
+      };
+    }).concat([
+      { p: [-0.25, 0.55, 0.05], r: 0.42 },
+      { p: [0.3, 0.48, -0.05], r: 0.36 },
+    ]);
+  }, [seed]);
   useFrame(({ clock }) => {
     if (reduceMotion || !ref.current) return;
-    ref.current.position.x = at[0] + Math.sin(clock.elapsedTime * speed) * 1.2;
-    ref.current.position.y = at[1] + Math.sin(clock.elapsedTime * speed * 1.7) * 0.1;
+    ref.current.position.x = at[0] + Math.sin(clock.elapsedTime * speed + seed) * 0.8;
+    ref.current.position.y = at[1] + Math.sin(clock.elapsedTime * speed * 1.7 + seed) * 0.06;
   });
-  const m = mat("#ffffff", { roughness: 1, emissive: new THREE.Color("#dfefff"), emissiveIntensity: 0.25 });
   return (
     <group ref={ref} position={at} scale={s}>
       {puffs.map((p, i) => (
-        <mesh key={i} position={p.p} scale={[p.r * 1.2, p.r, p.r]} material={m}>
-          <icosahedronGeometry args={[1, 0]} />
-        </mesh>
+        <mesh
+          key={i}
+          position={p.p}
+          scale={[p.r * 1.15, p.r, p.r]}
+          geometry={BOLA}
+          material={bahanKapas()}
+          castShadow
+        />
       ))}
     </group>
   );
 }
 
-/** Pulau jauh: warna dicampur warna langit supaya terasa berjarak (perspektif udara). */
-function PulauJauh({ at, s, seed }: { at: [number, number, number]; s: number; seed: number }) {
-  const r = seeded(seed);
-  const blobs = [0, 1, 2].map(() => ({
-    p: [(r() - 0.5) * 1.6, 0.35 + r() * 0.3, (r() - 0.5) * 1.2] as [number, number, number],
-    s: 0.3 + r() * 0.25,
-  }));
-  return (
-    <group position={at} scale={s}>
-      <mesh position={[0, -0.12, 0]} material={mat("#a9d89a")}>
-        <cylinderGeometry args={[1.25, 1.2, 0.24, 7]} />
-      </mesh>
-      <mesh position={[0, -1.25, 0]} rotation={[Math.PI, seed, 0]} material={mat("#c2ab98")}>
-        <coneGeometry args={[1.2, 2.1, 7]} />
-      </mesh>
-      {blobs.map((b, i) => (
-        <group key={i} position={b.p}>
-          <mesh position={[0, -0.2, 0]} material={mat("#b59a82")}>
-            <cylinderGeometry args={[0.04, 0.06, 0.4, 5]} />
-          </mesh>
-          <mesh scale={b.s} material={mat(i % 2 ? "#9fd08a" : "#8fc47c")}>
-            <icosahedronGeometry args={[1, 0]} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
-/** Latar yang selalu berada di belakang pulau, ikut berputar bersama kamera. */
-function Latar({ azimuth, reduceMotion, L }: { azimuth: React.RefObject<number>; reduceMotion: boolean; L: Layout }) {
+/** Awan latar ikut berputar bersama kamera supaya selalu di belakang; awan depan rendah di dekat meja. */
+function AwanAwan({
+  azimuth,
+  reduceMotion,
+  L,
+}: {
+  azimuth: React.RefObject<number>;
+  reduceMotion: boolean;
+  L: Layout;
+}) {
   const ref = useRef<THREE.Group>(null);
   useFrame(() => {
     if (ref.current) ref.current.rotation.y = azimuth.current;
   });
-  const R = Math.max(L.W, L.D) * 0.9 + 4;
+  const R = Math.max(L.W, L.D) * 0.75 + 2.5;
   return (
-    <group ref={ref}>
-      {/* z negatif = di belakang pulau dari sudut kamera */}
-      {/* Di proyeksi isometrik, benda yang lebih jauh tampak lebih tinggi; turunkan sebanding. */}
-      <group position={[0, -R * 0.707, -R]}>
-        <PulauJauh at={[-R * 0.78, -1.5, 0]} s={1.3} seed={11} />
-        <PulauJauh at={[R * 0.82, 0.2, -2]} s={1} seed={23} />
-        <PulauJauh at={[R * 0.3, -5.2, -4]} s={0.7} seed={5} />
-        <Awan at={[-R * 0.4, 2.6, 0]} s={1.1} reduceMotion={reduceMotion} speed={0.12} />
-        <Awan at={[R * 0.55, 3.4, -1]} s={0.9} reduceMotion={reduceMotion} speed={0.09} />
-        <Awan at={[-R * 0.9, -4.2, -2]} s={1.2} reduceMotion={reduceMotion} speed={0.07} />
+    <>
+      <group ref={ref}>
+        {/* Di proyeksi isometrik benda jauh tampak lebih tinggi; turunkan sebanding. */}
+        <group position={[0, -R * 0.707, -R]}>
+          <Awan at={[-R * 0.75, 1.6, 0]} s={1.2} seed={11} reduceMotion={reduceMotion} speed={0.12} />
+          <Awan at={[R * 0.7, 2.4, -1]} s={1} seed={23} reduceMotion={reduceMotion} speed={0.09} />
+        </group>
       </group>
-      {/* Awan di bawah pulau, di depan */}
-      <Awan at={[R * 0.45, -TEBING - 1.2, R * 0.4]} s={1.1} reduceMotion={reduceMotion} speed={0.1} />
-      <Awan at={[-R * 0.5, -TEBING + 0.2, R * 0.2]} s={0.8} reduceMotion={reduceMotion} speed={0.13} />
-    </group>
+      <Awan
+        at={[L.W / 2 + 0.9, -TEBING + 0.4, -L.D / 2 + 0.4]}
+        s={0.75}
+        seed={5}
+        reduceMotion={reduceMotion}
+        speed={0.1}
+      />
+      <Awan
+        at={[-L.W / 2 - 0.2, -TEBING + 0.3, L.D / 2 + 0.6]}
+        s={0.6}
+        seed={8}
+        reduceMotion={reduceMotion}
+        speed={0.13}
+      />
+    </>
   );
 }
 
-// ── Cahaya ──────────────────────────────────────────────
+// ── Cahaya: kontras tinggi, matahari hangat dari kiri atas ──
 function Cahaya({ L }: { L: Layout }) {
   const sun = useRef<THREE.DirectionalLight>(null);
-  const half = Math.max(L.W, L.D) * 0.75 + 1.5;
+  const half = Math.max(L.W, L.D) * 0.8 + 2;
   useEffect(() => {
     const s = sun.current;
     if (!s) return;
@@ -199,28 +231,26 @@ function Cahaya({ L }: { L: Layout }) {
     cam.near = 1;
     cam.far = 60;
     cam.updateProjectionMatrix();
-    s.target.position.set(0, -1, 0);
+    s.target.position.set(0, -TEBING / 2, 0);
     s.target.updateMatrixWorld();
   }, [half]);
   return (
     <>
-      {/* Langit biru dari atas, pantulan rumput dari bawah */}
-      <hemisphereLight args={["#d9eeff", "#7a8f4a", 1.35]} />
-      {/* Matahari sore yang hangat, bayangan lembut */}
+      <hemisphereLight args={["#e4eeff", "#6a6448", 0.9]} />
       <directionalLight
         ref={sun}
-        position={[-7, 14, 9]}
-        intensity={2.6}
-        color="#fff0d2"
+        position={[-9, 13, 6]}
+        intensity={3.4}
+        color="#ffe6bd"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
-        shadow-radius={4}
+        shadow-radius={3}
       />
-      {/* Cahaya isi dari sisi berlawanan agar sisi tebing tidak gelap total */}
-      <directionalLight position={[10, 4, -6]} intensity={0.55} color="#bcd8ff" />
-      <ambientLight intensity={0.18} />
+      {/* Cahaya isi dingin dari sisi berlawanan */}
+      <directionalLight position={[10, 6, 8]} intensity={0.9} color="#b9d0ff" />
+      <ambientLight intensity={0.08} />
     </>
   );
 }
@@ -231,40 +261,34 @@ function Isi(p: KebunProps & { azimuth: React.RefObject<number> }) {
   const zTex = useMemo(() => zTexture(), []);
   const targets = useMemo(() => p.trees.map((t) => L.plotPos(t.plotIndex)), [p.trees, L]);
   const sleepAt = useMemo(() => new THREE.Vector3(L.saung.x - 0.1, 0.38, L.saung.z + 0.05), [L]);
-  const island = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    // Pulau melayang naik-turun pelan.
-    if (!p.reduceMotion && island.current) island.current.position.y = Math.sin(clock.elapsedTime * 0.55) * 0.07;
-  });
   return (
     <>
-      <Langit />
-      <fog attach="fog" args={[LANGIT.tengah, 40, 90]} />
+      <Latar />
+      <fog attach="fog" args={[LATAR.kabut, 38, 70]} />
       <Cahaya L={L} />
-      <Latar azimuth={p.azimuth} reduceMotion={p.reduceMotion} L={L} />
-      <group ref={island}>
-        <Pulau L={L} name={p.name} reduceMotion={p.reduceMotion} />
-        {p.trees.map((t) => (
-          <Pohon
-            key={t.id}
-            t={t}
-            position={L.plotPos(t.plotIndex)}
-            selected={p.selectedId === t.id}
-            grow={p.growId === t.id}
-            reduceMotion={p.reduceMotion}
-            onSelect={p.interactive === false ? undefined : (id) => p.onSelect(id)}
-            hourglass={hourglass}
-          />
-        ))}
-        <Pekerja
-          targets={targets}
-          sleepAt={sleepAt}
-          asleep={p.asleep}
-          wake={p.wake}
+      <Meja />
+      <AwanAwan azimuth={p.azimuth} reduceMotion={p.reduceMotion} L={L} />
+      <Pulau L={L} name={p.name} reduceMotion={p.reduceMotion} />
+      {p.trees.map((t) => (
+        <Pohon
+          key={t.id}
+          t={t}
+          position={L.plotPos(t.plotIndex)}
+          selected={p.selectedId === t.id}
+          grow={p.growId === t.id}
           reduceMotion={p.reduceMotion}
-          zTex={zTex}
+          onSelect={p.interactive === false ? undefined : (id) => p.onSelect(id)}
+          hourglass={hourglass}
         />
-      </group>
+      ))}
+      <Pekerja
+        targets={targets}
+        sleepAt={sleepAt}
+        asleep={p.asleep}
+        wake={p.wake}
+        reduceMotion={p.reduceMotion}
+        zTex={zTex}
+      />
     </>
   );
 }
@@ -282,7 +306,7 @@ export default function Kebun3D(p: KebunProps) {
       gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.05;
+        gl.toneMappingExposure = 1.0;
         setReady(true);
       }}
       onPointerMissed={() => p.onSelect(null)}
