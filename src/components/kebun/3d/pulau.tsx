@@ -344,20 +344,45 @@ function KupuKupu({
 }
 
 /**
- * Rumput halus: ribuan helai tipis di atas petak hijau (instancing), bergoyang pelan
- * lewat shader. Kepadatan di `kebun.tampilan.rumputPerPetak`.
+ * Rumput halus serimbun karpet: puluhan ribu helai segitiga tipis (instancing), pangkal
+ * gelap dan ujung terang, bergoyang pelan lewat shader. Normal helai menghadap ke atas
+ * supaya diterangi seperti permukaan rumput (halus, tidak berbintik).
+ * Kepadatan di `kebun.tampilan.rumputPerPetak`.
  */
 const HELAI = (() => {
-  const g = new THREE.ConeGeometry(0.011, 1, 3, 1);
-  g.translate(0, 0.5, 0);
+  const g = new THREE.BufferGeometry();
+  // Helai dua ruas (sedikit melengkung): lebar 1 di pangkal, runcing di ujung.
+  g.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.28, 0.55, 0.06, 0.28, 0.55, 0.06, 0, 1, 0.16], 3),
+  );
+  g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  g.setAttribute(
+    "color",
+    new THREE.Float32BufferAttribute(
+      [0.55, 0.6, 0.5, 0.55, 0.6, 0.5, 0.82, 0.86, 0.78, 0.82, 0.86, 0.78, 1.08, 1.1, 0.95],
+      3,
+    ),
+  );
+  g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
   return g;
 })();
 function RumputHalus({ items, reduceMotion }: { items: Inst[]; reduceMotion: boolean }) {
   const { material, waktu } = useMemo(() => {
     const waktu = { value: 0 };
-    const m = new THREE.MeshStandardMaterial({ color: "#ffffff", flatShading: true, roughness: 1 });
+    const m = new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      vertexColors: true,
+      roughness: 1,
+      side: THREE.DoubleSide,
+    });
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = waktu;
+      // Kedua sisi helai memakai normal ke atas (tanpa dibalik), jadi tidak ada helai gelap.
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <normal_fragment_begin>",
+        "#include <normal_fragment_begin>\n  normal = normalize( vNormal );",
+      );
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uTime;").replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -367,8 +392,8 @@ function RumputHalus({ items, reduceMotion }: { items: Inst[]; reduceMotion: boo
             float fase = 0.0;
           #endif
           float k = position.y * position.y;
-          transformed.x += sin(uTime * 1.8 + fase) * 0.03 * k;
-          transformed.z += cos(uTime * 1.3 + fase) * 0.02 * k;`,
+          transformed.x += sin(uTime * 1.6 + fase) * 1.2 * k;
+          transformed.z += cos(uTime * 1.2 + fase) * 0.1 * k;`,
       );
     };
     m.customProgramCacheKey = () => "rumput-halus";
@@ -728,7 +753,6 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
     const bushes: Inst[] = [];
     const rocks: Inst[] = [];
     const flowers: Inst[] = [];
-    const tufts: Inst[] = [];
     const occupied = (x: number, z: number) => {
       // Hindari petak tanam, saung, kolam, papan nama.
       const inPlots = x > L.pos(1.5, 0).x && x < L.pos(W - 2.5, 0).x && z > L.pos(0, 0.5).z && z < L.pos(0, D - 1.5).z;
@@ -775,19 +799,6 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
       flowers.push({ p: [x, 0.06, z], s: [0.045, 0.045, 0.045], r: [0, r() * 3, 0], c });
       n++;
     }
-    for (let i = 0, n = 0; i < 400 && n < 40; i++) {
-      const [x, z] = rand();
-      if (occupied(x, z)) continue;
-      const h = 0.1 + r() * 0.12;
-      for (let b = 0; b < 3; b++)
-        tufts.push({
-          p: [x + (b - 1) * 0.035, h / 2, z + (r() - 0.5) * 0.04],
-          s: [0.03, h * (b === 1 ? 1 : 0.75), 0.03],
-          r: [(b - 1) * 0.3, r(), 0],
-          c: shade("#7fa83a", (r() - 0.5) * 0.1),
-        });
-      n++;
-    }
     // Cemara hias di tepi, seperti acuan diorama.
     const cemara: { p: [number, number, number]; s: number; c: number }[] = [];
     for (let i = 0, n = 0; i < 400 && n < Math.round((W + D) * 0.6); i++) {
@@ -795,6 +806,7 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
       const nearEdge = Math.abs(x) > W / 2 - 0.9 || Math.abs(z) > D / 2 - 0.8;
       if (!nearEdge || occupied(x, z) || cemara.some((c) => Math.hypot(c.p[0] - x, c.p[2] - z) < 0.45)) continue;
       if (Math.hypot(x - L.papan.x, z - L.papan.z) < 0.8) continue;
+      if (Math.hypot(x - L.kolam.x, z - L.kolam.z) < 1.15) continue;
       cemara.push({ p: [x, 0, z], s: 0.55 + r() * 0.5, c: n % 3 });
       n++;
     }
@@ -811,25 +823,42 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
         c: shade("#cdbf9f", (r() - 0.5) * 0.08),
       });
     }
-    // Rumput halus di setiap petak hijau (bukan di petak tanam, kolam, kanal).
+    // Rumput liar rimbun hanya di lahan yang tidak bisa ditanami: bukan petak tanam, jalan
+    // batu, kolam, kanal, lantai saung, papan nama, kayu bakar, dan ember. Kepadatan berpola
+    // (rumpun lebat dan agak jarang) supaya tidak seragam.
     const helai: Inst[] = [];
-    const nadaHelai = ["#a6cb4c", "#b9d95a", "#8fb83f", "#c4de6a", "#9cc246"];
-    const kanal = (x: number, z: number) => x > L.kolam.x && Math.abs(z - L.kolam.z) < 0.2;
+    const rg = seeded(W * 13 + D * 29);
+    const nadaHelai = ["#9cc73f", "#a9d24a", "#8fbf3a", "#b4d955", "#96c443"];
+    const plotX0 = L.pos(1.5, 0).x - 0.04;
+    const plotX1 = L.pos(W - 2.5, 0).x + 0.04;
+    const plotZ0 = L.pos(0, 0.5).z - 0.04;
+    const plotZ1 = L.pos(0, D - 2.5).z + 0.04;
+    const bebas = (x: number, z: number) => {
+      if (x > plotX0 && x < plotX1 && z > plotZ0 && z < plotZ1) return false;
+      if (Math.hypot(x - L.kolam.x, z - L.kolam.z) < 0.68) return false;
+      if (x > L.kolam.x && Math.abs(z - L.kolam.z) < 0.2) return false;
+      if (Math.abs(x - L.saung.x) < 0.78 && Math.abs(z - L.saung.z) < 0.66) return false;
+      if (Math.abs(x - L.saung.x) < 0.3 && z > L.saung.z && z < L.saung.z + 0.86) return false;
+      if (Math.hypot(x - L.papan.x, z - L.papan.z) < 0.08) return false;
+      if (Math.hypot(x - (L.saung.x + 0.2), z - (L.saung.z - 0.88)) < 0.28) return false;
+      if (Math.hypot(x - (L.saung.x - 0.5), z - (L.saung.z + 0.85)) < 0.12) return false;
+      return !jalan.some((j) => Math.abs(x - j.p[0]) < j.s![0] / 2 + 0.01 && Math.abs(z - j.p[2]) < j.s![2] / 2 + 0.01);
+    };
+    const lebat = (x: number, z: number) =>
+      0.8 + 0.2 * Math.sin(x * 2.1 + Math.sin(z * 1.3) * 1.5) * Math.cos(z * 1.7 - x * 0.6);
     for (let ix = 0; ix < W; ix++)
       for (let iz = 0; iz < D; iz++) {
         const p = pos(ix, iz);
         for (let b = 0; b < kebun.tampilan.rumputPerPetak; b++) {
-          const x = p.x + (r() - 0.5) * 0.96;
-          const z = p.z + (r() - 0.5) * 0.96;
-          const inPlots =
-            x > L.pos(1.5, 0).x && x < L.pos(W - 2.5, 0).x && z > L.pos(0, 0.5).z && z < L.pos(0, D - 1.5).z;
-          if (inPlots || Math.hypot(x - L.kolam.x, z - L.kolam.z) < 0.68 || kanal(x, z)) continue;
-          const h = 0.045 + r() * 0.06;
+          const x = p.x + (rg() - 0.5) * 0.99;
+          const z = p.z + (rg() - 0.5) * 0.99;
+          if (rg() > lebat(x, z) || !bebas(x, z)) continue;
+          const h = 0.06 + rg() * 0.07 + (lebat(x, z) - 0.8) * 0.1;
           helai.push({
             p: [x, 0, z],
-            s: [0.7 + r() * 0.6, h, 0.7 + r() * 0.6],
-            r: [(r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5],
-            c: nadaHelai[Math.floor(r() * nadaHelai.length)],
+            s: [0.018 + rg() * 0.012, h, 0.25],
+            r: [(rg() - 0.5) * 0.35, rg() * Math.PI * 2, (rg() - 0.5) * 0.35],
+            c: nadaHelai[Math.floor(rg() * nadaHelai.length)],
           });
         }
       }
@@ -845,7 +874,7 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
       jm.titik.push(...j.titik);
       n++;
     }
-    return { bushes, rocks, flowers, tufts, cemara, jalan, helai, jm };
+    return { bushes, rocks, flowers, cemara, jalan, helai, jm };
   }, [W, D, L, pos]);
 
   // Pagar kayu di tepi belakang kanan.
@@ -879,7 +908,6 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
       <Instanced geo={G.ico} material={mat("#ffffff")} items={decor.bushes} />
       <Instanced geo={G.dodeca} material={mat("#ffffff")} items={decor.rocks} />
       <Instanced geo={G.ico} material={mat("#ffffff")} items={decor.flowers} cast={false} />
-      <Instanced geo={G.box} material={mat("#ffffff")} items={decor.tufts} cast={false} />
       <Instanced geo={G.box} material={mat("#ffffff")} items={decor.jalan} cast={false} />
       <RumputHalus items={decor.helai} reduceMotion={reduceMotion} />
       <Instanced geo={G.box} material={mat("#ffffff")} items={decor.jm.tangkai} cast={false} />
