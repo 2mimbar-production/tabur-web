@@ -107,3 +107,93 @@ export function zTexture() {
     x.fillText("Z", 64, 68);
   });
 }
+
+// ── Tekstur kayu dan jerami (dibuat sekali, dipakai bersama) ──
+let seratKayu: { v: THREE.CanvasTexture; h: THREE.CanvasTexture } | null = null;
+/** Serat kayu abu-abu terang: dikalikan warna material, jadi satu tekstur cukup untuk semua kayu. */
+function teksturKayu() {
+  if (seratKayu) return seratKayu;
+  const draw = (x: CanvasRenderingContext2D) => {
+    const r = seeded(4242);
+    x.fillStyle = "#f2f2f2";
+    x.fillRect(0, 0, 64, 256);
+    // Serat memanjang, bergelombang pelan.
+    for (let i = 0; i < 26; i++) {
+      const x0 = r() * 64;
+      const g = 150 + Math.floor(r() * 70);
+      x.strokeStyle = `rgb(${g},${g},${g})`;
+      x.lineWidth = 0.8 + r() * 2.2;
+      x.beginPath();
+      for (let y = 0; y <= 256; y += 16) x.lineTo(x0 + Math.sin(y * 0.03 + i) * (1 + r() * 2), y);
+      x.stroke();
+    }
+    // Mata kayu.
+    for (let k = 0; k < 3; k++) {
+      const cx = 8 + r() * 48;
+      const cy = 20 + r() * 216;
+      for (let j = 3; j > 0; j--) {
+        const g = 120 + j * 25;
+        x.fillStyle = `rgb(${g},${g},${g})`;
+        x.beginPath();
+        x.ellipse(cx, cy, j * 1.6, j * 4, 0, 0, Math.PI * 2);
+        x.fill();
+      }
+    }
+  };
+  const v = canvasTexture(64, 256, draw);
+  v.wrapS = v.wrapT = THREE.RepeatWrapping;
+  const h = canvasTexture(64, 256, draw);
+  h.wrapS = h.wrapT = THREE.RepeatWrapping;
+  h.center.set(0.5, 0.5);
+  h.rotation = Math.PI / 2; // untuk balok mendatar (palang pagar, papan lantai)
+  seratKayu = { v, h };
+  return seratKayu;
+}
+
+/** Material kayu bertekstur serat. `arah` "h" untuk balok mendatar. */
+const kayuCache = new Map<string, THREE.MeshStandardMaterial>();
+export function woodMat(color: string, arah: "v" | "h" = "v") {
+  const key = color + arah;
+  let m = kayuCache.get(key);
+  if (!m) {
+    const t = teksturKayu();
+    // Warna sedikit dicerahkan karena tekstur (abu terang) menggelapkan hasil kali.
+    m = new THREE.MeshStandardMaterial({
+      color: shade(color, 0.05),
+      map: arah === "v" ? t.v : t.h,
+      flatShading: true,
+      roughness: 0.95,
+      metalness: 0,
+    });
+    kayuCache.set(key, m);
+  }
+  return m;
+}
+
+let jerami: THREE.CanvasTexture | null = null;
+/** Jerami atap saung: helai-helai memanjang dari puncak ke tepi, berlapis. */
+export function teksturJerami() {
+  if (jerami) return jerami;
+  jerami = canvasTexture(128, 128, (x) => {
+    const r = seeded(808);
+    x.fillStyle = "#d8a956";
+    x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 420; i++) {
+      const c = ["#f0cd7c", "#c9913e", "#e3b864", "#b07a32", "#f6dc96"][Math.floor(r() * 5)]!;
+      x.strokeStyle = c;
+      x.lineWidth = 0.6 + r() * 1.2;
+      const x0 = r() * 128;
+      const y0 = r() * 128;
+      x.beginPath();
+      x.moveTo(x0, y0);
+      x.lineTo(x0 + (r() - 0.5) * 3, y0 + 10 + r() * 22);
+      x.stroke();
+    }
+    // Garis lapisan ikatan.
+    x.fillStyle = "rgba(110,70,25,.35)";
+    for (const y of [42, 86]) x.fillRect(0, y, 128, 2);
+  });
+  jerami.wrapS = jerami.wrapT = THREE.RepeatWrapping;
+  jerami.repeat.set(4, 1);
+  return jerami;
+}

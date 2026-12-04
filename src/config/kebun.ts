@@ -36,6 +36,8 @@ export const kebun = {
   },
   /** Kamera kebun 3D: batas zoom relatif terhadap ukuran awal, dan sudut pandang. */
   kamera: { zoomMin: 0.7, zoomMax: 2.4 },
+  /** Detail tampilan kebun 3D (turunkan bila berat di HP). */
+  tampilan: { rumputPerPetak: 36 },
 } as const;
 
 export type PlantShape = "round" | "palm" | "vine" | "ground";

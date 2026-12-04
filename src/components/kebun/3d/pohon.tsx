@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { kebun } from "@/config/kebun";
 import type { TreeView } from "@/features/kebun/service";
-import { clamp01, easeOutElastic, hashStr, mat, seeded, shade } from "./bahan";
+import { clamp01, easeOutElastic, hashStr, mat, seeded, shade, woodMat } from "./bahan";
 
 type V3 = [number, number, number];
 
@@ -45,7 +45,7 @@ function Fruits({ t, at, r }: { t: TreeView; at: V3[]; r: number }) {
   );
 }
 
-const trunk = () => mat("#8a5a33");
+const trunk = () => woodMat("#8a5a33");
 
 /** Titik buah di permukaan tajuk (berbenih). */
 function fruitPoints(seed: number, n: number, center: V3, rad: V3): V3[] {
@@ -240,7 +240,7 @@ function Palm({ t, canopy }: { t: TreeView; canopy: React.RefObject<THREE.Group 
           position={[Math.sin(s * 0.35) * 0.06, 0.1 + s * 0.2, 0]}
           rotation={[0, s * 0.4, -0.06]}
           castShadow
-          material={mat(s % 2 ? "#a06f42" : "#8f6038")}
+          material={woodMat(s % 2 ? "#a06f42" : "#8f6038")}
         >
           <cylinderGeometry args={[0.065 - s * 0.004, 0.085 - s * 0.004, 0.21, 6]} />
         </mesh>
@@ -277,7 +277,8 @@ function Palm({ t, canopy }: { t: TreeView; canopy: React.RefObject<THREE.Group 
 function Vine({ t, canopy }: { t: TreeView; canopy: React.RefObject<THREE.Group | null> }) {
   const leaf = t.type.leafColor;
   const light = shade(leaf, 0.08);
-  const w = mat("#8a5a33");
+  const w = woodMat("#8a5a33");
+  const wh = woodMat("#8a5a33", "h");
   const grapes: V3[] = [];
   for (const cx of [-0.18, 0.14])
     for (const [x, y, z] of [
@@ -297,10 +298,10 @@ function Vine({ t, canopy }: { t: TreeView; canopy: React.RefObject<THREE.Group 
           <boxGeometry args={[0.06, 0.86, 0.06]} />
         </mesh>
       ))}
-      <mesh position={[0, 0.86, 0]} castShadow material={w}>
+      <mesh position={[0, 0.86, 0]} castShadow material={wh}>
         <boxGeometry args={[0.84, 0.05, 0.05]} />
       </mesh>
-      <mesh position={[0, 0.6, 0]} castShadow material={w}>
+      <mesh position={[0, 0.6, 0]} castShadow material={wh}>
         <boxGeometry args={[0.7, 0.035, 0.035]} />
       </mesh>
       <group ref={canopy}>

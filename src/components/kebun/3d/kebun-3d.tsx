@@ -2,9 +2,9 @@
 /* eslint-disable react-hooks/immutability -- objek three.js (kamera, tekstur) memang dimutasi per frame, di luar state React */
 
 /**
- * Kebun Tabur 3D low poly (keputusan #77, #81): diorama pulau di atas meja dengan awan
- * seperti kapas. Kamera ortografis isometrik yang bisa diputar dan di-zoom (tanpa geser),
- * cahaya matahari hangat berkontras tinggi dengan bayangan lembut.
+ * Kebun Tabur 3D low poly (keputusan #77, #81, #83): diorama pulau di atas meja dengan
+ * awan seperti kapas yang melayang tinggi. Kamera ortografis isometrik yang bisa diputar
+ * dan di-zoom (tanpa geser), cahaya pagi: matahari rendah keemasan, bayangan panjang.
  * Props sama dengan cadangan 2D (`../kebun-2d.tsx`), jadi keduanya bisa saling ganti.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,8 +19,8 @@ import { Pekerja } from "./pekerja";
 import { Pulau, TEBING, layout, type Layout } from "./pulau";
 
 const ISO_POLAR = 0.9553; // atan(√2): sudut isometrik
-/** Latar & meja: biru-abu kalem supaya diorama menonjol (kontras seperti acuan). */
-const LATAR = { atas: "#5d727b", bawah: "#7f939b", meja: "#6e8189", kabut: "#73878f" };
+/** Latar & meja: biru-abu kalem supaya diorama menonjol; bagian bawah sedikit hangat (pagi). */
+const LATAR = { atas: "#5a6f7f", bawah: "#8f9a98", meja: "#6e8189", kabut: "#7a8a8e" };
 
 // ── Kamera & kontrol ────────────────────────────────────
 function Kamera({ L, interactive, onAzimuth }: { L: Layout; interactive: boolean; onAzimuth: (a: number) => void }) {
@@ -158,25 +158,22 @@ function Awan({
   useFrame(({ clock }) => {
     if (reduceMotion || !ref.current) return;
     ref.current.position.x = at[0] + Math.sin(clock.elapsedTime * speed + seed) * 0.8;
-    ref.current.position.y = at[1] + Math.sin(clock.elapsedTime * speed * 1.7 + seed) * 0.06;
+    ref.current.position.y = at[1] + Math.sin(clock.elapsedTime * speed * 2.2 + seed) * 0.14;
   });
   return (
     <group ref={ref} position={at} scale={s}>
       {puffs.map((p, i) => (
-        <mesh
-          key={i}
-          position={p.p}
-          scale={[p.r * 1.15, p.r, p.r]}
-          geometry={BOLA}
-          material={bahanKapas()}
-          castShadow
-        />
+        <mesh key={i} position={p.p} scale={[p.r * 1.15, p.r, p.r]} geometry={BOLA} material={bahanKapas()} />
       ))}
     </group>
   );
 }
 
-/** Awan latar ikut berputar bersama kamera supaya selalu di belakang; awan depan rendah di dekat meja. */
+/**
+ * Awan melayang tinggi di atas diorama (tidak sejajar daratan). Ikut berputar bersama
+ * kamera supaya selalu di belakang dan di samping, tidak pernah menutupi kebun.
+ * Sumbu lokal: +z menghadap kamera, −z ke belakang.
+ */
 function AwanAwan({
   azimuth,
   reduceMotion,
@@ -190,38 +187,21 @@ function AwanAwan({
   useFrame(() => {
     if (ref.current) ref.current.rotation.y = azimuth.current;
   });
-  const R = Math.max(L.W, L.D) * 0.75 + 2.5;
+  const R = Math.max(L.W, L.D) * 0.5;
   return (
-    <>
-      <group ref={ref}>
-        {/* Di proyeksi isometrik benda jauh tampak lebih tinggi; turunkan sebanding. */}
-        <group position={[0, -R * 0.707, -R]}>
-          <Awan at={[-R * 0.75, 1.6, 0]} s={1.2} seed={11} reduceMotion={reduceMotion} speed={0.12} />
-          <Awan at={[R * 0.7, 2.4, -1]} s={1} seed={23} reduceMotion={reduceMotion} speed={0.09} />
-        </group>
-      </group>
-      <Awan
-        at={[L.W / 2 + 0.9, -TEBING + 0.4, -L.D / 2 + 0.4]}
-        s={0.75}
-        seed={5}
-        reduceMotion={reduceMotion}
-        speed={0.1}
-      />
-      <Awan
-        at={[-L.W / 2 - 0.2, -TEBING + 0.3, L.D / 2 + 0.6]}
-        s={0.6}
-        seed={8}
-        reduceMotion={reduceMotion}
-        speed={0.13}
-      />
-    </>
+    <group ref={ref}>
+      <Awan at={[-R * 1.05, 2.5, -R * 0.8]} s={0.9} seed={11} reduceMotion={reduceMotion} speed={0.12} />
+      <Awan at={[R * 0.9, 2.9, -R * 1.0]} s={0.8} seed={23} reduceMotion={reduceMotion} speed={0.09} />
+      <Awan at={[R * 1.25, 2.2, -R * 0.1]} s={0.6} seed={5} reduceMotion={reduceMotion} speed={0.1} />
+      <Awan at={[-R * 1.3, 1.9, R * 0.2]} s={0.55} seed={8} reduceMotion={reduceMotion} speed={0.13} />
+    </group>
   );
 }
 
-// ── Cahaya: kontras tinggi, matahari hangat dari kiri atas ──
+// ── Cahaya pagi: matahari rendah keemasan dari kiri, bayangan panjang ──
 function Cahaya({ L }: { L: Layout }) {
   const sun = useRef<THREE.DirectionalLight>(null);
-  const half = Math.max(L.W, L.D) * 0.8 + 2;
+  const half = Math.max(L.W, L.D) * 0.9 + 3;
   useEffect(() => {
     const s = sun.current;
     if (!s) return;
@@ -236,12 +216,13 @@ function Cahaya({ L }: { L: Layout }) {
   }, [half]);
   return (
     <>
-      <hemisphereLight args={["#e4eeff", "#6a6448", 0.9]} />
+      <hemisphereLight args={["#d6e2f5", "#5d5444", 0.85]} />
+      {/* Ketinggian matahari ±24°: cahaya pagi, bayangan memanjang. */}
       <directionalLight
         ref={sun}
-        position={[-9, 13, 6]}
-        intensity={3.4}
-        color="#ffe6bd"
+        position={[-14, 7, 6]}
+        intensity={3.2}
+        color="#ffc98c"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
@@ -249,8 +230,8 @@ function Cahaya({ L }: { L: Layout }) {
         shadow-radius={3}
       />
       {/* Cahaya isi dingin dari sisi berlawanan */}
-      <directionalLight position={[10, 6, 8]} intensity={0.9} color="#b9d0ff" />
-      <ambientLight intensity={0.08} />
+      <directionalLight position={[10, 6, 8]} intensity={0.75} color="#a9c2ff" />
+      <ambientLight intensity={0.1} />
     </>
   );
 }
@@ -306,7 +287,7 @@ export default function Kebun3D(p: KebunProps) {
       gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.0;
+        gl.toneMappingExposure = 1.08;
         setReady(true);
       }}
       onPointerMissed={() => p.onSelect(null)}

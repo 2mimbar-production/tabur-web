@@ -2,15 +2,17 @@
 /* eslint-disable react-hooks/immutability -- objek three.js (kamera, tekstur) memang dimutasi per frame, di luar state React */
 
 /**
- * Pulau melayang low poly: hamparan rumput berpetak, tebing tanah-batu yang meruncing ke
- * bawah, rumput menjuntai di tepi, saung, kolam dengan air terjun, pagar, papan nama,
- * semak, batu, dan bunga. Semua prosedural dan berbenih (bentuknya sama setiap kali dimuat).
+ * Diorama pulau low poly di atas meja: hamparan rumput berpetak dengan rumput halus,
+ * dinding balok batu, rumput menjuntai di tepi, saung beratap jerami, kolam dengan air
+ * terjun, pagar dan kayu bertekstur serat, papan nama, semak, batu, bunga, jamur,
+ * kayu bakar, ember, dan kupu-kupu. Semua prosedural dan berbenih (bentuknya sama setiap kali dimuat).
  */
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { plotToCell } from "@/features/kebun/rules";
-import { canvasTexture, mat, seeded, shade } from "./bahan";
+import { kebun } from "@/config/kebun";
+import { canvasTexture, mat, seeded, shade, teksturJerami, woodMat } from "./bahan";
 
 // ── Tata letak ──────────────────────────────────────────
 /**
@@ -143,11 +145,51 @@ const G = {
 };
 
 // ── Bagian-bagian pulau ─────────────────────────────────
+/** Rumbai jerami yang menjuntai di tepi atap (persegi, setengah sisi `half`). */
+function rumbai(half: number, y: number, seed: number): Inst[] {
+  const r = seeded(seed);
+  const out: Inst[] = [];
+  const edge = (fx: (t: number) => [number, number], ry: number) => {
+    for (let t = -half; t < half; t += 0.035 + r() * 0.03) {
+      const [x, z] = fx(t);
+      const h = 0.07 + r() * 0.09;
+      out.push({
+        p: [x, y - h / 2 + 0.02, z],
+        s: [0.045 + r() * 0.03, h, 0.02],
+        r: [(r() - 0.5) * 0.25, ry, (r() - 0.5) * 0.25],
+        c: ["#e7bf6c", "#d3a24f", "#c18c3e", "#f0d088"][Math.floor(r() * 4)],
+      });
+    }
+  };
+  edge((t) => [t, half], 0);
+  edge((t) => [t, -half], 0);
+  edge((t) => [half, t], Math.PI / 2);
+  edge((t) => [-half, t], Math.PI / 2);
+  return out;
+}
+
+/** Atap jerami tiga lapis, tiap lapis berumbai. */
+const LAPIS_ATAP = [
+  { y: 1.34, r: 1.24, h: 0.34 },
+  { y: 1.58, r: 0.92, h: 0.46 },
+  { y: 1.86, r: 0.56, h: 0.42 },
+];
+
 function Saung({ at }: { at: THREE.Vector3 }) {
-  const wood = mat("#8b5a31");
-  const woodL = mat("#a7713f");
-  const roof = mat("#d9a24f");
-  const roofD = mat("#b9833a");
+  const wood = woodMat("#8b5a31");
+  const woodH = woodMat("#8b5a31", "h");
+  const atap = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({
+      map: teksturJerami(),
+      color: "#ffffff",
+      flatShading: true,
+      roughness: 1,
+      side: THREE.DoubleSide,
+    });
+    return m;
+  }, []);
+  const lapis = LAPIS_ATAP;
+  const fringe = useMemo(() => lapis.flatMap((l, i) => rumbai(l.r * 0.707, l.y - l.h / 2, 31 + i)), [lapis]);
   const posts: [number, number][] = [
     [-0.62, -0.5],
     [0.62, -0.5],
@@ -158,35 +200,44 @@ function Saung({ at }: { at: THREE.Vector3 }) {
     <group position={[at.x, 0, at.z]} rotation={[0, 0.06, 0]}>
       {posts.map(([x, z], i) => (
         <mesh key={i} position={[x, 0.62, z]} castShadow material={wood}>
-          <boxGeometry args={[0.1, 1.24, 0.1]} />
+          <cylinderGeometry args={[0.05, 0.06, 1.24, 6]} />
         </mesh>
       ))}
       {/* Lantai panggung */}
-      <mesh position={[0, 0.32, 0]} castShadow receiveShadow material={woodL}>
+      <mesh position={[0, 0.32, 0]} castShadow receiveShadow material={woodH}>
         <boxGeometry args={[1.45, 0.08, 1.2]} />
       </mesh>
       {[-0.42, -0.14, 0.14, 0.42].map((z, i) => (
-        <mesh key={i} position={[0, 0.365, z]} receiveShadow material={mat(i % 2 ? "#b37b45" : "#a7713f")}>
+        <mesh key={i} position={[0, 0.365, z]} receiveShadow material={woodMat(i % 2 ? "#b37b45" : "#a7713f", "h")}>
           <boxGeometry args={[1.42, 0.02, 0.26]} />
         </mesh>
       ))}
       {/* Tangga */}
-      <mesh position={[0, 0.14, 0.72]} castShadow material={wood}>
+      <mesh position={[0, 0.14, 0.72]} castShadow material={woodH}>
         <boxGeometry args={[0.45, 0.06, 0.2]} />
       </mesh>
-      {/* Pagar belakang */}
-      <mesh position={[0, 0.6, -0.5]} castShadow material={wood}>
+      {/* Pagar belakang dan balok atas */}
+      <mesh position={[0, 0.6, -0.5]} castShadow material={woodH}>
         <boxGeometry args={[1.3, 0.06, 0.06]} />
       </mesh>
-      {/* Atap bertingkat */}
-      <mesh position={[0, 1.32, 0]} rotation={[0, Math.PI / 4, 0]} castShadow material={roofD}>
-        <coneGeometry args={[1.18, 0.22, 4, 1, true]} />
+      {[-0.5, 0.5].map((z) => (
+        <mesh key={z} position={[0, 1.2, z]} castShadow material={woodH}>
+          <boxGeometry args={[1.36, 0.07, 0.07]} />
+        </mesh>
+      ))}
+      {/* Atap jerami */}
+      {lapis.map((l, i) => (
+        <mesh key={i} position={[0, l.y, 0]} rotation={[0, Math.PI / 4, 0]} castShadow receiveShadow material={atap}>
+          <coneGeometry args={[l.r, l.h, 4, 1, i < 2]} />
+        </mesh>
+      ))}
+      <Instanced geo={G.box} material={mat("#ffffff")} items={fringe} cast={false} />
+      {/* Ikatan jerami di puncak */}
+      <mesh position={[0, 2.1, 0]} castShadow material={mat("#c18c3e")}>
+        <coneGeometry args={[0.07, 0.14, 5]} />
       </mesh>
-      <mesh position={[0, 1.55, 0]} rotation={[0, Math.PI / 4, 0]} castShadow material={roof}>
-        <coneGeometry args={[1.08, 0.62, 4]} />
-      </mesh>
-      <mesh position={[0, 1.9, 0]} castShadow material={roofD}>
-        <boxGeometry args={[0.1, 0.12, 0.1]} />
+      <mesh position={[0, 2.03, 0]} material={mat("#7a4c22")}>
+        <cylinderGeometry args={[0.075, 0.075, 0.03, 6]} />
       </mesh>
       {/* Tikar */}
       <mesh position={[0.15, 0.385, 0.05]} receiveShadow material={mat("#c9b27a")}>
@@ -194,6 +245,160 @@ function Saung({ at }: { at: THREE.Vector3 }) {
       </mesh>
     </group>
   );
+}
+
+/** Tumpukan kayu bakar (3-2-1 batang). */
+function KayuBakar({ at }: { at: [number, number, number] }) {
+  const logs: [number, number][] = [
+    [-0.13, 0.06],
+    [0, 0.06],
+    [0.13, 0.06],
+    [-0.065, 0.17],
+    [0.065, 0.17],
+    [0, 0.28],
+  ];
+  return (
+    <group position={at} rotation={[0, 0.2, 0]}>
+      {logs.map(([x, y], i) => (
+        <mesh
+          key={i}
+          position={[x, y, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          castShadow
+          material={woodMat(i % 2 ? "#8f6038" : "#a06f42")}
+        >
+          <cylinderGeometry args={[0.06, 0.06, 0.42, 6]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Ember kayu berisi air. */
+function Ember({ at }: { at: [number, number, number] }) {
+  return (
+    <group position={at}>
+      <mesh position={[0, 0.08, 0]} castShadow material={woodMat("#9a6a3c")}>
+        <cylinderGeometry args={[0.1, 0.08, 0.16, 8]} />
+      </mesh>
+      {[0.04, 0.12].map((y) => (
+        <mesh key={y} position={[0, y, 0]} material={mat("#4a4038", { roughness: 0.5 })}>
+          <cylinderGeometry args={[0.1 - (0.12 - y) * 0.12, 0.1 - (0.12 - y) * 0.12, 0.018, 8]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.15, 0]} material={mat("#5cc0e8", { roughness: 0.25 })}>
+        <cylinderGeometry args={[0.088, 0.088, 0.01, 8]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Kupu-kupu kecil terbang berkeliling di atas rumput. */
+function KupuKupu({
+  center,
+  color,
+  seed,
+  reduceMotion,
+}: {
+  center: [number, number, number];
+  color: string;
+  seed: number;
+  reduceMotion: boolean;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  const kiri = useRef<THREE.Mesh>(null);
+  const kanan = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const g = ref.current;
+    if (reduceMotion || !g) return;
+    const t = clock.elapsedTime * 0.45 + seed;
+    const x = center[0] + Math.sin(t) * 1.1 + Math.sin(t * 2.3) * 0.25;
+    const z = center[2] + Math.sin(t * 0.8 + 1) * 0.9;
+    const y = center[1] + 0.35 + Math.sin(t * 5) * 0.08;
+    const dx = x - g.position.x;
+    const dz = z - g.position.z;
+    if (dx || dz) g.rotation.y = Math.atan2(dx, dz);
+    g.position.set(x, y, z);
+    const f = Math.sin(clock.elapsedTime * 22 + seed) * 0.9;
+    if (kiri.current) kiri.current.rotation.z = 0.2 + f;
+    if (kanan.current) kanan.current.rotation.z = -0.2 - f;
+  });
+  const sayap = mat(color, { side: THREE.DoubleSide });
+  return (
+    <group ref={ref} position={[center[0], center[1] + 0.3, center[2]]} scale={0.9}>
+      <mesh material={mat("#3a2a1a")}>
+        <boxGeometry args={[0.012, 0.012, 0.06]} />
+      </mesh>
+      <group ref={kiri}>
+        <mesh position={[0.03, 0, 0]} material={sayap}>
+          <boxGeometry args={[0.055, 0.004, 0.05]} />
+        </mesh>
+      </group>
+      <group ref={kanan}>
+        <mesh position={[-0.03, 0, 0]} material={sayap}>
+          <boxGeometry args={[0.055, 0.004, 0.05]} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Rumput halus: ribuan helai tipis di atas petak hijau (instancing), bergoyang pelan
+ * lewat shader. Kepadatan di `kebun.tampilan.rumputPerPetak`.
+ */
+const HELAI = (() => {
+  const g = new THREE.ConeGeometry(0.011, 1, 3, 1);
+  g.translate(0, 0.5, 0);
+  return g;
+})();
+function RumputHalus({ items, reduceMotion }: { items: Inst[]; reduceMotion: boolean }) {
+  const { material, waktu } = useMemo(() => {
+    const waktu = { value: 0 };
+    const m = new THREE.MeshStandardMaterial({ color: "#ffffff", flatShading: true, roughness: 1 });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = waktu;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uTime;").replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            float fase = instanceMatrix[3].x * 2.3 + instanceMatrix[3].z * 1.7;
+          #else
+            float fase = 0.0;
+          #endif
+          float k = position.y * position.y;
+          transformed.x += sin(uTime * 1.8 + fase) * 0.03 * k;
+          transformed.z += cos(uTime * 1.3 + fase) * 0.02 * k;`,
+      );
+    };
+    m.customProgramCacheKey = () => "rumput-halus";
+    return { material: m, waktu };
+  }, []);
+  useFrame(({ clock }) => {
+    if (!reduceMotion) waktu.value = clock.elapsedTime;
+  });
+  return <Instanced geo={HELAI} material={material} items={items} cast={false} />;
+}
+
+/** Jamur kecil bertopi merah di dekat tepi. */
+function jamur(r: () => number, x: number, z: number): { tangkai: Inst[]; topi: Inst[]; titik: Inst[] } {
+  const tangkai: Inst[] = [];
+  const topi: Inst[] = [];
+  const titik: Inst[] = [];
+  for (let i = 0; i < 3; i++) {
+    const s = 0.5 + r() * 0.6;
+    const px = x + (r() - 0.5) * 0.2;
+    const pz = z + (r() - 0.5) * 0.2;
+    tangkai.push({ p: [px, 0.04 * s, pz], s: [0.025 * s, 0.08 * s, 0.025 * s], c: "#f1e8d4" });
+    topi.push({
+      p: [px, 0.09 * s, pz],
+      s: [0.06 * s, 0.05 * s, 0.06 * s],
+      r: [0, r() * 3, 0],
+      c: i ? "#d8452f" : "#c23a28",
+    });
+    titik.push({ p: [px + 0.02 * s, 0.11 * s, pz + 0.01 * s], s: [0.012 * s, 0.006 * s, 0.012 * s], c: "#ffffff" });
+  }
+  return { tangkai, topi, titik };
 }
 
 function Kolam({ at, reduceMotion, W }: { at: THREE.Vector3; reduceMotion: boolean; W: number }) {
@@ -342,7 +547,7 @@ function PapanNama({ at, name }: { at: THREE.Vector3; name: string }) {
   );
   return (
     <group position={[at.x, 0, at.z]} rotation={[0, Math.PI / 4, 0]}>
-      <mesh position={[0, 0.3, 0]} castShadow material={mat("#7b4f2a")}>
+      <mesh position={[0, 0.3, 0]} castShadow material={woodMat("#7b4f2a")}>
         <boxGeometry args={[0.07, 0.6, 0.07]} />
       </mesh>
       <mesh position={[0, 0.62, 0]} castShadow>
@@ -388,10 +593,10 @@ export function PohonHias({
   });
   return (
     <group position={at} scale={scale}>
-      <mesh position={[0, 0.45, 0]} castShadow material={mat("#7b4f2a")}>
+      <mesh position={[0, 0.45, 0]} castShadow material={woodMat("#7b4f2a")}>
         <cylinderGeometry args={[0.09, 0.15, 0.9, 6]} />
       </mesh>
-      <mesh position={[0.12, 0.75, 0]} rotation={[0, 0, -0.8]} castShadow material={mat("#7b4f2a")}>
+      <mesh position={[0.12, 0.75, 0]} rotation={[0, 0, -0.8]} castShadow material={woodMat("#7b4f2a")}>
         <cylinderGeometry args={[0.04, 0.06, 0.4, 5]} />
       </mesh>
       <group ref={ref}>
@@ -422,7 +627,7 @@ function CemaraHias({ at, scale, nada }: { at: [number, number, number]; scale: 
   const [a, b] = NADA_CEMARA[nada]!;
   return (
     <group position={at} scale={scale}>
-      <mesh position={[0, 0.12, 0]} castShadow material={mat("#6b4a2e")}>
+      <mesh position={[0, 0.12, 0]} castShadow material={woodMat("#6b4a2e")}>
         <cylinderGeometry args={[0.04, 0.06, 0.24, 5]} />
       </mesh>
       {[
@@ -606,8 +811,42 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
         c: shade("#cdbf9f", (r() - 0.5) * 0.08),
       });
     }
-    return { bushes, rocks, flowers, tufts, cemara, jalan };
-  }, [W, D, L]);
+    // Rumput halus di setiap petak hijau (bukan di petak tanam, kolam, kanal).
+    const helai: Inst[] = [];
+    const nadaHelai = ["#a6cb4c", "#b9d95a", "#8fb83f", "#c4de6a", "#9cc246"];
+    const kanal = (x: number, z: number) => x > L.kolam.x && Math.abs(z - L.kolam.z) < 0.2;
+    for (let ix = 0; ix < W; ix++)
+      for (let iz = 0; iz < D; iz++) {
+        const p = pos(ix, iz);
+        for (let b = 0; b < kebun.tampilan.rumputPerPetak; b++) {
+          const x = p.x + (r() - 0.5) * 0.96;
+          const z = p.z + (r() - 0.5) * 0.96;
+          const inPlots =
+            x > L.pos(1.5, 0).x && x < L.pos(W - 2.5, 0).x && z > L.pos(0, 0.5).z && z < L.pos(0, D - 1.5).z;
+          if (inPlots || Math.hypot(x - L.kolam.x, z - L.kolam.z) < 0.68 || kanal(x, z)) continue;
+          const h = 0.045 + r() * 0.06;
+          helai.push({
+            p: [x, 0, z],
+            s: [0.7 + r() * 0.6, h, 0.7 + r() * 0.6],
+            r: [(r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5],
+            c: nadaHelai[Math.floor(r() * nadaHelai.length)],
+          });
+        }
+      }
+    // Jamur kecil di dekat tepi (2 rumpun).
+    const jm = { tangkai: [] as Inst[], topi: [] as Inst[], titik: [] as Inst[] };
+    for (let i = 0, n = 0; i < 300 && n < 2; i++) {
+      const [x, z] = rand();
+      const nearEdge = Math.abs(x) > W / 2 - 0.7 || Math.abs(z) > D / 2 - 0.6;
+      if (!nearEdge || occupied(x, z) || cemara.some((c) => Math.hypot(c.p[0] - x, c.p[2] - z) < 0.35)) continue;
+      const j = jamur(r, x, z);
+      jm.tangkai.push(...j.tangkai);
+      jm.topi.push(...j.topi);
+      jm.titik.push(...j.titik);
+      n++;
+    }
+    return { bushes, rocks, flowers, tufts, cemara, jalan, helai, jm };
+  }, [W, D, L, pos]);
 
   // Pagar kayu di tepi belakang kanan.
   const fence = useMemo(() => {
@@ -642,12 +881,31 @@ export function Pulau({ L, name, reduceMotion }: { L: Layout; name: string; redu
       <Instanced geo={G.ico} material={mat("#ffffff")} items={decor.flowers} cast={false} />
       <Instanced geo={G.box} material={mat("#ffffff")} items={decor.tufts} cast={false} />
       <Instanced geo={G.box} material={mat("#ffffff")} items={decor.jalan} cast={false} />
+      <RumputHalus items={decor.helai} reduceMotion={reduceMotion} />
+      <Instanced geo={G.box} material={mat("#ffffff")} items={decor.jm.tangkai} cast={false} />
+      <Instanced geo={G.cone5} material={mat("#ffffff")} items={decor.jm.topi} />
+      <Instanced geo={G.box} material={mat("#ffffff")} items={decor.jm.titik} cast={false} />
       {decor.cemara.map((c, i) => (
         <CemaraHias key={i} at={c.p} scale={c.s} nada={c.c} />
       ))}
-      <Instanced geo={G.box} material={mat("#8b5a31")} items={fence.posts} />
-      <Instanced geo={G.box} material={mat("#a7713f")} items={fence.rails} />
+      <Instanced geo={G.box} material={woodMat("#8b5a31")} items={fence.posts} />
+      <Instanced geo={G.box} material={woodMat("#a7713f", "h")} items={fence.rails} />
       <Saung at={L.saung} />
+      <KayuBakar at={[L.saung.x + 0.2, 0, L.saung.z - 0.88]} />
+      <Ember at={[L.saung.x - 0.5, 0, L.saung.z + 0.85]} />
+      {[
+        { c: "#fff6d8", s: 1 },
+        { c: "#ffd24a", s: 2 },
+        { c: "#f39a4a", s: 3 },
+      ].map((k, i) => (
+        <KupuKupu
+          key={i}
+          center={[(i - 1) * (W / 3), 0, (i % 2 ? -1 : 1) * (D / 4)]}
+          color={k.c}
+          seed={k.s * 2.1}
+          reduceMotion={reduceMotion}
+        />
+      ))}
       <Kolam at={L.kolam} reduceMotion={reduceMotion} W={W} />
       <AirTerjun x={W / 2} z={L.kolam.z} reduceMotion={reduceMotion} />
       <PapanNama at={L.papan} name={name} />
