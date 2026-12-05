@@ -56,6 +56,8 @@ export async function kelasKelompok() {
       title: classes.title,
       cycleNo: classes.cycleNo,
       status: classes.status,
+      phase: classes.phase,
+      phaseStartedAt: classes.phaseStartedAt,
       peserta: sql<number>`(select count(*)::int from ${enrollments} e where e.class_id = "classes"."id")`,
       kelompok: sql<number>`(select count(*)::int from ${groups} g where g.class_id = "classes"."id")`,
       belum: sql<number>`(select count(*)::int from ${enrollments} e where e.class_id = "classes"."id" and e.group_id is null)`,

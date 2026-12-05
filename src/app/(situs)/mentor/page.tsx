@@ -3,6 +3,7 @@ import { requireCapability } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { k } from "@/content/kamus";
 import { program } from "@/config/program";
+import { FASE_KURASI } from "@/config/fase";
 import { mentorGroups } from "@/features/kurasi/service";
 import { groupStage } from "@/features/kurasi/rules";
 import { mentorPickAction, noteAction, sendToPengampuAction } from "@/features/kurasi/actions";
@@ -81,6 +82,16 @@ export default async function MentorDashboard() {
         const locked = g.status !== "berjalan";
         const stage = groupStage(g.status, g.classDecided);
         const missing = g.members.filter((m) => !m.note.trim()).length;
+        // Kirim hanya saat Fase Kurasi dan semua karya kelas kelompok sudah diperiksa (keputusan #104, C4).
+        const belumDiperiksa = g.members.flatMap((m) => m.works).filter((w) => w.reviewStatus === "menunggu").length;
+        const bukanKurasi = g.cls.phase !== FASE_KURASI;
+        const alasan = bukanKurasi
+          ? k.fase.errors.bukanKurasi
+          : belumDiperiksa > 0
+            ? k.fase.errors.belumDiperiksa(belumDiperiksa)
+            : missing > 0
+              ? k.kurasi.errors.catatanWajib(missing)
+              : null;
         return (
           <section key={g.group.id} aria-labelledby={`g-${g.group.id}`} className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -178,8 +189,8 @@ export default async function MentorDashboard() {
             {editable && !locked && (
               <ActionForm action={sendToPengampuAction} className="flex flex-wrap items-center gap-3">
                 <input type="hidden" name="groupId" value={g.group.id} />
-                <Button disabled={missing > 0}>{k.kurasi.kirimPengampu}</Button>
-                {missing > 0 && <span className="text-sm text-warn-ink">{k.kurasi.errors.catatanWajib(missing)}</span>}
+                <Button disabled={!!alasan}>{k.kurasi.kirimPengampu}</Button>
+                {alasan && <span className="text-sm text-warn-ink">{alasan}</span>}
               </ActionForm>
             )}
           </section>

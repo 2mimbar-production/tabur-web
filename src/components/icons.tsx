@@ -162,3 +162,9 @@ export const IconGradCap = (p: P) => (
     <path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5" />
   </S>
 );
+export const IconLock = (p: P) => (
+  <S {...p}>
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </S>
+);

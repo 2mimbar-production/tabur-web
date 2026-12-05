@@ -57,6 +57,13 @@
       "when": 1796472129456,
       "tag": "0007_pengumuman",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796511807150,
+      "tag": "0008_fase_kelas",
+      "breakpoints": true
     }
   ]
 }

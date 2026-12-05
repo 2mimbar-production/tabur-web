@@ -59,7 +59,30 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   await expect(pilih.locator("option:checked")).toHaveText(/Kelompok 1 · Mentor Hasan/);
   await page.getByRole("button", { name: "Simpan pembagian" }).click();
   await expect(page.getByText("1 petani dipindahkan.")).toBeVisible();
+
+  // 2c. Kelas contoh sedang Kurasi; host mundur ke Menulis karya supaya Ahmad bisa menulis (keputusan #104)
+  await page.goto("/host?tab=kelompok");
+  await page
+    .getByRole("row", { name: /Indahkan Lukamu/ })
+    .getByRole("link", { name: "Fase kelas" })
+    .click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Mundur ke/ }).click();
+  await expect(page.getByText(/Kelas kembali ke .*Menulis karya/)).toBeVisible();
+  const faseUrl = page.url();
+
+  // Ruang kelas Ahmad mengikuti fase: Menulis karya aktif, fase lampau bisa dibuka lagi
   await login(page, "ahmad");
+  await page.goto("/kelas/indahkan-lukamu");
+  await expect(page.getByRole("heading", { name: "Tulis karyamu" })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Fase kelas" })
+    .getByRole("link", { name: /Perkenalan/ })
+    .click();
+  await expect(page.getByText(/Kamu sedang membuka lagi fase Perkenalan/)).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Fase kelas" }).locator("[aria-disabled]", { hasText: /Kurasi/ }),
+  ).toBeVisible();
 
   // 3. Ide (tahap ide tercatat)
   await page.goto("/demo/kursi-hikmah/indahkan-lukamu");
@@ -83,9 +106,24 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   await expect(daftar.getByText(/Labu · Menunggu diperiksa mentor/)).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // 5. Mentor: pilih karya, lengkapi catatan, kirim
+  // 4b. Host melanjutkan ke Kurasi → pengumpulan karya ditutup, pengumuman otomatis di forum
+  await login(page, "host");
+  await page.goto(faseUrl);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Lanjut ke/ }).click();
+  await expect(page.getByText(/Kelas sekarang di .*Kurasi/)).toBeVisible();
+
+  // 5. Mentor: periksa semua karya, pilih karya, lengkapi catatan, kirim
   await login(page, "mentor-hasan");
   await page.goto("/mentor");
+  const kirim = page.getByRole("button", { name: "Kirim ke pengampu" });
+  await expect(kirim).toBeDisabled();
+  await expect(page.getByText(/karya kelompok ini belum diperiksa/)).toBeVisible();
+  while ((await page.getByRole("button", { name: "Tandai diperiksa" }).count()) > 0) {
+    const n = await page.getByRole("button", { name: "Tandai diperiksa" }).count();
+    await page.getByRole("button", { name: "Tandai diperiksa" }).first().click();
+    await expect(page.getByRole("button", { name: "Tandai diperiksa" })).toHaveCount(n - 1);
+  }
   const kartu = page.locator("li", { has: page.getByRole("link", { name: "Kemudahan Setelah Kesulitan" }) }).first();
   await kartu.getByRole("button", { name: "Pilih" }).click();
   await expect(kartu.getByRole("button", { name: /Dipilih/ })).toBeVisible();

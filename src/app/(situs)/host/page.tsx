@@ -21,6 +21,7 @@ import { openReports } from "@/features/chat/service";
 import { moderateAction, updateProductAction } from "@/features/host/actions";
 import { daftarKelas, daftarSeminar } from "@/features/host/acara";
 import { jumlahBelumBerkelompok, kelasKelompok } from "@/features/host/kelompok";
+import { hariFase, namaFase } from "@/features/kelas/fase";
 import { hargaSiap } from "@/features/kelas/service";
 import { Tabel } from "@/components/tabel";
 import { FormBaris } from "./acara/form-baris";
@@ -519,25 +520,29 @@ async function KelompokTab() {
         {rows.map((c) => (
           <tr key={c.id}>
             <td>
-              <Link href={`/host/kelompok/${c.id}`} className="font-semibold text-green-700 hover:underline">
+              <Link href={`/host/kelas/${c.id}`} className="font-semibold text-green-700 hover:underline">
                 {c.title}
               </Link>
             </td>
             <td className="tabular-nums">{c.cycleNo}</td>
-            <td>
-              <Chip
-                tone={c.status === "buka" || c.status === "berjalan" ? "mint" : c.status === "draf" ? "warn" : "abu"}
-              >
-                {k.host.acara.statusKelas[c.status]}
+            <td className="whitespace-nowrap">
+              <Chip tone={c.phase === "panen" ? "abu" : c.phase === "persiapan" ? "warn" : "mint"}>
+                {namaFase(c.phase)}
               </Chip>
+              {c.phase !== "panen" && c.phase !== "persiapan" && (
+                <span className="ml-2 text-xs text-ink-soft">
+                  {k.fase.hariKe(hariFase(c).hari, hariFase(c).target)}
+                </span>
+              )}
             </td>
             <td className="tabular-nums">{c.peserta}</td>
             <td className="tabular-nums">{c.kelompok}</td>
             <td className={cx("tabular-nums", c.belum > 0 && "font-semibold text-danger")}>{c.belum}</td>
             <td>
-              <Link href={`/host/kelompok/${c.id}`} className="text-sm font-semibold whitespace-nowrap text-green-700">
-                {g.atur}
-              </Link>
+              <span className="flex gap-3 text-sm font-semibold whitespace-nowrap text-green-700">
+                <Link href={`/host/kelas/${c.id}`}>{g.aturFase}</Link>
+                <Link href={`/host/kelompok/${c.id}`}>{g.atur}</Link>
+              </span>
             </td>
           </tr>
         ))}

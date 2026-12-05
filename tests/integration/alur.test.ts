@@ -321,6 +321,10 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
     const groups = (await mentorGroups(hasan)).filter((x) => x.cls.slug === "indahkan-lukamu");
     for (const grp of groups) {
       for (const m of grp.members) await saveReportNote(hasan, m.enrollmentId, "Catatan uji");
+      // Kirim ke pengampu hanya bila semua karya kelompok sudah diperiksa (keputusan #104, C4).
+      const belum = grp.members.flatMap((m) => m.works).filter((x) => x.reviewStatus === "menunggu");
+      if (belum.length) await expect(sendToPengampu(hasan, grp.group.id)).rejects.toThrow(/belum diperiksa/);
+      for (const x of belum) await reviewWork(hasan, x.id);
       const w = grp.members.flatMap((m) => m.works).find((x) => !x.mentorPick)!;
       await setMentorPick(hasan, w.id, true);
       await sendToPengampu(hasan, grp.group.id);
@@ -335,7 +339,10 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
       .where(and(eq(s.curation.mentorPick, true), eq(s.classes.slug, "indahkan-lukamu")));
     await setPengampuPick(pengampu, picked[0]!.id, true);
     const [cls] = await db.select().from(s.classes).where(eq(s.classes.slug, "indahkan-lukamu"));
+    expect(cls?.phase).toBe("kurasi");
     await decideClass(pengampu, cls!.id);
+    const [fase] = await db.select({ p: s.classes.phase }).from(s.classes).where(eq(s.classes.id, cls!.id));
+    expect(fase?.p).toBe("panen");
     const [gold] = await db.select().from(s.works).where(eq(s.works.id, picked[0]!.id));
     expect(gold?.award).toBe("emas");
     const silver = await db.select().from(s.works).where(eq(s.works.id, picked[1]!.id));

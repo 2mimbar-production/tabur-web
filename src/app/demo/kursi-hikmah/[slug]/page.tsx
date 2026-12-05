@@ -10,6 +10,7 @@ import { getClassBySlug, getEnrollment } from "@/features/kelas/service";
 import { loadKhClassroom, type KhStepKey } from "@/features/kelas/kh-demo-progress";
 import { cx } from "@/components/ui";
 import { program } from "@/config/program";
+import { FASE_IDE, FASE_KARYA, faseTerbuka } from "@/config/fase";
 import {
   IconArrowRight,
   IconBell,
@@ -18,6 +19,7 @@ import {
   IconCircle,
   IconCircleDot,
   IconGradCap,
+  IconLock,
 } from "@/components/icons";
 import { IdeForm, KaryaForm, SesiItem, StageForm, VideoItem } from "./kh-panels";
 import { khBtn, khCard as card } from "./kh-style";
@@ -36,6 +38,14 @@ export default async function KhRuangKelas({ params }: { params: Promise<{ slug:
   if (!c) notFound();
   const e = await getEnrollment(c.id, user.id);
   const terbuka = e?.status === "terbuka";
+  // Bagian ruang kelas mengikuti fase kelas di Tabur (keputusan #104). TODO(kursi-hikmah): KH sungguhan membaca fase ini.
+  const buka = {
+    materi: faseTerbuka(c.phase, "materi"),
+    live: faseTerbuka(c.phase, "live"),
+    ide: FASE_IDE.includes(c.phase),
+    karya: FASE_KARYA.includes(c.phase),
+  };
+  const fe = k.fase.errors;
 
   const [types, methods, room] = await Promise.all([
     db.select({ bidang: seedTypes.bidang, name: seedTypes.name }).from(seedTypes).orderBy(asc(seedTypes.bidang)),
@@ -78,31 +88,35 @@ export default async function KhRuangKelas({ params }: { params: Promise<{ slug:
                     {k.kh.videoDitonton(room.progress.watched, room.progress.total)}
                   </span>
                 </div>
-                <div className="space-y-3">
-                  {k.kh.modulList.map((m, i) => (
-                    <details key={m.judul} open className={cx(card, "group/m overflow-hidden")}>
-                      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-4 px-4 py-2.5 sm:gap-6 sm:px-5 [&::-webkit-details-marker]:hidden">
-                        <span className="w-3 text-[13px] text-kh-muted">{i + 1}</span>
-                        <span className="min-w-0 flex-1 text-[13px] font-semibold text-kh-ink">{m.judul}</span>
-                        <span className="text-[11px] text-kh-muted">{k.kh.jumlahMateri(m.video.length)}</span>
-                        <IconChevron
-                          size={14}
-                          className="text-kh-muted transition group-open/m:rotate-180"
-                          strokeWidth={1.8}
-                        />
-                      </summary>
-                      {m.video.map((v) => (
-                        <VideoItem
-                          key={v.id}
-                          slug={c.slug}
-                          video={v}
-                          percent={room.videoPercent[v.id] ?? 0}
-                          watched={(room.videoPercent[v.id] ?? 0) >= program.khVideoSelesaiPersen}
-                        />
-                      ))}
-                    </details>
-                  ))}
-                </div>
+                {!buka.materi ? (
+                  <Terkunci teks={fe.videoTutup} />
+                ) : (
+                  <div className="space-y-3">
+                    {k.kh.modulList.map((m, i) => (
+                      <details key={m.judul} open className={cx(card, "group/m overflow-hidden")}>
+                        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-4 px-4 py-2.5 sm:gap-6 sm:px-5 [&::-webkit-details-marker]:hidden">
+                          <span className="w-3 text-[13px] text-kh-muted">{i + 1}</span>
+                          <span className="min-w-0 flex-1 text-[13px] font-semibold text-kh-ink">{m.judul}</span>
+                          <span className="text-[11px] text-kh-muted">{k.kh.jumlahMateri(m.video.length)}</span>
+                          <IconChevron
+                            size={14}
+                            className="text-kh-muted transition group-open/m:rotate-180"
+                            strokeWidth={1.8}
+                          />
+                        </summary>
+                        {m.video.map((v) => (
+                          <VideoItem
+                            key={v.id}
+                            slug={c.slug}
+                            video={v}
+                            percent={room.videoPercent[v.id] ?? 0}
+                            watched={(room.videoPercent[v.id] ?? 0) >= program.khVideoSelesaiPersen}
+                          />
+                        ))}
+                      </details>
+                    ))}
+                  </div>
+                )}
               </section>
 
               <section id="tugas" className="scroll-mt-6">
@@ -111,7 +125,7 @@ export default async function KhRuangKelas({ params }: { params: Promise<{ slug:
                   <details open className={cx(card, "group/t overflow-hidden")}>
                     <TugasSummary judul={k.kh.ideJudul} />
                     <div className="border-t border-kh-line px-4 py-4 sm:px-5">
-                      <IdeForm slug={c.slug} bidang={types} />
+                      {buka.ide ? <IdeForm slug={c.slug} bidang={types} /> : <Terkunci teks={fe.ideTutup} />}
                     </div>
                   </details>
                   <details open id="karya" className={cx(card, "group/t scroll-mt-6 overflow-hidden")}>
@@ -135,7 +149,11 @@ export default async function KhRuangKelas({ params }: { params: Promise<{ slug:
                           </ul>
                         )}
                       </div>
-                      <KaryaForm slug={c.slug} bidang={types} methods={methods.map((m) => m.name)} />
+                      {buka.karya ? (
+                        <KaryaForm slug={c.slug} bidang={types} methods={methods.map((m) => m.name)} />
+                      ) : (
+                        <Terkunci teks={fe.karyaTutup} />
+                      )}
                     </div>
                   </details>
                 </div>
@@ -152,7 +170,11 @@ export default async function KhRuangKelas({ params }: { params: Promise<{ slug:
 
               <section className={cx(card, "p-[17px]")}>
                 <h2 className="text-sm font-semibold text-kh-ink">{k.kh.sharingSession}</h2>
-                <Sesi slug={c.slug} hadir={room.hadir} now={room.now} />
+                {buka.live ? (
+                  <Sesi slug={c.slug} hadir={room.hadir} now={room.now} />
+                ) : (
+                  <Terkunci teks={fe.liveTutup} />
+                )}
               </section>
 
               <section className={cx(card, "p-[17px]")}>
@@ -194,6 +216,15 @@ export default async function KhRuangKelas({ params }: { params: Promise<{ slug:
         )}
       </main>
     </>
+  );
+}
+
+function Terkunci({ teks }: { teks: string }) {
+  return (
+    <p className={cx(card, "flex items-center gap-2 p-4 text-[13px] text-kh-muted")}>
+      <IconLock size={14} />
+      {teks}
+    </p>
   );
 }
 

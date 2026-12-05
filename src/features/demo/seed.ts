@@ -79,14 +79,14 @@ export async function truncateAll(db: DB) {
     events, jobs, app_settings, preorders, products, amal_transactions, amal_programs, notifications, push_subscriptions,
     message_reports, messages, channel_members, channels, publications, report_notes, class_curation,
     group_curation, curation, taste_requests, works, gardens, methods, seed_types, class_activity, integration_events,
-    enrollments, groups, orders, classes, donations, checkin_scans, seminar_staff, tickets, seminars, consents, users
+    class_phase_log, enrollments, groups, orders, classes, donations, checkin_scans, seminar_staff, tickets, seminars, consents, users
     RESTART IDENTITY CASCADE`);
 }
 
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-05-kelompok";
+export const DEMO_SEED_VERSION = "2026-12-05-fase";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
@@ -152,8 +152,7 @@ export async function seedDemo(db: DB) {
       slug: "indahkan-lukamu",
       title: "Indahkan Lukamu",
       theme: "Tadabbur tentang luka, sabar, dan harapan",
-      description:
-        "Seminar offline gratis bersama Ustadz Budi Ashari. Pembuka Siklus Panen 1 sebelum kelas tadabbur 8 pekan.",
+      description: "Seminar offline gratis bersama Ustadz Budi Ashari. Pembuka Siklus Panen 1 sebelum kelas tadabbur.",
       speaker: "Ustadz Budi Ashari",
       startsAt: null,
       venue: null,
@@ -185,14 +184,35 @@ export async function seedDemo(db: DB) {
       cycleNo: 1,
       theme: "Siklus Panen 1",
       description:
-        "Kelas tadabbur tematik 8 pekan. Simak kajian, pilih ayat yang menjadi benih, lalu rawat dengan menulis sampai berbuah karya.",
+        "Kelas tadabbur tematik dalam lima fase. Simak kajian, pilih ayat yang menjadi benih, lalu rawat dengan menulis sampai berbuah karya.",
       price: 350_000,
       priceIsExample: true,
       khCourseRef: "tabur-siklus-1",
       status: "buka",
       mentorCapacity: 50,
+      // Kelas contoh sedang di Fase 5 · Kurasi (keputusan #104); host bisa mundur ke Menulis untuk mencoba.
+      phase: "kurasi",
+      phaseStartedAt: daysAgo(2),
     })
     .returning();
+  const riwayatFase = [
+    ["persiapan", "perkenalan", 30],
+    ["perkenalan", "materi", 28],
+    ["materi", "live", 15],
+    ["live", "ide", 14],
+    ["ide", "menulis", 7],
+    ["menulis", "kurasi", 2],
+  ] as const;
+  await db.insert(s.classPhaseLog).values(
+    riwayatFase.map(([from, to, back]) => ({
+      classId: cls!.id,
+      from,
+      to,
+      backward: false,
+      actorId: host.id,
+      createdAt: daysAgo(back),
+    })),
+  );
 
   await db.update(s.seminars).set({ classId: cls!.id }).where(eq(s.seminars.id, seminar!.id));
 
@@ -532,6 +552,8 @@ export async function seedDemo(db: DB) {
       price: null,
       priceIsExample: false,
       status: "selesai",
+      phase: "panen",
+      phaseStartedAt: daysAgo(40),
     })
     .returning();
   const [gPerintis] = await db

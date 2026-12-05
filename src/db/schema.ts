@@ -38,6 +38,17 @@ export const ticketStatusEnum = pgEnum("ticket_status", ["aktif", "hadir", "hang
 export const donationKindEnum = pgEnum("donation_kind", ["sedekah_tiket", "wakaf"]);
 export const paymentStatusEnum = pgEnum("payment_status", ["pending", "paid", "failed", "expired"]);
 export const classStatusEnum = pgEnum("class_status", ["draf", "buka", "berjalan", "selesai"]);
+/** Fase kelas yang digerakkan host (keputusan #104). Urutan di `src/config/fase.ts`. */
+export const classPhaseEnum = pgEnum("class_phase", [
+  "persiapan",
+  "perkenalan",
+  "materi",
+  "live",
+  "ide",
+  "menulis",
+  "kurasi",
+  "panen",
+]);
 export const enrollmentStatusEnum = pgEnum("enrollment_status", ["menunggu_kh", "terbuka"]);
 export const seedTypeStatusEnum = pgEnum("seed_type_status", ["draf", "final"]);
 export const plantShapeEnum = pgEnum("plant_shape", ["round", "palm", "ground", "vine"]);
@@ -210,6 +221,8 @@ export const classes = pgTable("classes", {
   priceIsExample: boolean("price_is_example").notNull().default(false),
   khCourseRef: text("kh_course_ref"),
   status: classStatusEnum("status").notNull().default("draf"),
+  phase: classPhaseEnum("phase").notNull().default("persiapan"),
+  phaseStartedAt: timestamp("phase_started_at", { withTimezone: true }).notNull().defaultNow(),
   startsAt: timestamp("starts_at", { withTimezone: true }),
   mentorCapacity: integer("mentor_capacity").notNull().default(50),
   imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
@@ -228,6 +241,18 @@ export const orders = pgTable("orders", {
   status: paymentStatusEnum("status").notNull().default("pending"),
   utm: jsonb("utm").$type<Record<string, string>>(),
   paidAt: timestamp("paid_at", { withTimezone: true }),
+});
+
+/** Riwayat pergantian fase kelas (lanjut atau mundur), untuk host dan laman kelas peserta. */
+export const classPhaseLog = pgTable("class_phase_log", {
+  ...base,
+  classId: uuid("class_id")
+    .notNull()
+    .references(() => classes.id, { onDelete: "cascade" }),
+  from: classPhaseEnum("from_phase").notNull(),
+  to: classPhaseEnum("to_phase").notNull(),
+  backward: boolean("backward").notNull().default(false),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
 });
 
 export const groups = pgTable("groups", {
@@ -645,3 +670,4 @@ export const appSettings = pgTable("app_settings", {
   key: text("key").notNull().unique(),
   value: jsonb("value").notNull(),
 });
+export type ClassPhase = (typeof classPhaseEnum.enumValues)[number];

@@ -6,7 +6,7 @@ import { program } from "@/config/program";
 import { cx } from "@/components/ui";
 import { IconFlag, IconPin, IconReply, IconTrash } from "@/components/icons";
 
-type Access = { read: boolean; write: boolean; moderate: boolean; pin: boolean };
+type Access = { read: boolean; write: boolean; moderate: boolean; pin: boolean; hanyaBacaFase?: string | null };
 export type ChannelSummary = {
   id: string;
   kind: "forum" | "group" | "dm";
@@ -364,7 +364,9 @@ function Room({ channel, meId, onRead }: { channel: ChannelSummary; meId: string
           )}
         </form>
       ) : (
-        <p className="border-t border-line p-3 text-center text-xs text-ink-soft">{k.chat.hanyaBaca}</p>
+        <p className="border-t border-line p-3 text-center text-xs text-ink-soft">
+          {channel.access.hanyaBacaFase ? k.chat.hanyaBacaFase(channel.access.hanyaBacaFase) : k.chat.hanyaBaca}
+        </p>
       )}
     </section>
   );

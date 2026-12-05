@@ -1,12 +1,23 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui";
 
-export function ConfirmButton({ message, children }: { message: string; children: ReactNode }) {
+export function ConfirmButton({
+  message,
+  children,
+  variant = "danger",
+  className,
+}: {
+  message: string;
+  children: ReactNode;
+  variant?: ComponentProps<typeof Button>["variant"];
+  className?: string;
+}) {
   return (
     <Button
-      variant="danger"
+      variant={variant}
+      className={className}
       onClick={(e) => {
         if (!window.confirm(message)) e.preventDefault();
       }}

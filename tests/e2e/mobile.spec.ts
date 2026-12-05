@@ -37,6 +37,7 @@ test("editor acara dan kelompok host di 360 px", async ({ page }) => {
   const ubah = await page.getByRole("link", { name: "Ubah" }).first().getAttribute("href");
   await page.goto("/host?tab=kelompok");
   const atur = await page.getByRole("link", { name: "Atur kelompok" }).first().getAttribute("href");
+  const fase = await page.getByRole("link", { name: "Fase kelas" }).first().getAttribute("href");
   for (const p of [
     "/host?tab=acara",
     "/host/acara/seminar/baru",
@@ -45,12 +46,29 @@ test("editor acara dan kelompok host di 360 px", async ({ page }) => {
     `${ubah}/peserta`,
     "/host?tab=kelompok",
     atur!,
+    fase!,
   ]) {
     await page.goto(p);
     if (p === "/host/acara/seminar/baru") {
       await page.getByRole("button", { name: /Tambah sesi/ }).click();
       await page.getByRole("button", { name: /Tambah pertanyaan/ }).click();
     }
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(w, p).toBeLessThanOrEqual(360);
+  }
+});
+
+/** Ruang kelas peserta (fase) dan Kursi Hikmah tiruan di 360 px. */
+test("ruang kelas peserta di 360 px", async ({ page }) => {
+  await page.goto("/masuk");
+  await page.locator('main form:has(input[value="nadia"]) button').click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/masuk"));
+  for (const p of [
+    "/kelas/indahkan-lukamu",
+    "/kelas/indahkan-lukamu?fase=materi",
+    "/demo/kursi-hikmah/indahkan-lukamu",
+  ]) {
+    await page.goto(p);
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(w, p).toBeLessThanOrEqual(360);
   }

@@ -7,6 +7,8 @@ import { assertUser } from "@/lib/auth/session";
 import { sendMockKhEvent } from "@/integrations/kursi-hikmah/mock";
 import { k } from "@/content/kamus";
 import { getClassBySlug, getEnrollment } from "./service";
+import { FASE_IDE, FASE_KARYA, faseTerbuka } from "@/config/fase";
+import type { ClassPhase } from "@/db/schema";
 
 export type KhState = { ok?: string; error?: string } | null;
 
@@ -23,14 +25,30 @@ async function guard(slug: string) {
   return { user, c };
 }
 
+/**
+ * Penjaga fase (keputusan #104): aksi di ruang kelas tiruan hanya jalan bila fasenya sudah dibuka host.
+ * Video dan live boleh diulang setelah fasenya lewat; ide dan karya hanya selama fasenya berjalan.
+ * TODO(kursi-hikmah): Kursi Hikmah sungguhan perlu membaca fase dari Tabur; webhook belum menolak berdasarkan fase.
+ */
+function cekFase(fase: ClassPhase, kind: string): string | null {
+  const e = k.fase.errors;
+  if (kind === "video" && !faseTerbuka(fase, "materi")) return e.videoTutup;
+  if (kind === "live" && !faseTerbuka(fase, "live")) return e.liveTutup;
+  if (kind === "idea" && !FASE_IDE.includes(fase)) return e.ideTutup;
+  if (kind === "work" && !FASE_KARYA.includes(fase)) return e.karyaTutup;
+  return null;
+}
+
 const s = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 
 export async function khAction(_prev: KhState, fd: FormData): Promise<KhState> {
   const slug = s(fd.get("slug"));
   try {
-    const { user } = await guard(slug);
+    const { user, c } = await guard(slug);
     const base = { thalibId: user.thalibId, classSlug: slug };
     const kind = s(fd.get("kind"));
+    const tutup = cekFase(c.phase, kind);
+    if (tutup) return { error: tutup };
     switch (kind) {
       case "video": {
         const percent = z.coerce.number().min(0).max(100).parse(fd.get("percent"));

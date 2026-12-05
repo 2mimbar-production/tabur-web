@@ -15,6 +15,7 @@ import {
   type User,
 } from "@/db/schema";
 import { program } from "@/config/program";
+import { FASE_FORUM_HANYA_BACA } from "@/config/fase";
 import { k } from "@/content/kamus";
 import { notify, notifyMany } from "@/features/notifikasi/notify";
 import { track } from "@/lib/analytics";
@@ -58,7 +59,12 @@ async function channelContext(user: User, channelId: string) {
     isGroupMentor = g?.mentorId === user.id;
   }
   const isMember = !!m && !(ch.kind === "dm" && m.role === "mentor" && user.role !== "mentor");
-  const access = channelAccess({ kind: ch.kind, role: user.role, isMember, isGroupMentor });
+  let faseHanyaBaca: string | null = null;
+  if (user.role === "petani" && ch.kind !== "dm" && ch.classId) {
+    const [c] = await db.select({ phase: classes.phase }).from(classes).where(eq(classes.id, ch.classId)).limit(1);
+    if (c && FASE_FORUM_HANYA_BACA.includes(c.phase)) faseHanyaBaca = k.fase.nama[c.phase];
+  }
+  const access = channelAccess({ kind: ch.kind, role: user.role, isMember, isGroupMentor, faseHanyaBaca });
   return { ch, member: m ?? null, access };
 }
 

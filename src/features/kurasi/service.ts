@@ -17,6 +17,8 @@ import {
 import { track } from "@/lib/analytics";
 import { notifyMany } from "@/features/notifikasi/notify";
 import { k } from "@/content/kamus";
+import { FASE_KURASI } from "@/config/fase";
+import { faseKelas, gantiFase } from "@/features/kelas/fase";
 import { canMentorPick, canPengampuPick, canSendToPengampu } from "./rules";
 import { awardFor } from "@/features/kebun/rules";
 import { markReviewed } from "@/features/kebun/service";
@@ -144,6 +146,8 @@ export async function saveReportNote(mentor: User, enrollmentId: string, note: s
 export async function sendToPengampu(mentor: User, groupId: string) {
   const [g] = await db.select().from(groups).where(eq(groups.id, groupId)).limit(1);
   if (!g || g.mentorId !== mentor.id) throw new CurationError(k.kurasi.errors.bukanKelompokmu);
+  // Kirim ke pengampu hanya di Fase 5 · Kurasi (keputusan #104).
+  if ((await faseKelas(g.classId)) !== FASE_KURASI) throw new CurationError(k.fase.errors.bukanKurasi);
   const gc = await ensureGroupCuration(groupId);
   const members = await db.select({ id: enrollments.id }).from(enrollments).where(eq(enrollments.groupId, groupId));
   const notes = members.length
@@ -167,19 +171,21 @@ export async function sendToPengampu(mentor: User, groupId: string) {
       check.reason === "terkunci" ? k.kurasi.errors.terkunci : k.kurasi.errors.catatanWajib(check.missing.length),
     );
   }
+  // Semua karya kelas di kelompok ini harus sudah diperiksa (keputusan #104 Q6, evaluasi C4).
+  const eIds = members.map((m) => m.id);
+  if (eIds.length) {
+    const [{ n }] = (await db
+      .select({ n: count() })
+      .from(works)
+      .where(
+        and(inArray(works.enrollmentId, eIds), eq(works.source, "kelas"), eq(works.reviewStatus, "menunggu")),
+      )) as [{ n: number }];
+    if (n > 0) throw new CurationError(k.fase.errors.belumDiperiksa(n));
+  }
   await db
     .update(groupCuration)
     .set({ status: "dikirim_mentor", sentAt: new Date() })
     .where(eq(groupCuration.groupId, groupId));
-  // TODO(produser): mengirim ke pengampu dianggap mentor sudah memeriksa semua karya kelas di kelompoknya.
-  const eIds = members.map((m) => m.id);
-  if (eIds.length) {
-    const ws = await db
-      .select({ id: works.id })
-      .from(works)
-      .where(and(inArray(works.enrollmentId, eIds), eq(works.reviewStatus, "menunggu")));
-    for (const w of ws) await markReviewed(w.id, mentor.id);
-  }
 }
 
 // ── Pengampu ─────────────────────────────────────────
@@ -258,6 +264,7 @@ export async function setPengampuPick(pengampu: User, workId: string, pick: bool
 export async function decideClass(pengampu: User, classId: string) {
   const cc = await ensureClassCuration(classId);
   if (cc.status === "ditetapkan") throw new CurationError(k.kurasi.errors.terkunci);
+  if ((await faseKelas(classId)) !== FASE_KURASI) throw new CurationError(k.fase.errors.bukanKurasi);
   const gs = await db
     .select({ id: groups.id, status: groupCuration.status })
     .from(groups)
@@ -266,10 +273,14 @@ export async function decideClass(pengampu: User, classId: string) {
   // TODO(produser): apakah pengampu boleh menetapkan sebelum semua mentor mengirim? Untuk sekarang wajib semua.
   const pending = gs.filter((g) => g.status !== "dikirim_mentor").length;
   if (pending > 0) throw new CurationError(k.kurasi.errors.mentorBelumKirim(pending));
-  await db
-    .update(classCuration)
-    .set({ status: "ditetapkan", decidedAt: new Date() })
-    .where(eq(classCuration.classId, classId));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(classCuration)
+      .set({ status: "ditetapkan", decidedAt: new Date() })
+      .where(eq(classCuration.classId, classId));
+    // Penetapan pengampu membuka fase Panen.
+    await gantiFase(tx, classId, FASE_KURASI, "panen", pengampu.id);
+  });
   // Award otomatis: emas = pilihan pengampu, perak = pilihan mentor lainnya (SPEC §6.4 butir 7).
   const picks = await db
     .select({ workId: curation.workId, m: curation.mentorPick, p: curation.pengampuPick })
