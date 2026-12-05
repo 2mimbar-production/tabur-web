@@ -239,6 +239,8 @@ export const groups = pgTable("groups", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  /** Bidang pekerjaan yang menjadi fokus kelompok (dipakai usulan pembagian, keputusan #87). */
+  focus: text("focus"),
 });
 
 export const enrollments = pgTable(

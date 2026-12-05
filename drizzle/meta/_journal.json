@@ -43,6 +43,13 @@
       "when": 1796464230533,
       "tag": "0005_pengelola_acara",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796468667533,
+      "tag": "0006_kelompok",
+      "breakpoints": true
     }
   ]
 }

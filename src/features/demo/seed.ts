@@ -86,7 +86,7 @@ export async function truncateAll(db: DB) {
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-05-pengelola-acara";
+export const DEMO_SEED_VERSION = "2026-12-05-kelompok";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
@@ -198,7 +198,15 @@ export async function seedDemo(db: DB) {
 
   const groupRows = await db
     .insert(s.groups)
-    .values(mentors.map((m, i) => ({ classId: cls!.id, mentorId: m.id, name: `Kelompok ${i + 1}` })))
+    .values(
+      mentors.map((m, i) => ({
+        classId: cls!.id,
+        mentorId: m.id,
+        name: `Kelompok ${i + 1}`,
+        // Contoh bidang fokus untuk usulan pembagian (keputusan #87).
+        focus: i === 0 ? BIDANG_PEKERJAAN[0] : null,
+      })),
+    )
     .returning();
 
   // ── Kanal chat ──

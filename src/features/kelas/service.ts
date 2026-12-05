@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import {
   channelMembers,
@@ -237,35 +237,7 @@ export async function runDueJobs(force = false) {
   return results;
 }
 
-/** Pilih grup mentor dengan anggota paling sedikit yang belum penuh (pembagian merata). */
-export async function pickGroup(classId: string, tx: Tx) {
-  const [c] = await tx.select().from(classes).where(eq(classes.id, classId)).limit(1);
-  const cap = c?.mentorCapacity ?? program.defaultMentorCapacity;
-  const gs = await tx.select().from(groups).where(eq(groups.classId, classId)).orderBy(asc(groups.createdAt));
-  if (gs.length === 0) return null;
-  const counts = await tx
-    .select({ groupId: enrollments.groupId, n: count() })
-    .from(enrollments)
-    .where(
-      and(
-        eq(enrollments.classId, classId),
-        inArray(
-          enrollments.groupId,
-          gs.map((g) => g.id),
-        ),
-      ),
-    )
-    .groupBy(enrollments.groupId);
-  const byId = new Map(counts.map((r) => [r.groupId, r.n]));
-  const candidates = gs
-    .map((g) => ({ g, n: byId.get(g.id) ?? 0 }))
-    .filter((x) => x.n < cap)
-    .sort((a, b) => a.n - b.n);
-  // TODO(produser): bila semua grup penuh, perlu mentor baru. Untuk sekarang petani menunggu tanpa grup.
-  return candidates[0]?.g ?? null;
-}
-
-/** Tandai kelas terbuka, masukkan grup mentor & kanal chat, kirim notifikasi (SPEC §6.2 butir 5). */
+/** Tandai kelas terbuka, masukkan kanal chat (dan grup mentor bila host sudah menempatkannya), kirim notifikasi. */
 export async function markEnrollmentOpen(
   enrollmentId: string,
   r: { khEnrollmentId: string; classUrl?: string | null },
@@ -275,7 +247,8 @@ export async function markEnrollmentOpen(
     const [e] = await tx.select().from(enrollments).where(eq(enrollments.id, enrollmentId)).for("update").limit(1);
     if (!e) throw new ClassError("Enrollment tidak ditemukan");
     if (e.status === "terbuka") return null;
-    const g = e.groupId ? { id: e.groupId } : await pickGroup(e.classId, tx);
+    // Kelompok diatur manual oleh host (keputusan #87). Bila belum ada, petani masuk daftar "Belum berkelompok".
+    const g = e.groupId ? { id: e.groupId } : null;
     await tx
       .update(enrollments)
       .set({

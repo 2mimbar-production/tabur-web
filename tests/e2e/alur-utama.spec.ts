@@ -47,6 +47,20 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   await page.getByRole("link", { name: "Masuk kelas" }).click();
   await expect(page.getByText("Kamu memasuki Kursi Hikmah")).toBeVisible();
 
+  // 2b. Host menempatkan Ahmad ke kelompok (keputusan #87); usulan mengikuti bidang pekerjaannya
+  await login(page, "host");
+  await page.goto("/host?tab=kelompok");
+  await page
+    .getByRole("row", { name: /Indahkan Lukamu/ })
+    .getByRole("link", { name: "Atur kelompok" })
+    .click();
+  await page.getByRole("link", { name: /Belum berkelompok/ }).click();
+  const pilih = page.getByLabel("Kelompok Ahmad Baru");
+  await expect(pilih.locator("option:checked")).toHaveText(/Kelompok 1 · Mentor Hasan/);
+  await page.getByRole("button", { name: "Simpan pembagian" }).click();
+  await expect(page.getByText("1 petani dipindahkan.")).toBeVisible();
+  await login(page, "ahmad");
+
   // 3. Ide (tahap ide tercatat)
   await page.goto("/demo/kursi-hikmah/indahkan-lukamu");
   await page.locator("#ayat").fill("QS Al-Insyirah: 5–6");

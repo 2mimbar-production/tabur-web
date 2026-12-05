@@ -16,6 +16,7 @@ export type Capability =
   | "forum.moderate"
   | "group.moderate"
   | "group.readAll"
+  | "group.manage" // buat kelompok, ganti mentor, bagi peserta
   | "seminar.checkin"
   | "content.manage"
   | "enrollment.manualOpen"
@@ -33,6 +34,7 @@ const matrix: Record<Capability, Role[]> = {
   "forum.moderate": ["host", "owner"],
   "group.moderate": ["host"],
   "group.readAll": ["pengampu", "host", "owner"],
+  "group.manage": ["host", "owner"],
   "seminar.checkin": ["host", "owner"],
   "content.manage": ["host", "owner"],
   "enrollment.manualOpen": ["host", "owner"],

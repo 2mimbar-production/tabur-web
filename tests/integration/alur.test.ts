@@ -26,6 +26,7 @@ import {
   takeFromSharedQueue,
 } from "@/features/kebun/service";
 import { exportClass, exportSeminar } from "@/features/owner/ekspor";
+import { terapkanPembagian } from "@/features/host/kelompok";
 import {
   decideClass,
   saveReportNote,
@@ -155,7 +156,12 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
     await handlePaymentNotification(buildMockNotification(orderId, 150000, "paid", kelasKey));
     const [e] = await db.select().from(s.enrollments).where(eq(s.enrollments.userId, ahmad.id));
     expect(e?.status).toBe("terbuka");
-    expect(e?.groupId).toBeTruthy();
+    // Kelompok diatur manual oleh host (keputusan #87): terbuka dulu tanpa kelompok, lalu host menempatkan.
+    expect(e?.groupId).toBeNull();
+    const sebelum = await db.select().from(s.channelMembers).where(eq(s.channelMembers.userId, ahmad.id));
+    expect(sebelum.length).toBe(1); // forum
+    const [k1] = await db.select().from(s.groups).where(eq(s.groups.name, "Kelompok 1"));
+    await terapkanPembagian(await user("host"), e!.classId, [{ enrollmentId: e!.id, groupId: k1!.id }]);
     const members = await db.select().from(s.channelMembers).where(eq(s.channelMembers.userId, ahmad.id));
     expect(members.length).toBe(3); // forum + grup + DM
     const notes = await db.select().from(s.notifications).where(eq(s.notifications.userId, ahmad.id));

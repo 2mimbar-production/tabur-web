@@ -72,6 +72,7 @@ export default async function KelasDetail({ params }: { params: Promise<{ slug: 
               <Notice tone="mint">
                 {enrollment.status === "terbuka" ? k.kelas.sudahTerdaftar : k.kelas.menungguKh}
               </Notice>
+              {enrollment.status === "terbuka" && !enrollment.groupId && <Notice>{k.kelas.menungguKelompok}</Notice>}
               <ButtonLink href={`/kelas/${c.slug}/masuk`} className="w-full">
                 {k.kelas.masukKelas}
               </ButtonLink>

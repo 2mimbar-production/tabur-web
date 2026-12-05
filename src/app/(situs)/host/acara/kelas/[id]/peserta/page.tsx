@@ -28,9 +28,14 @@ export default async function PesertaKelas({
       <KepalaAcara
         judul={p.judul(c.title)}
         aksi={
-          <ButtonLink href={`/host/acara/kelas/${c.id}`} variant="secondary">
-            {k.host.acara.ubah}
-          </ButtonLink>
+          <>
+            <ButtonLink href={`/host/kelompok/${c.id}`} variant="secondary">
+              {k.host.kelompok.atur}
+            </ButtonLink>
+            <ButtonLink href={`/host/acara/kelas/${c.id}`} variant="secondary">
+              {k.host.acara.ubah}
+            </ButtonLink>
+          </>
         }
       />
       <form className="flex flex-wrap items-end gap-2" role="search">

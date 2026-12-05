@@ -49,11 +49,13 @@ async function channelContext(user: User, channelId: string) {
     .where(and(eq(channelMembers.channelId, ch.id), eq(channelMembers.userId, user.id)))
     .limit(1);
   let isGroupMentor = false;
-  if (ch.kind === "group" && ch.groupId) {
+  // Hak mentor mengikuti peran saat ini: mantan mentor tidak lagi memegang grup atau DM (evaluasi C2).
+  if (ch.kind === "group" && ch.groupId && user.role === "mentor") {
     const [g] = await db.select().from(groups).where(eq(groups.id, ch.groupId)).limit(1);
     isGroupMentor = g?.mentorId === user.id;
   }
-  const access = channelAccess({ kind: ch.kind, role: user.role, isMember: !!m, isGroupMentor });
+  const isMember = !!m && !(ch.kind === "dm" && m.role === "mentor" && user.role !== "mentor");
+  const access = channelAccess({ kind: ch.kind, role: user.role, isMember, isGroupMentor });
   return { ch, member: m ?? null, access };
 }
 

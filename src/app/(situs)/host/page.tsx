@@ -20,6 +20,7 @@ import { manualOpenAction, retryJobsAction } from "@/features/kelas/actions";
 import { openReports } from "@/features/chat/service";
 import { moderateAction, updateProductAction } from "@/features/host/actions";
 import { daftarKelas, daftarSeminar } from "@/features/host/acara";
+import { jumlahBelumBerkelompok, kelasKelompok } from "@/features/host/kelompok";
 import { hargaSiap } from "@/features/kelas/service";
 import { Tabel } from "@/components/tabel";
 import { FormBaris } from "./acara/form-baris";
@@ -80,11 +81,13 @@ export default async function HostDashboard({
         </ul>
       </nav>
       {sp.info && <Notice tone="mint">{sp.info}</Notice>}
+      {tab !== "kelompok" && <PeringatanKelompok />}
       {tab === "kehadiran" && <KehadiranTab slug={sp.seminar} />}
       {tab === "panitia" && <PanitiaTab slug={sp.seminar} q={sp.q} />}
       {tab === "pertanyaan" && <PertanyaanTab />}
       {tab === "karya" && <KaryaTab />}
       {tab === "acara" && <AcaraTab />}
+      {tab === "kelompok" && <KelompokTab />}
       {tab === "amal" && <AmalTab />}
       {tab === "akses" && <AksesTab />}
       {tab === "moderasi" && <ModerasiTab />}
@@ -488,6 +491,57 @@ async function KaryaTab() {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Peringatan di semua tab: petani yang belum berkelompok belum punya mentor (evaluasi C3). */
+async function PeringatanKelompok() {
+  const n = await jumlahBelumBerkelompok();
+  if (n === 0) return null;
+  return (
+    <Notice>
+      {k.host.kelompok.perluDiatur(n)}{" "}
+      <Link href="/host?tab=kelompok" className="font-semibold underline">
+        {k.host.kelompok.atur}
+      </Link>
+    </Notice>
+  );
+}
+
+async function KelompokTab() {
+  const rows = await kelasKelompok();
+  const g = k.host.kelompok;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-ink-soft">{g.lede}</p>
+      <Tabel label={k.host.tab.kelompok} kolom={g.kolomKelas} kosong={rows.length === 0 ? g.kosongKelas : undefined}>
+        {rows.map((c) => (
+          <tr key={c.id}>
+            <td>
+              <Link href={`/host/kelompok/${c.id}`} className="font-semibold text-green-700 hover:underline">
+                {c.title}
+              </Link>
+            </td>
+            <td className="tabular-nums">{c.cycleNo}</td>
+            <td>
+              <Chip
+                tone={c.status === "buka" || c.status === "berjalan" ? "mint" : c.status === "draf" ? "warn" : "abu"}
+              >
+                {k.host.acara.statusKelas[c.status]}
+              </Chip>
+            </td>
+            <td className="tabular-nums">{c.peserta}</td>
+            <td className="tabular-nums">{c.kelompok}</td>
+            <td className={cx("tabular-nums", c.belum > 0 && "font-semibold text-danger")}>{c.belum}</td>
+            <td>
+              <Link href={`/host/kelompok/${c.id}`} className="text-sm font-semibold whitespace-nowrap text-green-700">
+                {g.atur}
+              </Link>
+            </td>
+          </tr>
+        ))}
+      </Tabel>
     </div>
   );
 }

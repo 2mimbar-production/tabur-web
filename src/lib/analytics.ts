@@ -42,7 +42,12 @@ export type EventName =
   | "data.exported"
   | "demo.reset"
   | "demo.clock_advanced"
-  | "content.saved";
+  | "content.saved"
+  | "group.created"
+  | "group.updated"
+  | "group.deleted"
+  | "group.mentor_changed"
+  | "group.members_assigned";
 
 export async function track(name: EventName, props: Record<string, unknown> = {}, userId?: string | null, tx?: Tx) {
   try {

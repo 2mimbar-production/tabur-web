@@ -1,6 +1,6 @@
 # Status build demo v0.1
 
-Terakhir diperbarui: 5 Desember 2026 (pengelola acara host, peta alur acara, jam demo, akun Panitia Kedua).
+Terakhir diperbarui: 5 Desember 2026 (kelompok mentor, pengelola acara host, peta alur acara, jam demo, akun Panitia Kedua).
 
 Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujung.
 
@@ -49,6 +49,19 @@ Masuk sebagai **Host** → `/host?tab=acara`. Ada tiga tabel: Seminar, Kelas, da
 - Di HP, tabel bisa digeser ke samping; kolom pertama tetap.
 
 Coba: buat seminar baru dengan satu pertanyaan "Ukuran kaos", buka pendaftaran, lalu masuk sebagai Maryam Baru dan ambil tiketnya. Nama Maryam muncul di tabel Peserta.
+
+## Mengatur kelompok mentor (host)
+
+Masuk sebagai **Host** → `/host?tab=kelompok` → **Atur kelompok** pada kelas.
+
+- **Kelompok dan mentor**: ubah nama, mentor, dan bidang fokus langsung di tabel, lalu **Simpan** di barisnya. Mengganti mentor memindahkan grup dan obrolan pribadi anggota ke mentor baru, dan anggotanya diberi tahu. Kelompok kosong bisa dihapus.
+- **Kelompok baru**: nama, mentor, bidang fokus (opsional).
+- **Sebaran bidang pekerjaan**: berapa peserta per bidang yang sudah dan belum berkelompok.
+- **Pembagian peserta**: setiap petani punya pilihan kelompok. Petani yang belum berkelompok sudah diisi **usulan** sesuai bidang pekerjaannya; periksa, lalu **Simpan pembagian**. Filter **Belum berkelompok** menampilkan yang perlu diatur saja.
+
+Coba: masuk sebagai Ahmad Baru, ambil tiket (bidang Pendidikan), bayar kelas. Di Kelas tampil "Host sedang menyiapkan kelompok mentormu". Masuk sebagai Host: muncul peringatan "1 petani belum berkelompok", dan usulan untuk Ahmad adalah Kelompok 1 (fokus Pendidikan). Simpan, lalu Ahmad mendapat notifikasi dan obrolan dengan Mentor Hasan.
+
+Owner yang mencoba menurunkan peran Mentor Yusuf akan diminta menunggu host mengganti mentor Kelompok 3 dulu.
 
 ## Jam demo (memajukan waktu)
 
@@ -103,8 +116,8 @@ Contoh: majukan 8 hari, lalu buka `/mentor` sebagai Mentor Hasan. Karya Rafi "Do
 
 ## Tes
 
-- `pnpm test` — 82 tes Vitest: pengelola acara (validasi isian tiket, waktu WIB, buat/ubah seminar, kuota tidak di bawah tiket terbit, seminar selesai tetap selesai, harga wajib untuk membuka kelas, checkout ditolak bila tutup/tanpa harga, seminar utama Beranda, validasi gambar); jam demo (geser waktu + tugas harian, hanya mode demo); Amal Club (tanda tangan webhook Tarahum sah/salah/kedaluwarsa, isi tidak sesuai kontrak, identitas donatur dibuang tanpa izin, idempoten, hanya berhasil yang dihitung, refund mengurangi, nominal berubah → 409, fundraiser belum terdaftar → ditautkan, validasi link & milestone, rute webhook 200/401/422); tanda tangan Midtrans & HMAC, hak akses, aturan kurasi, aturan kebun (lahan, perluasan, pekerja tidur, notifikasi 14 hari, antrean bersama 7 hari, visibilitas, award), isian tiket baru, CSV, dan alur integrasi di basis data uji (tiket, sedekah, checkout → enrollment, antrean + akses manual, karya → pohon, pemeriksaan, lahan penuh → perluas, award + Panen Terbaik, antrean karya mandiri + Ambil + pindah host, ekspor CSV tanpa isi karya, check-in/hangus) serta laman panitia (hak akses, privasi data, hijau/kuning/merah, idempoten, pindaian offline paling awal menang, batal 5 menit, penugasan berakhir saat seminar ditutup).
-- `pnpm test:e2e` — Playwright (21 tes): host membuat seminar lengkap (gambar, susunan acara, pertanyaan baru) → petani mengambil tiket → muncul di tabel peserta, isian tidak hilang saat simpan gagal; kebun 3D low poly dimuat tanpa error; simpan di editor acara host tanpa banjir request (regresi lag); Amal Club (daftar program, Beramal Sekarang → fundraiser tiruan → gagal tidak berubah, berhasil → angka bertambah tanpa muat ulang, host membuat program); laman panitia dengan kamera palsu (scan sah → hijau, scan ulang → kuning, tiket hangus → merah), cari manual + batal, offline → antre → terkirim, bukan panitia ditolak, tab Panitia & Kehadiran host; alur tiket (isian baru) → kelas → ide → karya → kurasi → rapor; kebun penuh → perluas → tulis karya; kebun teman; menu 5 tab + Dashboard + unduh CSV; pertanyaan & kebutuhan khusus di host; antrean mentor "Ambil"; audit akses; semua halaman utama dan editor acara host di 360 px.
+- `pnpm test` — 88 tes Vitest: kelompok mentor (usulan per bidang, petani terbuka tanpa kelompok → host menempatkan → grup + DM + notifikasi, pindah kelompok memindah DM, kapasitas dan kelompok terkunci ditolak, ganti mentor, owner tidak bisa menurunkan mentor aktif, mantan mentor kehilangan hak grup, hapus hanya bila kosong); pengelola acara (validasi isian tiket, waktu WIB, buat/ubah seminar, kuota tidak di bawah tiket terbit, seminar selesai tetap selesai, harga wajib untuk membuka kelas, checkout ditolak bila tutup/tanpa harga, seminar utama Beranda, validasi gambar); jam demo (geser waktu + tugas harian, hanya mode demo); Amal Club (tanda tangan webhook Tarahum sah/salah/kedaluwarsa, isi tidak sesuai kontrak, identitas donatur dibuang tanpa izin, idempoten, hanya berhasil yang dihitung, refund mengurangi, nominal berubah → 409, fundraiser belum terdaftar → ditautkan, validasi link & milestone, rute webhook 200/401/422); tanda tangan Midtrans & HMAC, hak akses, aturan kurasi, aturan kebun (lahan, perluasan, pekerja tidur, notifikasi 14 hari, antrean bersama 7 hari, visibilitas, award), isian tiket baru, CSV, dan alur integrasi di basis data uji (tiket, sedekah, checkout → enrollment, antrean + akses manual, karya → pohon, pemeriksaan, lahan penuh → perluas, award + Panen Terbaik, antrean karya mandiri + Ambil + pindah host, ekspor CSV tanpa isi karya, check-in/hangus) serta laman panitia (hak akses, privasi data, hijau/kuning/merah, idempoten, pindaian offline paling awal menang, batal 5 menit, penugasan berakhir saat seminar ditutup).
+- `pnpm test:e2e` — Playwright (22 tes): host membuat kelompok, mengganti mentor, menghapus kelompok kosong, owner diminta pengganti dulu; alur utama kini menyertakan host menempatkan Ahmad lewat usulan; host membuat seminar lengkap (gambar, susunan acara, pertanyaan baru) → petani mengambil tiket → muncul di tabel peserta, isian tidak hilang saat simpan gagal; kebun 3D low poly dimuat tanpa error; simpan di editor acara host tanpa banjir request (regresi lag); Amal Club (daftar program, Beramal Sekarang → fundraiser tiruan → gagal tidak berubah, berhasil → angka bertambah tanpa muat ulang, host membuat program); laman panitia dengan kamera palsu (scan sah → hijau, scan ulang → kuning, tiket hangus → merah), cari manual + batal, offline → antre → terkirim, bukan panitia ditolak, tab Panitia & Kehadiran host; alur tiket (isian baru) → kelas → ide → karya → kurasi → rapor; kebun penuh → perluas → tulis karya; kebun teman; menu 5 tab + Dashboard + unduh CSV; pertanyaan & kebutuhan khusus di host; antrean mentor "Ambil"; audit akses; semua halaman utama, editor acara, dan kelompok host di 360 px.
 
 ## Langkah berikutnya
 

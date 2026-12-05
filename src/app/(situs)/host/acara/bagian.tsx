@@ -19,10 +19,12 @@ export function Bagian({ judul, children, id }: { judul: string; children: React
 export function FormAcara({
   action,
   baru,
+  label,
   children,
 }: {
   action: (p: AcaraState, fd: FormData) => Promise<AcaraState>;
   baru: boolean;
+  label?: string;
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
@@ -47,7 +49,7 @@ export function FormAcara({
           </p>
         )}
         <Button className="w-full sm:w-auto" disabled={pending}>
-          {pending ? a.menyimpan : baru ? a.buat : a.simpan}
+          {pending ? a.menyimpan : (label ?? (baru ? a.buat : a.simpan))}
         </Button>
       </div>
     </form>
