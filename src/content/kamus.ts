@@ -632,6 +632,10 @@ export const k = {
     dariTabur: "tabur.id · sekarang",
   },
   notif: {
+    pengumuman: (kelas: string, isi: string) => ({
+      title: `Pengumuman ${kelas}`,
+      body: isi.slice(0, 160),
+    }),
     masukKelompok: (kelompok: string, mentor: string) => ({
       title: "Kelompokmu sudah ada",
       body: `Kamu masuk ${kelompok} bersama mentor ${mentor}. Sapa mentormu di Obrolan.`,
@@ -698,6 +702,12 @@ export const k = {
     dilaporkan: "Pesan dilaporkan ke host.",
     dihapus: "Pesan dihapus",
     disematkan: "Disematkan",
+    pengumuman: "Pengumuman",
+    sebagaiPengumuman: "Kirim sebagai pengumuman",
+    pengumumanHint: "Disematkan di forum dan dikirim ke HP semua peserta kelas.",
+    kirimPengumuman: "Kirim pengumuman",
+    tulisPengumuman: "Tulis pengumuman…",
+    pengumumanTerkirim: (n: number) => `Pengumuman terkirim ke ${n} orang.`,
     muatLagi: "Muat pesan sebelumnya",
     kosong: "Belum ada pesan. Mulai obrolan!",
     belumAdaKanal: "Ruang obrolan terbuka setelah kamu bergabung di kelas.",
@@ -709,6 +719,7 @@ export const k = {
       kosong: "Pesan kosong.",
       terlaluPanjang: "Pesan terlalu panjang.",
       pesanTidakAda: "Pesan tidak ditemukan.",
+      pengumumanForum: "Pengumuman hanya bisa dikirim host di forum kelas.",
     },
   },
   kurasi: {

@@ -476,6 +476,8 @@ export const messages = pgTable(
     body: text("body").notNull(),
     replyTo: uuid("reply_to"),
     pinned: boolean("pinned").notNull().default(false),
+    /** Pengumuman host di forum: otomatis disematkan dan dikirim push ke semua peserta kelas (keputusan #88). */
+    announcement: boolean("announcement").notNull().default(false),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     deletedBy: uuid("deleted_by"),
   },

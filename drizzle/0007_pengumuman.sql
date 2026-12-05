@@ -1,0 +1,1 @@
+ALTER TABLE "messages" ADD COLUMN "announcement" boolean DEFAULT false NOT NULL;

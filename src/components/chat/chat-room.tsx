@@ -20,6 +20,7 @@ type Msg = {
   body: string;
   createdAt: string;
   pinned: boolean;
+  announcement: boolean;
   deleted: boolean;
   author: { id: string; name: string; role: string };
   replyTo: { id: string; body: string; authorName: string } | null;
@@ -103,7 +104,9 @@ export function ChatApp({ initialChannel, compact = false }: { initialChannel?: 
 
 function Room({ channel, meId, onRead }: { channel: ChannelSummary; meId: string; onRead: () => void }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [pinned, setPinned] = useState<{ id: string; body: string; name: string }[]>([]);
+  const [pinned, setPinned] = useState<{ id: string; body: string; name: string; announcement: boolean }[]>([]);
+  const [pengumuman, setPengumuman] = useState(false);
+  const bisaUmumkan = channel.kind === "forum" && channel.access.pin;
   const [hasMore, setHasMore] = useState(false);
   const [text, setText] = useState("");
   const [reply, setReply] = useState<Msg | null>(null);
@@ -161,10 +164,15 @@ function Room({ channel, meId, onRead }: { channel: ChannelSummary; meId: string
     const r = await fetch(`${base}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ body: text, replyTo: reply?.id ?? null }),
+      body: JSON.stringify({ body: text, replyTo: reply?.id ?? null, pengumuman: bisaUmumkan && pengumuman }),
     });
     setSending(false);
     if (r.ok) {
+      if (bisaUmumkan && pengumuman) {
+        const j = await r.json();
+        setToast(k.chat.pengumumanTerkirim(j.penerima ?? 0));
+        setPengumuman(false);
+      }
       setText("");
       setReply(null);
       refresh();
@@ -194,7 +202,7 @@ function Room({ channel, meId, onRead }: { channel: ChannelSummary; meId: string
       {pinned.length > 0 && (
         <div className="border-b border-line bg-warn-bg/70 px-4 py-2 text-xs text-warn-ink">
           <IconPin size={12} className="mr-1 inline" />
-          <b>{k.chat.disematkan}:</b> {pinned[0]!.body}
+          <b>{pinned[0]!.announcement ? k.chat.pengumuman : k.chat.disematkan}:</b> {pinned[0]!.body}
         </div>
       )}
       <div
@@ -218,7 +226,11 @@ function Room({ channel, meId, onRead }: { channel: ChannelSummary; meId: string
         {msgs.map((m) => (
           <article
             key={m.id}
-            className={cx("group rounded-xl px-2 py-1.5 hover:bg-cream", m.pinned && "bg-warn-bg/40")}
+            className={cx(
+              "group rounded-xl px-2 py-1.5 hover:bg-cream",
+              m.pinned && "bg-warn-bg/40",
+              m.announcement && "border-l-4 border-green-700 bg-mint/50",
+            )}
           >
             {m.replyTo && (
               <div className="mb-0.5 ml-1 truncate border-l-2 border-line pl-2 text-xs text-ink-soft">
@@ -238,6 +250,11 @@ function Room({ channel, meId, onRead }: { channel: ChannelSummary; meId: string
                   month: "short",
                 })}
               </time>
+              {m.announcement && (
+                <span className="rounded-full bg-green-700 px-2 py-0.5 text-[10px] font-bold text-white uppercase">
+                  {k.chat.pengumuman}
+                </span>
+              )}
               {m.pinned && <IconPin size={11} className="text-warn-ink" aria-label={k.chat.disematkan} />}
             </div>
             <p className={cx("text-sm break-words whitespace-pre-wrap", m.deleted && "text-ink-soft italic")}>
@@ -301,21 +318,50 @@ function Room({ channel, meId, onRead }: { channel: ChannelSummary; meId: string
             <label className="sr-only" htmlFor={`chat-input-${channel.id}`}>
               {k.chat.tulis}
             </label>
-            <input
-              id={`chat-input-${channel.id}`}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={k.chat.tulis}
-              maxLength={2000}
-              className="min-w-0 flex-1 rounded-full border border-line bg-cream px-4 py-2.5 text-base focus:border-green-600 focus:outline-none"
-            />
+            {pengumuman ? (
+              <textarea
+                id={`chat-input-${channel.id}`}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={k.chat.tulisPengumuman}
+                maxLength={2000}
+                rows={4}
+                className="min-w-0 flex-1 rounded-2xl border border-green-600 bg-white px-4 py-2.5 text-base focus:outline-none"
+              />
+            ) : (
+              <input
+                id={`chat-input-${channel.id}`}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={k.chat.tulis}
+                maxLength={2000}
+                className="min-w-0 flex-1 rounded-full border border-line bg-cream px-4 py-2.5 text-base focus:border-green-600 focus:outline-none"
+              />
+            )}
             <button
               disabled={sending || !text.trim()}
-              className="rounded-full bg-green-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
+              className={cx(
+                "rounded-full bg-green-700 px-4 text-sm font-semibold text-white disabled:opacity-50",
+                pengumuman && "self-end py-2.5",
+              )}
             >
-              {k.chat.kirim}
+              {pengumuman ? k.chat.kirimPengumuman : k.chat.kirim}
             </button>
           </div>
+          {bisaUmumkan && (
+            <label className="mt-1.5 flex cursor-pointer items-start gap-2 px-2 text-xs">
+              <input
+                type="checkbox"
+                checked={pengumuman}
+                onChange={(e) => setPengumuman(e.target.checked)}
+                className="mt-0.5 size-4 accent-green-700"
+              />
+              <span>
+                <b>{k.chat.sebagaiPengumuman}</b>
+                {pengumuman && <span className="block text-ink-soft">{k.chat.pengumumanHint}</span>}
+              </span>
+            </label>
+          )}
         </form>
       ) : (
         <p className="border-t border-line p-3 text-center text-xs text-ink-soft">{k.chat.hanyaBaca}</p>

@@ -47,7 +47,8 @@ export type EventName =
   | "group.updated"
   | "group.deleted"
   | "group.mentor_changed"
-  | "group.members_assigned";
+  | "group.members_assigned"
+  | "announcement.sent";
 
 export async function track(name: EventName, props: Record<string, unknown> = {}, userId?: string | null, tx?: Tx) {
   try {

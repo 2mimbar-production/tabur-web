@@ -6,6 +6,7 @@ import {
   channelMembers,
   channels,
   classes,
+  enrollments,
   groups,
   messageReports,
   messages,
@@ -15,7 +16,8 @@ import {
 } from "@/db/schema";
 import { program } from "@/config/program";
 import { k } from "@/content/kamus";
-import { notify } from "@/features/notifikasi/notify";
+import { notify, notifyMany } from "@/features/notifikasi/notify";
+import { track } from "@/lib/analytics";
 import { canDeleteMessage, channelAccess, type ChannelAccess } from "./access";
 
 export class ChatError extends Error {}
@@ -34,6 +36,7 @@ export type ChatMessage = {
   body: string;
   createdAt: string;
   pinned: boolean;
+  announcement: boolean;
   deleted: boolean;
   author: { id: string; name: string; role: string };
   replyTo: { id: string; body: string; authorName: string } | null;
@@ -157,6 +160,7 @@ export async function listMessages(user: User, channelId: string, opts: { before
       body: m.deletedAt ? "" : m.body,
       createdAt: m.createdAt.toISOString(),
       pinned: m.pinned && !m.deletedAt,
+      announcement: m.announcement && !m.deletedAt,
       deleted: !!m.deletedAt,
       author: a,
       replyTo:
@@ -166,7 +170,7 @@ export async function listMessages(user: User, channelId: string, opts: { before
       canDelete: !m.deletedAt && canDeleteMessage(access, m.userId === user.id),
     }));
   const pinned = await db
-    .select({ id: messages.id, body: messages.body, name: users.name })
+    .select({ id: messages.id, body: messages.body, name: users.name, announcement: messages.announcement })
     .from(messages)
     .innerJoin(users, eq(users.id, messages.userId))
     .where(and(eq(messages.channelId, channelId), eq(messages.pinned, true), isNull(messages.deletedAt)))
@@ -175,19 +179,36 @@ export async function listMessages(user: User, channelId: string, opts: { before
   return { messages: list, hasMore, access, pinned };
 }
 
-export async function postMessage(user: User, channelId: string, body: string, replyTo?: string | null) {
+export async function postMessage(
+  user: User,
+  channelId: string,
+  body: string,
+  replyTo?: string | null,
+  opts: { pengumuman?: boolean } = {},
+) {
   const text = body.trim();
   if (!text) throw new ChatError(k.chat.errors.kosong);
   if (text.length > 2000) throw new ChatError(k.chat.errors.terlaluPanjang);
   const { ch, access } = await channelContext(user, channelId);
   if (!access.write) throw new ChatError(k.chat.errors.tidakBoleh);
+  // Pengumuman (keputusan #88): hanya di forum kelas, oleh yang berhak menyematkan (host/owner).
+  const pengumuman = !!opts.pengumuman;
+  if (pengumuman && (ch.kind !== "forum" || !access.pin || !ch.classId))
+    throw new ChatError(k.chat.errors.pengumumanForum);
   if (replyTo) {
     const [r] = await db.select({ c: messages.channelId }).from(messages).where(eq(messages.id, replyTo)).limit(1);
     if (r?.c !== channelId) replyTo = null;
   }
   const [m] = await db
     .insert(messages)
-    .values({ channelId, userId: user.id, body: text, replyTo: replyTo ?? null })
+    .values({
+      channelId,
+      userId: user.id,
+      body: text,
+      replyTo: replyTo ?? null,
+      pinned: pengumuman,
+      announcement: pengumuman,
+    })
     .returning();
   // Staf yang menulis di forum otomatis tercatat sebagai anggota (untuk tanda belum dibaca).
   await db
@@ -195,8 +216,20 @@ export async function postMessage(user: User, channelId: string, body: string, r
     .values({ channelId, userId: user.id, role: user.role, lastReadAt: new Date() })
     .onConflictDoUpdate({ target: [channelMembers.channelId, channelMembers.userId], set: { lastReadAt: new Date() } });
 
-  // Notifikasi untuk grup & DM (SPEC §7.5). Forum tidak dikirimi push agar tidak bising.
-  if (ch.kind !== "forum") {
+  let penerima = 0;
+  if (pengumuman) {
+    const ids = await penerimaPengumuman(ch.classId!);
+    ids.delete(user.id);
+    const [c] = await db.select({ title: classes.title }).from(classes).where(eq(classes.id, ch.classId!)).limit(1);
+    await notifyMany([...ids], { ...k.notif.pengumuman(c?.title ?? "", text), url: `/chat?c=${channelId}` });
+    penerima = ids.size;
+    await track(
+      "announcement.sent",
+      { channelId, classId: ch.classId, messageId: m!.id, recipients: penerima },
+      user.id,
+    );
+  } else if (ch.kind !== "forum") {
+    // Notifikasi untuk grup & DM (SPEC §7.5). Pesan forum biasa tidak dikirimi push agar tidak bising.
     const others = await db
       .select({ userId: channelMembers.userId })
       .from(channelMembers)
@@ -208,7 +241,24 @@ export async function postMessage(user: User, channelId: string, body: string, r
       });
     }
   }
-  return m!;
+  return { ...m!, penerima };
+}
+
+/** Semua peserta kelas yang kelasnya terbuka, mentor kelompoknya, dan staf yang tergabung di forum. */
+async function penerimaPengumuman(classId: string) {
+  const [peserta, mentor, forum] = await Promise.all([
+    db
+      .select({ id: enrollments.userId })
+      .from(enrollments)
+      .where(and(eq(enrollments.classId, classId), eq(enrollments.status, "terbuka"))),
+    db.select({ id: groups.mentorId }).from(groups).where(eq(groups.classId, classId)),
+    db
+      .select({ id: channelMembers.userId })
+      .from(channelMembers)
+      .innerJoin(channels, eq(channels.id, channelMembers.channelId))
+      .where(and(eq(channels.classId, classId), eq(channels.kind, "forum"))),
+  ]);
+  return new Set([...peserta, ...mentor, ...forum].map((r) => r.id));
 }
 
 export async function deleteMessage(user: User, messageId: string) {

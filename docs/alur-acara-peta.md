@@ -66,20 +66,20 @@ Pemetaan dokumen _Alur Acara Tabur_ (per fase, per peran) ke web saat ini. Ditul
 
 ## Fase 2 · Masuk kelas
 
-| Peran  | Rute / komponen                                                                                                 | Status                                                                     |
-| ------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Petani | `/kelas/[slug]` (alur 8 pekan, 2 persetujuan) → Midtrans tiruan → `/kelas/[slug]/masuk` (peralihan) → KH tiruan | ⚠️ harga kosong tetap bisa dibayar Rp0 (A1)                                |
-| Petani | `/chat`: forum umum + grup mentor + DM mentor                                                                   | ✅                                                                         |
-| Mentor | `/mentor`: daftar petani kelompok                                                                               | ⚠️ petani baru baru terlihat setelah punya karya; tidak ada daftar anggota |
-| Host   | `/chat` forum (menulis + sematkan), `/host?tab=akses` (antrean coba ulang, buka manual)                         | ⚠️ belum ada pengumuman resmi → **K3**                                     |
-| Host   | Pengelompokan petani ke mentor                                                                                  | ❌ otomatis merata, tidak ada layar → **K2**                               |
-| Owner  | KPI konversi tiket → kelas                                                                                      | ✅                                                                         |
+| Peran  | Rute / komponen                                                                                                      | Status                                                                     |
+| ------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Petani | `/kelas/[slug]` (alur 8 pekan, 2 persetujuan) → Midtrans tiruan → `/kelas/[slug]/masuk` (peralihan) → KH tiruan      | ⚠️ harga kosong tetap bisa dibayar Rp0 (A1)                                |
+| Petani | `/chat`: forum umum + grup mentor + DM mentor                                                                        | ✅                                                                         |
+| Mentor | `/mentor`: daftar petani kelompok                                                                                    | ⚠️ petani baru baru terlihat setelah punya karya; tidak ada daftar anggota |
+| Host   | `/chat` forum (menulis, sematkan, **Kirim sebagai pengumuman**), `/host?tab=akses` (antrean coba ulang, buka manual) | ✅ pengumuman tahap 2c                                                     |
+| Host   | Pengelompokan petani ke mentor                                                                                       | ❌ otomatis merata, tidak ada layar → **K2**                               |
+| Owner  | KPI konversi tiket → kelas                                                                                           | ✅                                                                         |
 
 | #   | Serah terima                                                                                                                                                      | E                                                           | N                                             | Status                                                                                                       |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | 2.1 | Bayar → `menunggu_kh` → `terbuka` (tanpa kelompok) → host menempatkan di `/host/kelompok/[id]` (usulan per bidang pekerjaan) → grup + DM → N ke petani dan mentor | `class.paid`, `enrollment.opened`, `group.members_assigned` | `kelasTerbuka`, `masukKelompok`, `jadiMentor` | ✅ tahap 2b. Mentor melihat anggota di `/mentor`                                                             |
 | 2.2 | KH gagal → antrean coba ulang → host melihat yang tertahan → buka manual → N ke petani                                                                            | `enrollment.opened` (`via: manual`)                         | `kelasTerbuka`                                | ✅ ada tes integrasi                                                                                         |
-| 2.3 | Host mengirim pengumuman → semua peserta melihat + push                                                                                                           | —                                                           | ❌                                            | ❌ → **K3**                                                                                                  |
+| 2.3 | Host mengirim pengumuman → tersemat + berlabel → push ke peserta terbuka, mentor, staf forum                                                                      | `announcement.sent`                                         | `pengumuman`                                  | ✅ tahap 2c                                                                                                  |
 | 2.4 | Petani belum berkelompok / kelompok penuh                                                                                                                         | —                                                           | —                                             | ✅ masuk daftar "Belum berkelompok" + peringatan di semua tab host; kapasitas dicek saat menyimpan pembagian |
 
 ## Fase 3 · Memupuk (pekan 2–6)
@@ -90,7 +90,7 @@ Pemetaan dokumen _Alur Acara Tabur_ (per fase, per peran) ke web saat ini. Ditul
 | Petani | `/akun`: progres video/live                                                 | ❌ progres hanya ada di rapor                                                         |
 | Petani | `/chat` DM mentor                                                           | ✅                                                                                    |
 | Mentor | `/mentor` (karya kelompok), `/chat`                                         | ✅                                                                                    |
-| Host   | Pengingat (video tayang, live H-1, tenggat H-3/H-1)                         | ❌ manual lewat pengumuman (**K3**). Tidak dibuat penjadwal otomatis kecuali diminta. |
+| Host   | Pengingat (video tayang, live H-1, tenggat H-3/H-1)                         | ✅ manual lewat pengumuman (**K3**). Tidak dibuat penjadwal otomatis kecuali diminta. |
 | Owner  | KPI penyelesaian, ekspor CSV kelas                                          | ✅                                                                                    |
 
 | #   | Serah terima                                                   | E                                                  | N            | Status                                                                                                                    |
@@ -110,7 +110,7 @@ Pemetaan dokumen _Alur Acara Tabur_ (per fase, per peran) ke web saat ini. Ditul
 | Sistem   | emas/perak, rapor, N, Panen Terbaik                                      | ✅                                                                                                             |
 | Petani   | `/rapor/[kelas]`, `/kebun`, `/panen-terbaik`                             | ✅                                                                                                             |
 | Petani   | Survei akhir kelas                                                       | 📌 tautan atau QR dari host, tidak dibangun di web                                                             |
-| Host     | Pengumuman 5 karya terbaik, ajakan seminar berikutnya                    | ❌ → **K3**                                                                                                    |
+| Host     | Pengumuman 5 karya terbaik, ajakan seminar berikutnya                    | ✅ lewat pengumuman forum (**K3**)                                                                             |
 | Owner    | Ekspor CSV kelas                                                         | ✅                                                                                                             |
 
 | #   | Serah terima                                                                                | E                                          | N             | Status                                                            |
@@ -160,7 +160,7 @@ Pemetaan dokumen _Alur Acara Tabur_ (per fase, per peran) ke web saat ini. Ditul
 | 2     | Jam demo, akun Maryam dan Panitia 2                                                                                                                                                            | 1.4, 5.2, 5.5            |
 | 2a ✅ | **Pengelola acara host (K1 + K4)**: buat/ubah seminar & kelas, editor laman acara, editor isian tiket berbentuk form, tabel peserta/tiket                                                      | Fase 0 dari nol          |
 | 2b ✅ | **Kelompok (K2 + K4)**: buat kelompok per kelas, pilih/ganti mentor, usulan berdasarkan pekerjaan, pindah petani, daftar belum berkelompok, ubah peran mentor meminta pengganti                | 2.1, 2.4, siklus kedua   |
-| 2c    | **Pengumuman (K3)**                                                                                                                                                                            | 2.3, Fase 3–4            |
+| 2c ✅ | **Pengumuman (K3)**                                                                                                                                                                            | 2.3, Fase 3–4            |
 | 2d    | Perbaikan yang jelas melanggar SPEC: ~~checkout Rp0, Beranda~~ (selesai di 2a), KH tiruan menghitung video, bidang ilmu seragam, seed rapor bercatatan, keterangan Tetapkan + `TODO(produser)` | 3.1, 3.2, 4.1            |
 | 3     | Simulator `tests/simulasi/siklus.spec.ts` (`pnpm test:simulasi`)                                                                                                                               | semua                    |
 | 4     | `docs/temuan-simulasi.md`                                                                                                                                                                      | —                        |

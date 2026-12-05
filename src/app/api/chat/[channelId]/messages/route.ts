@@ -21,7 +21,11 @@ export async function GET(req: Request, { params }: Ctx) {
   });
 }
 
-const body = z.object({ body: z.string().min(1).max(2000), replyTo: z.string().uuid().nullish() });
+const body = z.object({
+  body: z.string().min(1).max(2000),
+  replyTo: z.string().uuid().nullish(),
+  pengumuman: z.boolean().optional(),
+});
 
 export async function POST(req: Request, { params }: Ctx) {
   return handle(async () => {
@@ -32,7 +36,9 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!uuid.safeParse(channelId).success) return fail("Kanal tidak valid", 404);
     const parsed = body.safeParse(await req.json());
     if (!parsed.success) return fail("Pesan tidak valid");
-    const m = await postMessage(user, channelId, parsed.data.body, parsed.data.replyTo);
-    return ok({ id: m.id });
+    const m = await postMessage(user, channelId, parsed.data.body, parsed.data.replyTo, {
+      pengumuman: parsed.data.pengumuman,
+    });
+    return ok({ id: m.id, penerima: m.penerima });
   });
 }
