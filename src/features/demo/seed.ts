@@ -116,7 +116,7 @@ export async function truncateAll(db: DB) {
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-03-amal-club-program";
+export const DEMO_SEED_VERSION = "2026-12-05-panitia-kedua";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */

@@ -59,6 +59,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   p(24, "Maryam Baru", "maryam", "petani", "akhwat", "Bandung"),
   // Panitia: peran utama petani, ditugaskan check-in di seminar contoh
   { ...p(25, "Panitia Tabur", "panitia", "petani", "akhwat", "Depok"), panitia: true },
+  { ...p(26, "Panitia Kedua", "panitia-2", "petani", "ikhwan", "Depok"), panitia: true },
 ];
 
 /** Akun demo per kelompok pemilih: peran utama, lalu "Panitia" (penugasan, bukan peran). */

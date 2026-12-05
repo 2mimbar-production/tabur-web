@@ -40,7 +40,8 @@ export type EventName =
   | "user.signed_in"
   | "user.role_changed"
   | "data.exported"
-  | "demo.reset";
+  | "demo.reset"
+  | "demo.clock_advanced";
 
 export async function track(name: EventName, props: Record<string, unknown> = {}, userId?: string | null, tx?: Tx) {
   try {

@@ -1,6 +1,6 @@
 # Status build demo v0.1
 
-Terakhir diperbarui: 3 Desember 2026 (SPEC revisi: menu 5 tab, isian tiket baru, ekspor CSV, antrean karya mandiri, kebun tampilan sementara).
+Terakhir diperbarui: 5 Desember 2026 (peta alur acara, jam demo, akun Panitia Kedua).
 
 Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujung.
 
@@ -22,7 +22,7 @@ Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujun
 | Mentor      | Mentor Hasan (Kelompok 1, **belum dikirim**), Mentor Zahra (Kelompok 2), Mentor Yusuf (Kelompok 3) | Kelompok 2 & 3 sudah dikirim ke pengampu                                                                                                         |
 | Petani      | Faiz, Nadia, Rafi, Salma (K1) · Dimas, Aisyah, Bilal, Hana (K2) · Umar, Laila, Rizki, Zainab (K3)  | Sudah punya tiket, kelas, dan karya. **Faiz**: kebun penuh 12 pohon (6 jenis, 1 emas, 2 perak, 1 menunggu). **Nadia**: pekerja kebunnya tertidur |
 | Petani baru | Ahmad Baru, Maryam Baru                                                                            | Belum punya tiket/kelas: pakai untuk mencoba alur dari awal                                                                                      |
-| Panitia     | Panitia Tabur (kelompok **Panitia** di pemilih akun)                                               | Peran utama petani, ditugaskan sebagai panitia seminar "Indahkan Lukamu". Dashboard → Laman panitia                                              |
+| Panitia     | Panitia Tabur, Panitia Kedua (kelompok **Panitia** di pemilih akun)                                | Peran utama petani, ditugaskan sebagai panitia seminar "Indahkan Lukamu". Dashboard → Laman panitia                                              |
 
 ## Mencoba laman panitia (check-in seminar)
 
@@ -38,6 +38,22 @@ Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujun
 7. Setelah host menekan **Tutup seminar**, penugasan Panitia Tabur berakhir otomatis.
 
 Catatan: getar tidak tersedia di iPhone (Safari tidak mendukung). Daftar di tempat (walk-in) belum dibangun (`TODO(produser)`).
+
+## Jam demo (memajukan waktu)
+
+Owner → `/owner?tab=sistem` → **Jam demo**: isi jumlah hari (1–60) lalu **Majukan waktu**. Semua tanggal di data demo bergeser seolah hari-hari itu sudah berlalu, lalu tugas harian langsung dijalankan:
+
+- pengingat seminar H-1
+- antrean coba ulang Kursi Hikmah
+- karya mandiri yang 7 hari belum diperiksa pindah ke antrean bersama
+- ajakan menulis setelah 14 hari
+- pekerja kebun tertidur bila pemiliknya 14 hari tidak berkunjung
+
+Contoh: majukan 8 hari, lalu buka `/mentor` sebagai Mentor Hasan. Karya Rafi "Doa di Ujung Malam" pindah ke Antrean bersama. **Reset data demo** mengembalikan jam ke 0. Fitur ini hanya ada di mode demo.
+
+## Peta alur acara
+
+`docs/alur-acara-peta.md` memetakan satu Siklus Panen (Fase 0–5) per peran ke rute, event, dan notifikasi, beserta yang belum ada. Simulator satu siklus (`pnpm test:simulasi`) dibangun setelah fitur pengelola acara, kelompok, dan pengumuman selesai.
 
 ## Mencoba Tabur Amal Club
 
@@ -76,7 +92,7 @@ Catatan: getar tidak tersedia di iPhone (Safari tidak mendukung). Daftar di temp
 
 ## Tes
 
-- `pnpm test` — 68 tes Vitest: Amal Club (tanda tangan webhook Tarahum sah/salah/kedaluwarsa, isi tidak sesuai kontrak, identitas donatur dibuang tanpa izin, idempoten, hanya berhasil yang dihitung, refund mengurangi, nominal berubah → 409, fundraiser belum terdaftar → ditautkan, validasi link & milestone, rute webhook 200/401/422); tanda tangan Midtrans & HMAC, hak akses, aturan kurasi, aturan kebun (lahan, perluasan, pekerja tidur, notifikasi 14 hari, antrean bersama 7 hari, visibilitas, award), isian tiket baru, CSV, dan alur integrasi di basis data uji (tiket, sedekah, checkout → enrollment, antrean + akses manual, karya → pohon, pemeriksaan, lahan penuh → perluas, award + Panen Terbaik, antrean karya mandiri + Ambil + pindah host, ekspor CSV tanpa isi karya, check-in/hangus) serta laman panitia (hak akses, privasi data, hijau/kuning/merah, idempoten, pindaian offline paling awal menang, batal 5 menit, penugasan berakhir saat seminar ditutup).
+- `pnpm test` — 75 tes Vitest: jam demo (geser waktu + tugas harian, hanya mode demo); Amal Club (tanda tangan webhook Tarahum sah/salah/kedaluwarsa, isi tidak sesuai kontrak, identitas donatur dibuang tanpa izin, idempoten, hanya berhasil yang dihitung, refund mengurangi, nominal berubah → 409, fundraiser belum terdaftar → ditautkan, validasi link & milestone, rute webhook 200/401/422); tanda tangan Midtrans & HMAC, hak akses, aturan kurasi, aturan kebun (lahan, perluasan, pekerja tidur, notifikasi 14 hari, antrean bersama 7 hari, visibilitas, award), isian tiket baru, CSV, dan alur integrasi di basis data uji (tiket, sedekah, checkout → enrollment, antrean + akses manual, karya → pohon, pemeriksaan, lahan penuh → perluas, award + Panen Terbaik, antrean karya mandiri + Ambil + pindah host, ekspor CSV tanpa isi karya, check-in/hangus) serta laman panitia (hak akses, privasi data, hijau/kuning/merah, idempoten, pindaian offline paling awal menang, batal 5 menit, penugasan berakhir saat seminar ditutup).
 - `pnpm test:e2e` — Playwright (19 tes): kebun 3D low poly dimuat tanpa error; simpan di dashboard host tanpa banjir request (regresi lag); Amal Club (daftar program, Beramal Sekarang → fundraiser tiruan → gagal tidak berubah, berhasil → angka bertambah tanpa muat ulang, host membuat program); laman panitia dengan kamera palsu (scan sah → hijau, scan ulang → kuning, tiket hangus → merah), cari manual + batal, offline → antre → terkirim, bukan panitia ditolak, tab Panitia & Kehadiran host; alur tiket (isian baru) → kelas → ide → karya → kurasi → rapor; kebun penuh → perluas → tulis karya; kebun teman; menu 5 tab + Dashboard + unduh CSV; pertanyaan & kebutuhan khusus di host; antrean mentor "Ambil"; audit akses; semua halaman utama di 360 px.
 
 ## Langkah berikutnya

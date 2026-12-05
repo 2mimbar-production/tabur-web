@@ -8,12 +8,13 @@ import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, seminars } from "@/db/schema";
 import { getSetting, listUsers } from "@/features/owner/admin";
-import { setRoleAction, toggleKhFailAction } from "@/features/owner/actions";
+import { majukanWaktuAction, setRoleAction, toggleKhFailAction } from "@/features/owner/actions";
+import { JAM_DEMO_MAKS_HARI, jamDemoTotal } from "@/features/demo/jam";
 import { resetDemoData } from "@/features/akun/actions";
 import { KH_MOCK_FAIL_SETTING } from "@/integrations/kursi-hikmah/mock";
 import { ROLES } from "@/lib/auth/permissions";
 import { ActionForm } from "@/components/action-form";
-import { Button, Card, Chip, Contoh, PageTitle, Progress, Select, Stat, cx } from "@/components/ui";
+import { Button, Card, Chip, Contoh, Field, Input, PageTitle, Progress, Select, Stat, cx } from "@/components/ui";
 import { ConfirmButton } from "@/components/confirm-button";
 
 export const metadata = { title: k.owner.judul };
@@ -232,6 +233,7 @@ async function PeranTab() {
 
 async function SistemTab() {
   const khFail = await getSetting(KH_MOCK_FAIL_SETTING, false);
+  const jamTotal = await jamDemoTotal();
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Card className="space-y-3">
@@ -255,6 +257,27 @@ async function SistemTab() {
               {k.owner.sistem.khGagal}: {khFail ? k.app.ya : k.app.tidak}
             </Button>
           </form>
+        </Card>
+      )}
+      {env.demoMode && (
+        <Card className="space-y-3">
+          <h2 className="font-bold">{k.owner.sistem.jam}</h2>
+          <p className="text-sm text-ink-soft">{k.owner.sistem.jamLede}</p>
+          <p className="text-sm font-semibold">{k.owner.sistem.jamTotal(jamTotal)}</p>
+          <ActionForm action={majukanWaktuAction} className="flex flex-wrap items-end gap-2">
+            <Field label={k.owner.sistem.jamHari} htmlFor="jam-hari" className="w-32">
+              <Input
+                id="jam-hari"
+                name="hari"
+                type="number"
+                min={1}
+                max={JAM_DEMO_MAKS_HARI}
+                defaultValue={7}
+                required
+              />
+            </Field>
+            <Button variant="secondary">{k.owner.sistem.jamTombol}</Button>
+          </ActionForm>
         </Card>
       )}
       {env.demoMode && (

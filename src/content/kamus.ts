@@ -912,6 +912,13 @@ export const k = {
       khGagal: "Simulasikan Kursi Hikmah gagal",
       khGagalLede: "Untuk mencoba antrean coba ulang dan buka akses manual.",
       integrasi: "Adapter integrasi",
+      jam: "Jam demo",
+      jamLede:
+        "Majukan waktu untuk mencoba hal yang butuh hari: pengingat H-1, antrean bersama 7 hari, pekerja kebun tertidur, ajakan menulis 14 hari. Tugas harian langsung dijalankan.",
+      jamHari: "Jumlah hari",
+      jamTombol: "Majukan waktu",
+      jamTotal: (n: number) => (n ? `Sudah dimajukan ${n} hari sejak reset.` : "Belum dimajukan sejak reset."),
+      jamDimajukan: (n: number) => `Waktu dimajukan. Total ${n} hari sejak reset.`,
     },
   },
   ekspor: {

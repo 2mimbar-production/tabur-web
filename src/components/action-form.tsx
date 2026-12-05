@@ -28,9 +28,9 @@ export function ActionForm({
           {state.error}
         </Notice>
       )}
-      {state?.ok && okText && (
+      {state?.ok && (okText || state.ok !== "ok") && (
         <p role="status" className="mt-1 basis-full text-xs font-semibold text-green-700">
-          {okText}
+          {okText ?? state.ok}
         </p>
       )}
     </form>
