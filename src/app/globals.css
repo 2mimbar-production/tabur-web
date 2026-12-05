@@ -134,3 +134,8 @@ body {
     padding-bottom: 2rem;
   }
 }
+
+/* Editor acara host: bilah Simpan menempel di bawah; isian yang di-scroll/difokus tidak tertutup olehnya. */
+html:has(form[data-bilah-simpan]) {
+  scroll-padding-bottom: 12rem;
+}

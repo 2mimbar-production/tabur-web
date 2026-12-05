@@ -1,7 +1,7 @@
 import Link from "@/components/link";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { classes, jobs, products, seminars, tickets, users } from "@/db/schema";
+import { jobs, products, seminars, tickets, users } from "@/db/schema";
 import { requireCapability } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
 import { rupiah } from "@/lib/format";
@@ -18,13 +18,18 @@ import { tanggal } from "@/lib/format";
 import { pendingEnrollments } from "@/features/kelas/service";
 import { manualOpenAction, retryJobsAction } from "@/features/kelas/actions";
 import { openReports } from "@/features/chat/service";
-import { moderateAction, updateClassAction, updateProductAction, updateSeminarAction } from "@/features/host/actions";
+import { moderateAction, updateProductAction } from "@/features/host/actions";
+import { daftarKelas, daftarSeminar } from "@/features/host/acara";
+import { hargaSiap } from "@/features/kelas/service";
+import { Tabel } from "@/components/tabel";
+import { FormBaris } from "./acara/form-baris";
 import { ActionForm } from "@/components/action-form";
 import {
   Button,
   ButtonLink,
   Card,
   Chip,
+  Contoh,
   Empty,
   Field,
   Input,
@@ -42,8 +47,6 @@ export const metadata = { title: k.host.judul };
 type Tab = keyof typeof k.host.tab;
 const TABS = Object.keys(k.host.tab) as Tab[];
 
-const toLocal = (d: Date | null) => (d ? new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 16) : "");
-
 export default async function HostDashboard({
   searchParams,
 }: {
@@ -52,7 +55,7 @@ export default async function HostDashboard({
   await requireCapability("dashboard.host", "/host");
   const sp = await searchParams;
   // Tab lama "checkin" dipindah ke laman panitia; tautan lama diarahkan ke Kehadiran.
-  const rawTab = sp.tab === "checkin" ? "kehadiran" : sp.tab;
+  const rawTab = sp.tab === "checkin" ? "kehadiran" : sp.tab === "konten" ? "acara" : sp.tab;
   const tab: Tab = TABS.includes(rawTab as Tab) ? (rawTab as Tab) : "kehadiran";
 
   return (
@@ -81,7 +84,7 @@ export default async function HostDashboard({
       {tab === "panitia" && <PanitiaTab slug={sp.seminar} q={sp.q} />}
       {tab === "pertanyaan" && <PertanyaanTab />}
       {tab === "karya" && <KaryaTab />}
-      {tab === "konten" && <KontenTab />}
+      {tab === "acara" && <AcaraTab />}
       {tab === "amal" && <AmalTab />}
       {tab === "akses" && <AksesTab />}
       {tab === "moderasi" && <ModerasiTab />}
@@ -489,123 +492,144 @@ async function KaryaTab() {
   );
 }
 
-async function KontenTab() {
+async function AcaraTab() {
   const [ss, cs, ps] = await Promise.all([
-    db.select().from(seminars).orderBy(asc(seminars.createdAt)),
-    db.select().from(classes).orderBy(asc(classes.cycleNo)),
+    daftarSeminar(),
+    daftarKelas(),
     db.select().from(products).orderBy(asc(products.createdAt)),
   ]);
+  const a = k.host.acara;
   const c = k.host.konten;
   return (
     <div className="space-y-6">
+      <p className="text-sm text-ink-soft">{a.lede}</p>
       <section className="space-y-3">
-        <h2 className="font-display text-xl font-black">{k.nav.seminar}</h2>
-        {ss.map((s) => (
-          <Card key={s.id}>
-            <ActionForm action={updateSeminarAction} className="grid gap-3 sm:grid-cols-2" okText={k.app.berhasil}>
-              <input type="hidden" name="id" value={s.id} />
-              <Field label={c.judul}>
-                <Input name="title" defaultValue={s.title} required />
-              </Field>
-              <Field label={c.status}>
-                <Select name="status" defaultValue={s.status}>
-                  {["draf", "buka", "tutup", "selesai"].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={c.tanggal}>
-                <Input name="startsAt" type="datetime-local" defaultValue={toLocal(s.startsAt)} />
-              </Field>
-              <Field label={c.tempat}>
-                <Input name="venue" defaultValue={s.venue ?? ""} />
-              </Field>
-              <Field label={c.kuota}>
-                <Input name="capacity" type="number" min={1} defaultValue={s.capacity} />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label={c.isian}>
-                  <Textarea
-                    name="ticketFields"
-                    defaultValue={JSON.stringify(s.ticketFields, null, 2)}
-                    className="min-h-40 font-mono text-xs"
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-black">{a.seminar}</h2>
+          <ButtonLink href="/host/acara/seminar/baru">+ {a.buatSeminar}</ButtonLink>
+        </div>
+        <Tabel label={a.seminar} kolom={a.kolomSeminar} kosong={ss.length === 0 ? a.kosongSeminar : undefined}>
+          {ss.map((s) => (
+            <tr key={s.id}>
+              <td>
+                <Link href={`/host/acara/seminar/${s.id}`} className="font-semibold text-green-700 hover:underline">
+                  {s.title}
+                </Link>
+              </td>
+              <td>
+                <Chip tone={s.status === "buka" ? "mint" : s.status === "draf" ? "warn" : "abu"}>
+                  {a.statusSeminar[s.status]}
+                </Chip>
+              </td>
+              <td className="whitespace-nowrap">{s.startsAt ? tanggal(s.startsAt, true) : k.app.tanggalMenyusul}</td>
+              <td className="max-w-[14rem] whitespace-normal">{s.venue ?? k.app.lokasiMenyusul}</td>
+              <td className="whitespace-nowrap tabular-nums">
+                {s.st.total} / {s.capacity}
+              </td>
+              <td className="tabular-nums">{s.st.hadir}</td>
+              <td className="whitespace-nowrap">
+                <span className="flex gap-3 text-sm font-semibold text-green-700">
+                  <Link href={`/host/acara/seminar/${s.id}`}>{a.ubah}</Link>
+                  <Link href={`/host/acara/seminar/${s.id}/peserta`}>{a.peserta}</Link>
+                  <Link href={`/seminar/${s.slug}`}>{a.lihatLaman}</Link>
+                </span>
+              </td>
+            </tr>
+          ))}
+        </Tabel>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-black">{a.kelas}</h2>
+          <ButtonLink href="/host/acara/kelas/baru">+ {a.buatKelas}</ButtonLink>
+        </div>
+        <Tabel label={a.kelas} kolom={a.kolomKelas} kosong={cs.length === 0 ? a.kosongKelas : undefined}>
+          {cs.map((x) => (
+            <tr key={x.id}>
+              <td>
+                <Link href={`/host/acara/kelas/${x.id}`} className="font-semibold text-green-700 hover:underline">
+                  {x.title}
+                </Link>
+              </td>
+              <td className="tabular-nums">{x.cycleNo}</td>
+              <td>
+                <Chip
+                  tone={x.status === "buka" || x.status === "berjalan" ? "mint" : x.status === "draf" ? "warn" : "abu"}
+                >
+                  {a.statusKelas[x.status]}
+                </Chip>
+              </td>
+              <td className="whitespace-nowrap">
+                {hargaSiap(x.price) ? rupiah(x.price) : k.kelas.hargaMenyusul}
+                <Contoh show={x.priceIsExample && hargaSiap(x.price)} />
+              </td>
+              <td className="tabular-nums">
+                {x.terbuka}
+                {x.menunggu > 0 && <span className="text-ink-soft"> +{x.menunggu}</span>}
+              </td>
+              <td className="tabular-nums">{x.kelompok}</td>
+              <td className="whitespace-nowrap">
+                <span className="flex gap-3 text-sm font-semibold text-green-700">
+                  <Link href={`/host/acara/kelas/${x.id}`}>{a.ubah}</Link>
+                  <Link href={`/host/acara/kelas/${x.id}/peserta`}>{a.peserta}</Link>
+                  <Link href={`/kelas/${x.slug}`}>{a.lihatLaman}</Link>
+                </span>
+              </td>
+            </tr>
+          ))}
+        </Tabel>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-xl font-black">{a.produk}</h2>
+        <Tabel label={a.produk} kolom={a.kolomProduk}>
+          {ps.map((p) => {
+            const f = `produk-${p.id}`;
+            return (
+              <tr key={p.id}>
+                <td>
+                  <input type="hidden" name="id" value={p.id} form={f} />
+                  <Input
+                    name="name"
+                    defaultValue={p.name}
+                    required
+                    form={f}
+                    aria-label={`${c.judul} ${p.name}`}
+                    className="min-w-40 px-3 py-2"
                   />
-                </Field>
-              </div>
-              <div>
-                <Button>{c.simpan}</Button>
-              </div>
-            </ActionForm>
-          </Card>
-        ))}
-      </section>
-      <section className="space-y-3">
-        <h2 className="font-display text-xl font-black">{k.nav.kelas}</h2>
-        {cs.map((x) => (
-          <Card key={x.id}>
-            <ActionForm action={updateClassAction} className="grid gap-3 sm:grid-cols-2" okText={k.app.berhasil}>
-              <input type="hidden" name="id" value={x.id} />
-              <Field label={c.judul}>
-                <Input name="title" defaultValue={x.title} required />
-              </Field>
-              <Field label={c.status}>
-                <Select name="status" defaultValue={x.status}>
-                  {["draf", "buka", "berjalan", "selesai"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={c.harga} hint={x.price !== null ? rupiah(x.price) : k.app.hargaMenyusul}>
-                <Input name="price" type="number" min={0} defaultValue={x.price ?? ""} />
-              </Field>
-              <Field label={c.tanggal}>
-                <Input name="startsAt" type="datetime-local" defaultValue={toLocal(x.startsAt)} />
-              </Field>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="priceIsExample"
-                  defaultChecked={x.priceIsExample}
-                  className="size-5 accent-green-700"
-                />{" "}
-                {k.kelas.hargaContoh}
-              </label>
-              <div>
-                <Button>{c.simpan}</Button>
-              </div>
-            </ActionForm>
-          </Card>
-        ))}
-      </section>
-      <section className="space-y-3">
-        <h2 className="font-display text-xl font-black">{k.nav.toko}</h2>
-        {ps.map((p) => (
-          <Card key={p.id}>
-            <ActionForm
-              action={updateProductAction}
-              className="grid items-end gap-3 sm:grid-cols-4"
-              okText={k.app.berhasil}
-            >
-              <input type="hidden" name="id" value={p.id} />
-              <Field label={c.judul}>
-                <Input name="name" defaultValue={p.name} required />
-              </Field>
-              <Field label={c.harga}>
-                <Input name="price" type="number" min={0} defaultValue={p.price ?? ""} />
-              </Field>
-              <Field label={c.status}>
-                <Select name="status" defaultValue={p.status}>
-                  {["draf", "preorder", "habis"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </Select>
-              </Field>
-              <div>
-                <Button>{c.simpan}</Button>
-              </div>
-            </ActionForm>
-          </Card>
-        ))}
+                </td>
+                <td>
+                  <Input
+                    name="price"
+                    type="number"
+                    min={0}
+                    defaultValue={p.price ?? ""}
+                    form={f}
+                    aria-label={`${c.harga} ${p.name}`}
+                    className="w-36 px-3 py-2"
+                  />
+                </td>
+                <td>
+                  <Select
+                    name="status"
+                    defaultValue={p.status}
+                    form={f}
+                    aria-label={`${c.status} ${p.name}`}
+                    className="w-36 px-3 py-2"
+                  >
+                    {["draf", "preorder", "habis"].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </Select>
+                </td>
+                <td>
+                  <FormBaris id={f} action={updateProductAction} />
+                </td>
+              </tr>
+            );
+          })}
+        </Tabel>
       </section>
     </div>
   );

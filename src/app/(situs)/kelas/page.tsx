@@ -1,7 +1,7 @@
 import Link from "@/components/link";
 import { k, istilah } from "@/content/kamus";
 import { rupiah } from "@/lib/format";
-import { activeEnrollmentsOf, listClasses } from "@/features/kelas/service";
+import { activeEnrollmentsOf, hargaSiap, listClasses } from "@/features/kelas/service";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ButtonLink, Card, Chip, Contoh, Empty, PageTitle } from "@/components/ui";
 
@@ -61,8 +61,8 @@ export default async function KelasKatalog() {
                   <h2 className="font-display mt-3 text-3xl font-black">{c.title}</h2>
                   {c.description && <p className="mt-2 line-clamp-3 text-sm text-ink/80">{c.description}</p>}
                   <p className="mt-4 font-bold">
-                    {c.price === null ? k.kelas.hargaMenyusul : rupiah(c.price)}
-                    <Contoh show={c.priceIsExample} />
+                    {hargaSiap(c.price) ? rupiah(c.price) : k.kelas.hargaMenyusul}
+                    <Contoh show={c.priceIsExample && hargaSiap(c.price)} />
                   </p>
                 </Card>
               </Link>

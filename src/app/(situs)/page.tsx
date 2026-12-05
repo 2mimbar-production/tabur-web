@@ -2,7 +2,8 @@ import Link from "@/components/link";
 import { getCurrentUser } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
 import { listClasses } from "@/features/kelas/service";
-import { getSeminarBySlug } from "@/features/tiket/service";
+import { getUserTicket, seminarUtama } from "@/features/tiket/service";
+import { getEnrollment } from "@/features/kelas/service";
 import { publicPrograms } from "@/features/amal/service";
 import { listProducts } from "@/features/toko/service";
 import { getGardenView } from "@/features/kebun/service";
@@ -12,14 +13,31 @@ import { rupiah, tanggal } from "@/lib/format";
 
 export default async function Beranda() {
   const user = await getCurrentUser();
-  const [classes, seminar, programs, products, garden] = await Promise.all([
+  const [classes, programs, products, garden] = await Promise.all([
     listClasses(),
-    getSeminarBySlug("indahkan-lukamu"),
     publicPrograms().catch(() => []),
     listProducts(),
     user ? getGardenView(user.id, user) : null,
   ]);
-  const active = classes.find((c) => c.status === "buka" || c.status === "berjalan") ?? classes[0];
+  const terlihat = classes.filter((c) => c.status !== "draf");
+  const active =
+    terlihat.filter((c) => c.status === "buka" || c.status === "berjalan").sort((a, b) => b.cycleNo - a.cycleNo)[0] ??
+    terlihat.sort((a, b) => b.cycleNo - a.cycleNo)[0];
+  const seminar = await seminarUtama(active?.id);
+  const [tiket, ikut] = await Promise.all([
+    user && seminar ? getUserTicket(seminar.id, user.id) : null,
+    user && active ? getEnrollment(active.id, user.id) : null,
+  ]);
+  // Tombol utama mengikuti status pengguna (evaluasi A2): sudah di kelas → masuk kelas; punya tiket → e-tiket.
+  const utama = ikut
+    ? { href: `/kelas/${active!.slug}`, label: k.beranda.kelasSaya }
+    : tiket
+      ? { href: `/tiket/${tiket.id}`, label: k.beranda.lihatTiket }
+      : seminar?.status === "buka"
+        ? { href: `/seminar/${seminar.slug}`, label: k.beranda.daftarTiket }
+        : seminar
+          ? { href: `/seminar/${seminar.slug}`, label: k.beranda.lihatSeminar }
+          : null;
   // Program unggulan Amal Club: urutan pertama yang masih berjalan.
   const amal = programs.find((p) => p.status === "tampil") ?? programs[0] ?? null;
 
@@ -33,9 +51,11 @@ export default async function Beranda() {
           </h1>
           <p className="mt-4 text-white/90 sm:text-lg">{k.beranda.heroLede}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <ButtonLink href={`/seminar/${seminar?.slug ?? "indahkan-lukamu"}`} variant="light">
-              {k.beranda.daftarTiket}
-            </ButtonLink>
+            {utama && (
+              <ButtonLink href={utama.href} variant="light">
+                {utama.label}
+              </ButtonLink>
+            )}
             <ButtonLink href="/kelas" variant="outline-light">
               {k.beranda.lihatKelas}
             </ButtonLink>

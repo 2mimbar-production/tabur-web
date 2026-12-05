@@ -35,3 +35,15 @@ export function randomCode(len = 8) {
 export function orderId(prefix: "SDK" | "WKF" | "KLS") {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${randomCode(5)}`;
 }
+
+/** Nilai untuk <input type="datetime-local"> dalam WIB (Asia/Jakarta, UTC+7 tanpa musim panas). */
+export function keInputWaktu(d: Date | null | undefined): string {
+  return d ? new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 16) : "";
+}
+
+/** Kebalikan keInputWaktu: "2026-12-12T08:00" dibaca sebagai WIB. Kosong → null; tidak sah → NaN Date. */
+export function dariInputWaktu(v: FormDataEntryValue | null | undefined): Date | null {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? new Date(`${s}:00+07:00`) : new Date(NaN);
+}

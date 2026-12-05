@@ -39,13 +39,14 @@ export function Chip({
   className,
   tone = "mint",
   ...p
-}: ComponentProps<"span"> & { tone?: "mint" | "warn" | "dark" | "navy" | "red" }) {
+}: ComponentProps<"span"> & { tone?: "mint" | "warn" | "dark" | "navy" | "red" | "abu" }) {
   const tones = {
     mint: "bg-mint text-green-700",
     warn: "bg-warn-bg text-warn-ink",
     dark: "bg-white/15 text-white",
     navy: "bg-kh-navy text-white",
     red: "bg-red-50 text-danger",
+    abu: "bg-line/70 text-ink-soft",
   };
   return (
     <span

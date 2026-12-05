@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  customType,
   index,
   integer,
   jsonb,
@@ -79,6 +80,20 @@ export const consents = pgTable(
 );
 
 // ── Seminar & tiket ───────────────────────────────────
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/** Gambar yang diunggah host (laman seminar/kelas). Disimpan di basis data, disajikan lewat /api/gambar/[id]. */
+export const images = pgTable("images", {
+  ...base,
+  mime: text("mime").notNull(),
+  bytes: integer("bytes").notNull(),
+  data: bytea("data").notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+});
+
+/** Satu baris susunan acara seminar, mis. { waktu: "08.00", acara: "Pembukaan" }. */
+export type RundownItem = { waktu: string; acara: string };
+
 export type TicketField = {
   key: string;
   label: string;
@@ -103,6 +118,10 @@ export const seminars = pgTable("seminars", {
   capacity: integer("capacity").notNull().default(500),
   status: seminarStatusEnum("status").notNull().default("draf"),
   ticketFields: jsonb("ticket_fields").$type<TicketField[]>().notNull().default([]),
+  rundown: jsonb("rundown").$type<RundownItem[]>().notNull().default([]),
+  imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
+  /** Kelas lanjutan setelah seminar ini (satu Siklus Panen). */
+  classId: uuid("class_id").references(() => classes.id, { onDelete: "set null" }),
   reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
 });
 
@@ -193,6 +212,7 @@ export const classes = pgTable("classes", {
   status: classStatusEnum("status").notNull().default("draf"),
   startsAt: timestamp("starts_at", { withTimezone: true }),
   mentorCapacity: integer("mentor_capacity").notNull().default(50),
+  imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
 });
 
 export const orders = pgTable("orders", {

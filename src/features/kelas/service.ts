@@ -24,12 +24,22 @@ import { notify } from "@/features/notifikasi/notify";
 
 export class ClassError extends Error {}
 
+/** Harga kelas siap dibayar bila sudah diisi dan lebih dari 0 (Midtrans menolak Rp0). */
+export function hargaSiap(price: number | null): price is number {
+  return price !== null && price > 0;
+}
+
 export async function listClasses() {
   return db.select().from(classes).orderBy(asc(classes.cycleNo));
 }
 
 export async function getClassBySlug(slug: string) {
   const [c] = await db.select().from(classes).where(eq(classes.slug, slug)).limit(1);
+  return c ?? null;
+}
+
+export async function getClassById(id: string) {
+  const [c] = await db.select().from(classes).where(eq(classes.id, id)).limit(1);
   return c ?? null;
 }
 
@@ -60,7 +70,8 @@ export async function startCheckout(input: {
 }) {
   const c = await getClassBySlug(input.slug);
   if (!c || c.status === "draf") throw new ClassError(k.kelas.errors.tidakAda);
-  if (c.price === null) throw new ClassError(k.kelas.hargaMenyusul);
+  if (c.status !== "buka") throw new ClassError(k.kelas.errors.tutup);
+  if (!hargaSiap(c.price)) throw new ClassError(k.kelas.hargaMenyusul);
   if (!input.agreeNoRefund || !input.agreeAnalitik) throw new ClassError(k.kelas.errors.persetujuan);
   if (await getEnrollment(c.id, input.user.id)) throw new ClassError(k.kelas.errors.sudahTerdaftar);
 

@@ -50,7 +50,7 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
     const r = await registerTicket({
       user: ahmad,
       seminarSlug: "indahkan-lukamu",
-      answers: { pekerjaan: "Karyawan", sumber: "YouTube", pernah_kajian: "Belum" },
+      answers: { pekerjaan: "Ekonomi, bisnis, dan keuangan", sumber: "YouTube", pernah_kajian: "Belum" },
       agreeHangus: true,
       sedekah: null,
       utm: { utm_source: "youtube" },
@@ -60,7 +60,7 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
       registerTicket({
         user: ahmad,
         seminarSlug: "indahkan-lukamu",
-        answers: { pekerjaan: "Karyawan", sumber: "YouTube", pernah_kajian: "Belum" },
+        answers: { pekerjaan: "Ekonomi, bisnis, dan keuangan", sumber: "YouTube", pernah_kajian: "Belum" },
         agreeHangus: true,
         sedekah: null,
         utm: {},
@@ -84,7 +84,7 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
       registerTicket({
         user: maryam,
         seminarSlug: "indahkan-lukamu",
-        answers: { pekerjaan: "Karyawan", sumber: "YouTube", pernah_kajian: "Belum" },
+        answers: { pekerjaan: "Ekonomi, bisnis, dan keuangan", sumber: "YouTube", pernah_kajian: "Belum" },
         agreeHangus: false,
         sedekah: null,
         utm: {},
@@ -97,7 +97,12 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
     const r = await registerTicket({
       user: maryam,
       seminarSlug: "indahkan-lukamu",
-      answers: { pekerjaan: "Guru", sumber: "Instagram", pernah_kajian: "Kadang", pertanyaan: "Bagaimana memulai?" },
+      answers: {
+        pekerjaan: "Pendidikan (guru, dosen, pengajar)",
+        sumber: "Instagram",
+        pernah_kajian: "Kadang",
+        pertanyaan: "Bagaimana memulai?",
+      },
       agreeHangus: true,
       sedekah: 50000,
       utm: {},

@@ -15,6 +15,22 @@ export async function getSeminarBySlug(slug: string) {
   return s ?? null;
 }
 
+/**
+ * Seminar yang ditonjolkan di Beranda: seminar kelas aktif bila ada, lalu seminar yang pendaftarannya
+ * dibuka (paling dekat tanggalnya), lalu seminar terbaru yang bukan draf.
+ */
+export async function seminarUtama(classId?: string | null) {
+  const rows = await db.select().from(seminars).where(ne(seminars.status, "draf"));
+  const waktu = (s: Seminar) => s.startsAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
+  const terbuka = rows.filter((s) => s.status === "buka").sort((a, b) => waktu(a) - waktu(b));
+  return (
+    rows.find((s) => s.classId && s.classId === classId && s.status !== "selesai") ??
+    terbuka[0] ??
+    rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ??
+    null
+  );
+}
+
 export async function listOpenSeminars() {
   return db.select().from(seminars).where(ne(seminars.status, "draf")).orderBy(seminars.createdAt);
 }

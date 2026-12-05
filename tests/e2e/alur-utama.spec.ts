@@ -20,7 +20,7 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
     .getByRole("radiogroup", { name: "Pernah ikut kajian Ustadz Budi?" })
     .getByText("Belum", { exact: true })
     .click();
-  await page.locator("#f-pekerjaan").fill("Guru");
+  await page.locator("#f-pekerjaan").selectOption("Pendidikan (guru, dosen, pengajar)");
   await page.locator("#f-pertanyaan").fill("Bagaimana menjaga tadabbur saat sibuk?");
   await page.getByRole("group", { name: "Kebutuhan khusus" }).getByText("Membawa anak", { exact: true }).click();
   await page.getByText("Saya paham tiket hangus").click();

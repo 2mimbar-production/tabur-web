@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
+import { can } from "@/lib/auth/permissions";
+import { getClassById } from "@/features/kelas/service";
+import { Paragraf } from "@/components/paragraf";
 import { getSeminarBySlug, getUserTicket, ticketCount } from "@/features/tiket/service";
 import { k } from "@/content/kamus";
 import { program } from "@/config/program";
@@ -15,21 +18,37 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function SeminarPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const seminar = await getSeminarBySlug(slug);
-  if (!seminar || seminar.status === "draf") notFound();
+  if (!seminar) notFound();
   const user = await getCurrentUser();
-  const [n, ticket] = await Promise.all([ticketCount(seminar.id), user ? getUserTicket(seminar.id, user.id) : null]);
+  // Draf hanya bisa dipratinjau host/owner.
+  const pratinjau = seminar.status === "draf";
+  if (pratinjau && !(user && can(user.role, "content.manage"))) notFound();
+  const [n, ticket, kelas] = await Promise.all([
+    ticketCount(seminar.id),
+    user ? getUserTicket(seminar.id, user.id) : null,
+    seminar.classId ? getClassById(seminar.classId) : null,
+  ]);
   const full = n >= seminar.capacity;
   const open = seminar.status === "buka";
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_1.1fr]">
+      {pratinjau && <Notice className="lg:col-span-2">{k.host.acara.draf}</Notice>}
       <section>
+        {seminar.imageId && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`/api/gambar/${seminar.imageId}`}
+            alt=""
+            className="mb-5 aspect-[16/9] w-full rounded-[24px] border border-line object-cover"
+          />
+        )}
         <Chip>
           {k.seminar.judul} · {k.seminar.gratis}
         </Chip>
         <h1 className="font-display mt-3 text-4xl font-black sm:text-5xl">{seminar.title}</h1>
         {seminar.theme && <p className="mt-2 text-lg text-ink-soft">{seminar.theme}</p>}
-        {seminar.description && <p className="mt-4">{seminar.description}</p>}
+        {seminar.description && <Paragraf teks={seminar.description} className="mt-4" />}
         <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
           <Card className="p-4">
             <dt className="text-ink-soft">{k.seminar.pembicara}</dt>
@@ -99,6 +118,32 @@ export default async function SeminarPage({ params }: { params: Promise<{ slug: 
           />
         )}
       </section>
+      {(seminar.rundown.length > 0 || (kelas && kelas.status !== "draf")) && (
+        <section className="space-y-4 lg:col-start-1">
+          {seminar.rundown.length > 0 && (
+            <Card>
+              <h2 className="font-display mb-3 text-xl font-black">{k.seminar.susunanAcara}</h2>
+              <ol className="space-y-2">
+                {seminar.rundown.map((r, i) => (
+                  <li key={i} className="flex gap-3 text-sm">
+                    <span className="w-14 shrink-0 font-bold text-green-700 tabular-nums">{r.waktu}</span>
+                    <span>{r.acara}</span>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
+          {kelas && kelas.status !== "draf" && (
+            <Card className="space-y-2 bg-mint">
+              <h2 className="font-display text-lg font-black">{k.seminar.kelasLanjutan}</h2>
+              <p className="text-sm">{k.seminar.kelasLanjutanLede(kelas.title)}</p>
+              <ButtonLink href={`/kelas/${kelas.slug}`} variant="secondary">
+                {k.seminar.lihatKelas}
+              </ButtonLink>
+            </Card>
+          )}
+        </section>
+      )}
     </div>
   );
 }

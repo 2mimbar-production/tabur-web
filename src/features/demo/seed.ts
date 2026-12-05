@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as s from "@/db/schema";
 import { kebun } from "@/config/kebun";
+import { BIDANG_PEKERJAAN, ISIAN_STANDAR } from "@/config/isian-tiket";
 import { DEMO_ACCOUNTS } from "@/integrations/thalib/demo-accounts";
 
 /** Bisa klien runtime (node-postgres) maupun skrip seed/build (postgres-js). */
@@ -26,39 +27,8 @@ export const SEED_TYPES: Omit<typeof s.seedTypes.$inferInsert, "id">[] = [
   { bidang: "komunikasi", name: "Pohon yang baik", shape: "round", leafColor: "#3f9a3a", fruitColor: "#e0573a" },
 ].map((x) => ({ ...x, status: "draf" as const, shape: x.shape as "round" | "palm" | "ground" | "vine" }));
 
-/** Isian khusus tiket yang disepakati 3 Desember (SPEC §6.1 butir 2). Host bisa mengubahnya di dashboard. */
-export const TICKET_FIELDS: s.TicketField[] = [
-  {
-    key: "sumber",
-    label: "Tahu Tabur dari mana?",
-    type: "radio",
-    options: ["Instagram", "YouTube", "Teman", "Komunitas", "Lainnya"],
-    otherOption: "Lainnya",
-    required: true,
-  },
-  {
-    key: "pernah_kajian",
-    label: "Pernah ikut kajian Ustadz Budi?",
-    type: "radio",
-    options: ["Belum", "Kadang", "Rutin"],
-    required: true,
-  },
-  { key: "pekerjaan", label: "Pekerjaan atau bidang", type: "text" },
-  {
-    key: "pertanyaan",
-    label: "Pertanyaan untuk Ustadz Budi",
-    type: "textarea",
-    hint: "Akan dibaca saat sesi dialektika.",
-  },
-  {
-    key: "kebutuhan_khusus",
-    label: "Kebutuhan khusus",
-    type: "multi",
-    options: ["Kursi roda", "Membawa anak", "Lainnya"],
-    otherOption: "Lainnya",
-    hint: "Supaya tim event bisa menyiapkan tempat.",
-  },
-];
+/** Isian tiket standar; sumbernya di src/config/isian-tiket.ts. */
+export const TICKET_FIELDS: s.TicketField[] = ISIAN_STANDAR;
 
 const IDEAS: { ayat: string; bidang: string; teks: string }[] = [
   { ayat: "QS Al-Insyirah: 5–6 (contoh)", bidang: "psikologi", teks: "Kesulitan selalu ditemani kemudahan." },
@@ -116,7 +86,7 @@ export async function truncateAll(db: DB) {
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-05-panitia-kedua";
+export const DEMO_SEED_VERSION = "2026-12-05-pengelola-acara";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
@@ -190,6 +160,14 @@ export async function seedDemo(db: DB) {
       capacity: 500,
       status: "buka",
       ticketFields: TICKET_FIELDS,
+      rundown: [
+        { waktu: "08.00", acara: "Registrasi dan check-in (contoh)" },
+        { waktu: "08.30", acara: "Bedah tema bersama Ustadz Budi Ashari (contoh)" },
+        { waktu: "10.00", acara: "Penampilan karya siklus sebelumnya (contoh)" },
+        { waktu: "10.30", acara: "Bersama Tarahum (contoh)" },
+        { waktu: "10.45", acara: "Dialektika dan tanya jawab (contoh)" },
+        { waktu: "11.45", acara: "Pembukaan kelas Siklus Panen (contoh)" },
+      ],
     })
     .returning();
 
@@ -208,13 +186,15 @@ export async function seedDemo(db: DB) {
       theme: "Siklus Panen 1",
       description:
         "Kelas tadabbur tematik 8 pekan. Simak kajian, pilih ayat yang menjadi benih, lalu rawat dengan menulis sampai berbuah karya.",
-      price: 0,
+      price: 350_000,
       priceIsExample: true,
       khCourseRef: "tabur-siklus-1",
       status: "buka",
       mentorCapacity: 50,
     })
     .returning();
+
+  await db.update(s.seminars).set({ classId: cls!.id }).where(eq(s.seminars.id, seminar!.id));
 
   const groupRows = await db
     .insert(s.groups)
@@ -277,7 +257,7 @@ export async function seedDemo(db: DB) {
     const answers: Record<string, string> = {
       sumber: sumberList[i % sumberList.length]!,
       pernah_kajian: ["Belum", "Kadang", "Rutin"][i % 3]!,
-      pekerjaan: ["Guru (contoh)", "Mahasiswa (contoh)", "Karyawan swasta (contoh)", ""][i % 4]!,
+      pekerjaan: BIDANG_PEKERJAAN[[0, 7, 2, 3, 1, 5][i % 6]!]!,
     };
     if (pertanyaanContoh[i % 3]) answers.pertanyaan = pertanyaanContoh[i % 3]!;
     if (i === 2) answers.kebutuhan_khusus = "Membawa anak";
@@ -351,7 +331,7 @@ export async function seedDemo(db: DB) {
       classId: cls!.id,
       userId: u.id,
       orderId: oid,
-      amount: 0,
+      amount: 350_000,
       status: "paid",
       utm,
       paidAt: daysAgo(15 - i / 2),
@@ -364,13 +344,13 @@ export async function seedDemo(db: DB) {
       {
         name: "class.checkout_started",
         userId: u.id,
-        props: { classId: cls!.id, amount: 0, utm, punyaTiket: true, hadirSeminar: false },
+        props: { classId: cls!.id, amount: 350_000, utm, punyaTiket: true, hadirSeminar: false },
         occurredAt: daysAgo(15 - i / 2),
       },
       {
         name: "class.paid",
         userId: u.id,
-        props: { classId: cls!.id, amount: 0, utm, punyaTiket: true, hadirSeminar: false },
+        props: { classId: cls!.id, amount: 350_000, utm, punyaTiket: true, hadirSeminar: false },
         occurredAt: daysAgo(15 - i / 2),
       },
       {
@@ -541,8 +521,8 @@ export async function seedDemo(db: DB) {
       title: "Siklus Perintis (contoh)",
       cycleNo: 0,
       theme: "Kelas uji coba sebelum Siklus Panen 1",
-      price: 0,
-      priceIsExample: true,
+      price: null,
+      priceIsExample: false,
       status: "selesai",
     })
     .returning();
