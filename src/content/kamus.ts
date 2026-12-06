@@ -892,6 +892,10 @@ export const k = {
       title: "Kamu menjadi mentor",
       body: `Kamu memegang ${kelompok} di ${kelas}. Lihat anggotanya di Dashboard mentor.`,
     }),
+    ditugaskanPanitia: (seminar: string) => ({
+      title: "Kamu ditugaskan sebagai panitia",
+      body: `Kamu bertugas check-in di ${seminar}. Buka laman scan dari menu Dashboard.`,
+    }),
     tiketHangus: (seminar: string) => ({
       title: "Tiketmu hangus",
       body: `${seminar} sudah selesai dan tiketmu tidak tercatat hadir. Sampai jumpa di seminar berikutnya.`,

@@ -8,6 +8,7 @@ import {
   activeAssignments,
   addStaff,
   processScan,
+  removeStaff,
   roster,
   staffAccess,
   undoCheckin,
@@ -115,6 +116,22 @@ describe.skipIf(noDb)("laman panitia (SPEC §6.1a)", () => {
       scannedAt: new Date(now.getTime() + 3600_000),
     });
     expect(new Date(fut.ticket!.checkedInAt!).getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("akun yang baru ditugaskan diberi tahu sekali (S6)", async () => {
+    const umar = await user("umar");
+    const host = await user("host");
+    const ada = () =>
+      db
+        .select()
+        .from(s.notifications)
+        .where(and(eq(s.notifications.userId, umar.id), eq(s.notifications.title, "Kamu ditugaskan sebagai panitia")));
+    await addStaff(seminarId, umar.id, host.id);
+    await addStaff(seminarId, umar.id, host.id);
+    const n = await ada();
+    expect(n).toHaveLength(1);
+    expect(n[0]!.url).toBe("/panitia/indahkan-lukamu");
+    await removeStaff(seminarId, umar.id);
   });
 
   it("batalkan: panitia yang sama ≤ 5 menit, host kapan saja, panitia lain tidak", async () => {

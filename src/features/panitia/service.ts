@@ -7,6 +7,7 @@ import { can, ForbiddenError } from "@/lib/auth/permissions";
 import { track } from "@/lib/analytics";
 import { program } from "@/config/program";
 import { k } from "@/content/kamus";
+import { notify } from "@/features/notifikasi/notify";
 
 /**
  * Laman panitia (SPEC §6.1a). Panitia adalah penugasan per seminar, bukan peran utama.
@@ -283,8 +284,19 @@ export async function searchAccounts(q: string, limit = 8) {
     .limit(limit);
 }
 
+/** Tugaskan panitia. Akun yang baru ditugaskan diberi tahu sekali (temuan simulasi S6); penugasan ulang diabaikan. */
 export async function addStaff(seminarId: string, userId: string, addedBy: string) {
-  await db.insert(seminarStaff).values({ seminarId, userId, addedBy }).onConflictDoNothing();
+  const baru = await db
+    .insert(seminarStaff)
+    .values({ seminarId, userId, addedBy })
+    .onConflictDoNothing()
+    .returning({ userId: seminarStaff.userId });
+  if (baru.length === 0) return;
+  const [s] = await db
+    .select({ title: seminars.title, slug: seminars.slug })
+    .from(seminars)
+    .where(eq(seminars.id, seminarId));
+  if (s) await notify(userId, { ...k.notif.ditugaskanPanitia(s.title), url: `/panitia/${s.slug}` });
 }
 
 export async function removeStaff(seminarId: string, userId: string) {

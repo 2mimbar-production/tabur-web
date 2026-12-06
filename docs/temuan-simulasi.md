@@ -18,7 +18,7 @@ Siklus **lulus dari awal sampai Panen** setelah satu perbaikan (S1).
 | S3  | P2  | 1.1     | panitia  | Panitia yang bertugas di dua seminar dibawa `/panitia` ke seminar lama; tidak ada pilihan seminar.                                                                                | ❎ salah deteksi: /panitia menampilkan daftar bila lebih dari satu seminar |
 | S4  | P2  | 2.2     | mentor   | Mentor tidak diberi tahu saat mendapat kelompok baru (dibuat host atau diganti).                                                                                                  | ❎ salah deteksi: notifikasi "Kamu menjadi mentor" sudah ada               |
 | S5  | P2  | 4.4     | pengampu | Pengampu tidak diberi tahu saat mentor mengirim kelompok ke pengampu.                                                                                                             | ✅ diperbaiki (#115)                                                       |
-| S6  | P3  | 0.3     | panitia  | Panitia tidak diberi tahu saat ditugaskan.                                                                                                                                        | ⏳                                                                         |
+| S6  | P3  | 0.3     | panitia  | Panitia tidak diberi tahu saat ditugaskan.                                                                                                                                        | ✅ diperbaiki (#118)                                                       |
 | S7  | P3  | 1.3     | petani   | Peserta yang tiketnya hangus saat seminar ditutup tidak diberi tahu.                                                                                                              | ✅ diperbaiki (#116)                                                       |
 | S8  | P3  | 2.2     | petani   | Petani tidak diberi tahu saat ditempatkan ke kelompok (siapa mentornya).                                                                                                          | ❎ salah deteksi: notifikasi "Kelompokmu sudah ada" sudah ada              |
 
@@ -33,3 +33,7 @@ Alat simulator dibetulkan: pemeriksaan notifikasi kini hanya membaca isi laman (
 | S9  | P2  | 1.3     | petani | Peserta yang hadir tidak diajak ke kelas lanjutan saat seminar ditutup, padahal pendaftaran kelasnya sedang dibuka. | ✅ diperbaiki (#116) |
 
 Sisa setelah putaran 2: **S6** (P3, panitia tidak diberi tahu saat ditugaskan). Siklus lulus dalam ±30 detik tanpa galat.
+
+## Putaran 4 · 7 Desember 2026, 02.00 WIB
+
+S6 diperbaiki (#118). Simulator dijalankan ulang: **0 temuan**, tanpa galat konsol atau HTTP 5xx, siklus lulus dalam ±25 detik.
