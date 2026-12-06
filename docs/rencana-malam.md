@@ -20,7 +20,7 @@ Dikerjakan otomatis per putaran sampai pagi. Laporan untuk produser disiapkan pu
 - [x] 3. Perbaiki temuan simulator P2: S5 dan S9 diperbaiki, S7 ikut; S2, S3, S4, S8 ternyata salah deteksi simulator. (e3a3f89)
 - [x] 4. Paket 5 evaluasi · kerapian: A5 (status Akun), A6 (hint tombol Lanjut isian tiket), A7 (judul peralihan KH), A8 ("Lima karya emas"), A9 (nama kebun), B4 (menu Laman panitia), B5 (/panitia untuk bukan panitia). B4 ternyata sudah beres; sisanya diperbaiki (#117). (30678d2)
 - [x] 5. Temuan simulator P3 yang kecil. S6 (panitia diberi tahu saat ditugaskan, #118). (b4bdb34)
-- [ ] 6. Jalankan simulator lagi dari awal; pastikan tidak ada temuan baru P1/P2.
+- [x] 6. Jalankan simulator lagi dari awal; pastikan tidak ada temuan baru P1/P2. Dua kali berturut-turut, 0 temuan. (0cb9006)
 
 ## Hambatan
 
