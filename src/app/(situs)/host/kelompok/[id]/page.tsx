@@ -218,6 +218,8 @@ export default async function KelompokKelas({
                   <td>
                     <div className="flex items-center gap-2">
                       <Select
+                        // Kunci ikut usulan: setelah kelompok pertama dibuat, pilihan terisi tanpa muat ulang (temuan simulasi S1).
+                        key={`${p.id}:${nilai}`}
                         name={`g:${p.id}`}
                         defaultValue={nilai}
                         disabled={terkunci}
