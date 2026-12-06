@@ -37,3 +37,7 @@ Sisa setelah putaran 2: **S6** (P3, panitia tidak diberi tahu saat ditugaskan). 
 ## Putaran 4 · 7 Desember 2026, 02.00 WIB
 
 S6 diperbaiki (#118). Simulator dijalankan ulang: **0 temuan**, tanpa galat konsol atau HTTP 5xx, siklus lulus dalam ±25 detik.
+
+## Putaran 5 · 7 Desember 2026, 02.00 WIB
+
+Simulator dijalankan dua kali berturut-turut dari data demo yang direset (server baru dinyalakan ulang). Kedua putaran: **0 temuan**, tanpa galat konsol atau HTTP 5xx, ±25 detik per siklus. Tidak ada temuan baru P1/P2. Semua temuan putaran 1–2 sudah diperbaiki atau terbukti salah deteksi.
