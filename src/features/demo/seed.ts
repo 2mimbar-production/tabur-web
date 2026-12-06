@@ -86,7 +86,7 @@ export async function truncateAll(db: DB) {
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-06-pertanyaan-live";
+export const DEMO_SEED_VERSION = "2026-12-06-menulis";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
@@ -234,6 +234,10 @@ export async function seedDemo(db: DB) {
     .insert(s.channels)
     .values({ kind: "forum", name: "forum-umum", classId: cls!.id })
     .returning();
+  const [meja] = await db
+    .insert(s.channels)
+    .values({ kind: "meja", name: "meja-mentor", classId: cls!.id })
+    .returning();
   const groupChannels = await db
     .insert(s.channels)
     .values(
@@ -249,6 +253,7 @@ export async function seedDemo(db: DB) {
     .insert(s.channelMembers)
     .values([
       ...mentors.map((m) => ({ channelId: forum!.id, userId: m.id, role: "mentor" })),
+      ...mentors.map((m) => ({ channelId: meja!.id, userId: m.id, role: "mentor" })),
       ...groupChannels.map((c, i) => ({ channelId: c.id, userId: mentors[i]!.id, role: "pemilik" })),
       { channelId: forum!.id, userId: host.id, role: "host" },
     ]);
@@ -411,6 +416,7 @@ export async function seedDemo(db: DB) {
       .returning();
     await db.insert(s.channelMembers).values([
       { channelId: forum!.id, userId: u.id },
+      { channelId: meja!.id, userId: u.id },
       { channelId: gc.id, userId: u.id },
       { channelId: dm!.id, userId: u.id },
       { channelId: dm!.id, userId: g.mentorId, role: "mentor" },
@@ -779,6 +785,19 @@ export async function seedDemo(db: DB) {
       body: "Silakan tulis satu ayat dari tema yang paling menyentuhmu pekan ini.",
       createdAt: daysAgo(5),
     })),
+    // Meja mentor (keputusan #112): petani bertanya ke mentor lain selain mentor kelompoknya
+    {
+      channelId: meja!.id,
+      userId: U("rafi").id,
+      body: "Mentor, outline saya: pembuka kisah, ayat, lalu refleksi. Apakah ayatnya lebih baik di awal? (contoh)",
+      createdAt: daysAgo(6),
+    },
+    {
+      channelId: meja!.id,
+      userId: mentors[1]!.id,
+      body: "Boleh di awal bila kisahnya pendek. Coba tulis dua versi pembuka, lalu pilih yang paling jujur. (contoh)",
+      createdAt: daysAgo(6, -2),
+    },
   ]);
 
   // ── Amal Club, toko ──

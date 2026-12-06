@@ -4,6 +4,7 @@
  * pengingat host; fase tidak berpindah otomatis.
  */
 import type { ClassPhase } from "@/db/schema";
+import { program } from "./program";
 
 export const URUTAN_FASE: readonly ClassPhase[] = [
   "persiapan",
@@ -20,7 +21,7 @@ export const URUTAN_FASE: readonly ClassPhase[] = [
  * Patokan lama satu kelas (keputusan #108). Hanya patokan: host menggerakkan fase berdasarkan
  * patokan ini dan boleh menahan fase bila rata-rata peserta belum selesai.
  */
-export const PATOKAN_PEKAN_KELAS = 8;
+export const PATOKAN_PEKAN_KELAS = program.weeks;
 
 /**
  * Target lama fase dalam hari (null = tanpa target). Jumlahnya ±38 hari (±5,5 pekan);
@@ -65,3 +66,6 @@ export const FASE_PERTANYAAN_LIVE: readonly ClassPhase[] = ["live"];
 /** Batas pertanyaan aktif per peserta, supaya ruang tidak didominasi satu orang. */
 export const MAKS_PERTANYAAN_LIVE_PER_PESERTA = 3;
 export const PANJANG_PERTANYAAN_LIVE = 500;
+
+/** Meja mentor (keputusan #112): petani menulis di sana hanya selama fase menulis; di luar itu hanya membaca. */
+export const FASE_MEJA_MENTOR: readonly ClassPhase[] = ["ide", "menulis"];

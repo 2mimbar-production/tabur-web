@@ -83,6 +83,9 @@ export async function loadKhClassroom(e: { id: string; classId: string; groupId:
       : Promise.resolve([] as { name: string }[]),
   ]);
 
+  // Ide terakhir: dipakai untuk mengisi awal formulir karya (ide → karya, keputusan #110).
+  const ideAkhir = activity.find((a) => a.type === "idea.submitted")?.data as
+    { ayatRef?: string; bidang?: string; text?: string } | undefined;
   const videoPercent: Record<string, number> = {};
   const hadir = new Set<string>();
   for (const a of activity) {
@@ -103,6 +106,9 @@ export async function loadKhClassroom(e: { id: string; classId: string; groupId:
     hadir: [...hadir],
     works: myWorks,
     mentorName: mentor[0]?.name ?? null,
+    ide: ideAkhir
+      ? { ayatRef: ideAkhir.ayatRef ?? "", bidang: ideAkhir.bidang ?? "", text: ideAkhir.text ?? "" }
+      : null,
     recent: activity.slice(0, 6),
     /** Waktu muat, untuk menandai sesi live yang sudah lewat. */
     now: Date.now(),

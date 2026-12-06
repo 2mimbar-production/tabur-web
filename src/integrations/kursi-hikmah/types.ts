@@ -53,6 +53,11 @@ export const khEventSchema = z.discriminatedUnion("type", [
       bidang: z.string().min(1),
       /** Cara tanam (boleh lebih dari satu). */
       methods: z.array(z.string()).default([]),
+      /**
+       * Berkas asli yang diunggah di tiruan KH (id berkas Tabur).
+       * TODO(kursi-hikmah): KH sungguhan perlu mengirim berkasnya (mis. URL bertanda tangan); kontrak belum ada.
+       */
+      fileId: z.string().uuid().optional(),
     }),
   }),
 ]);

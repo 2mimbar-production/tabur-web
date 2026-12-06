@@ -35,6 +35,12 @@ export function RuangKelas({
   const kh = `/kelas/${c.slug}/masuk`;
   const a = k.fase.aksi;
 
+  // Fase menulis: mentor kelompok lewat DM, mentor lain lewat Meja mentor (keputusan #112).
+  const tulis = [
+    { label: a.kh, href: kh, utama: true },
+    ...(r.kanal.dm ? [{ label: a.mentor, href: chat(r.kanal.dm) }] : []),
+    ...(r.kanal.meja ? [{ label: a.meja, href: chat(r.kanal.meja) }] : []),
+  ];
   const aksi: Record<ClassPhase, { label: string; href: string; utama?: boolean }[]> = {
     persiapan: [],
     perkenalan: [
@@ -50,11 +56,8 @@ export function RuangKelas({
       { label: a.kh, href: kh },
       { label: a.forum, href: chat(r.kanal.forum) },
     ],
-    ide: [{ label: a.kh, href: kh, utama: true }, ...(r.kanal.dm ? [{ label: a.mentor, href: chat(r.kanal.dm) }] : [])],
-    menulis: [
-      { label: a.kh, href: kh, utama: true },
-      ...(r.kanal.dm ? [{ label: a.mentor, href: chat(r.kanal.dm) }] : []),
-    ],
+    ide: tulis,
+    menulis: tulis,
     kurasi: [{ label: a.forum, href: chat(r.kanal.forum) }],
     panen: [
       { label: a.rapor, href: `/rapor/${c.slug}`, utama: true },

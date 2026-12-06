@@ -75,6 +75,7 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   await login(page, "ahmad");
   await page.goto("/kelas/indahkan-lukamu");
   await expect(page.getByRole("heading", { name: "Tulis karyamu" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Meja mentor" })).toBeVisible();
   await page
     .getByRole("navigation", { name: "Fase kelas" })
     .getByRole("link", { name: /Perkenalan/ })
@@ -91,7 +92,10 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   await page.getByRole("button", { name: "Kirim ide" }).click();
   await expect(page.getByText("Terkirim ke Tabur.")).toBeVisible();
 
-  // 4. Karya → pohon baru di kebun (menunggu diperiksa)
+  // 4. Karya → pohon baru di kebun (menunggu diperiksa). Formulir terisi dari ide; berkas Word mengisi kotak isi.
+  await expect(page.locator("#ayat-karya")).toHaveValue("QS Al-Insyirah: 5–6");
+  await page.getByLabel("Unggah berkas (Word, txt, atau PDF)").setInputFiles("tests/fixtures/karya-contoh.docx");
+  await expect(page.locator("#isi")).toHaveValue(/Sabar yang Indah/);
   await page.locator("#judul").fill("Kemudahan Setelah Kesulitan");
   await page.locator("#isi").fill("Isi karya uji.");
   await page.locator("#ayat-karya").fill("QS Al-Insyirah: 5–6");
@@ -116,6 +120,12 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   // 5. Mentor: periksa semua karya, pilih karya, lengkapi catatan, kirim
   await login(page, "mentor-hasan");
   await page.goto("/mentor");
+  // Berkas asli bisa diunduh mentor
+  await expect(
+    page.locator("li", { has: page.getByRole("link", { name: "Kemudahan Setelah Kesulitan" }) }).getByRole("link", {
+      name: "Berkas asli",
+    }),
+  ).toHaveAttribute("href", /\/api\/berkas-karya\//);
   const kirim = page.getByRole("button", { name: "Kirim ke pengampu" });
   await expect(kirim).toBeDisabled();
   await expect(page.getByText(/karya kelompok ini belum diperiksa/)).toBeVisible();

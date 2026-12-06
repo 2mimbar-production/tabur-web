@@ -1,4 +1,5 @@
 import "server-only";
+import { tautkanBerkas } from "@/features/kebun/berkas";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { classActivity, classes, curation, enrollments, integrationEvents, users, works } from "@/db/schema";
@@ -70,6 +71,7 @@ export async function processKhEvent(ev: KhEvent, raw: unknown): Promise<Process
               .update(works)
               .set({ title: ev.data.title.slice(0, 200), body: ev.data.body })
               .where(eq(works.id, existing.id));
+            await tautkanBerkas(tx, existing.id, ev.data.fileId, u.id);
             break;
           }
           const { work } = await createWorkAndTree(
@@ -88,6 +90,7 @@ export async function processKhEvent(ev: KhEvent, raw: unknown): Promise<Process
             tx,
           );
           await tx.insert(curation).values({ workId: work.id }).onConflictDoNothing();
+          await tautkanBerkas(tx, work.id, ev.data.fileId, u.id);
           break;
         }
       }

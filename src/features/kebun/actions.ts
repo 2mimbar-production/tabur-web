@@ -27,6 +27,7 @@ export async function writeWorkAction(_prev: GardenState, fd: FormData): Promise
       ayatRef: String(fd.get("ayatRef") ?? ""),
       bidang: String(fd.get("bidang") ?? ""),
       methods: fd.getAll("methods").map(String),
+      fileId: String(fd.get("fileId") ?? "") || null,
     });
     revalidatePath("/kebun");
     return { ok: k.kebun.tulisBerhasil, workId: work.id };

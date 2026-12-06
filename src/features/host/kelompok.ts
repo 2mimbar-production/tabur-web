@@ -1,4 +1,5 @@
 import "server-only";
+import { gabungKanalKelas } from "@/features/chat/kanal-kelas";
 import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import {
@@ -205,15 +206,6 @@ async function kanalGrup(groupId: string, tx: Tx) {
   return gc ?? null;
 }
 
-async function kanalForum(classId: string, tx: Tx) {
-  const [f] = await tx
-    .select()
-    .from(channels)
-    .where(and(eq(channels.classId, classId), eq(channels.kind, "forum")))
-    .limit(1);
-  return f ?? null;
-}
-
 /** DM petani ↔ mentor di kelas ini (satu per petani per kelas; ikut berpindah bersama petani). */
 async function dmPetani(classId: string, userId: string, tx: Tx) {
   const [r] = await tx
@@ -288,12 +280,7 @@ export async function buatKelompok(host: User, classId: string, input: InputKelo
     const [g] = await tx.insert(groups).values({ classId: c.id, mentorId: mentor.id, name, focus }).returning();
     const [gc] = await tx.insert(channels).values({ kind: "group", name, classId: c.id, groupId: g!.id }).returning();
     await tx.insert(channelMembers).values({ channelId: gc!.id, userId: mentor.id, role: "pemilik" });
-    const forum = await kanalForum(c.id, tx);
-    if (forum)
-      await tx
-        .insert(channelMembers)
-        .values({ channelId: forum.id, userId: mentor.id, role: "mentor" })
-        .onConflictDoNothing();
+    await gabungKanalKelas(tx, c.id, mentor.id, "mentor");
     await notify(mentor.id, { ...k.notif.jadiMentor(name, c.title), url: "/mentor" }, tx);
     await track("group.created", { groupId: g!.id, classId: c.id, mentorId: mentor.id, focus }, host.id, tx);
     return g!;
@@ -343,12 +330,7 @@ export async function ubahKelompok(host: User, groupId: string, input: InputKelo
           .values(ids.map((channelId) => ({ channelId, userId: mentor.id, role: "mentor" })))
           .onConflictDoNothing();
       }
-      const forum = await kanalForum(g.classId, tx);
-      if (forum)
-        await tx
-          .insert(channelMembers)
-          .values({ channelId: forum.id, userId: mentor.id, role: "mentor" })
-          .onConflictDoNothing();
+      await gabungKanalKelas(tx, g.classId, mentor.id, "mentor");
       const [c] = await tx.select().from(classes).where(eq(classes.id, g.classId)).limit(1);
       const anggota = await tx
         .select({ userId: enrollments.userId })

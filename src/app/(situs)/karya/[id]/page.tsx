@@ -4,7 +4,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { istilah, k, statusPohon } from "@/content/kamus";
 import { tanggal } from "@/lib/format";
 import { canReadWork, getWork } from "@/features/kebun/service";
-import { Card, Chip, Notice } from "@/components/ui";
+import { ButtonLink, Card, Chip, Notice } from "@/components/ui";
+import { can } from "@/lib/auth/permissions";
 
 export default async function KaryaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,6 +17,8 @@ export default async function KaryaPage({ params }: { params: Promise<{ id: stri
   // Pengunjung tidak boleh tahu karya yang belum diperiksa (SPEC §9.1 aturan 6).
   if (!allowed && row.w.reviewStatus === "menunggu") notFound();
   const w = row.w;
+  // Berkas asli hanya untuk penulis dan pembaca rapor (keputusan #111); pengunjung kebun tidak melihatnya.
+  const bolehUnduh = !!w.fileId && !!viewer && (viewer.id === w.userId || can(viewer.role, "report.readAll"));
 
   return (
     <article className="mx-auto max-w-2xl">
@@ -48,6 +51,11 @@ export default async function KaryaPage({ params }: { params: Promise<{ id: stri
         <dt className="text-ink-soft">{k.kebun.kartu.caraTanam}</dt>
         <dd>{w.methods.join(", ") || "–"}</dd>
       </dl>
+      {bolehUnduh && (
+        <ButtonLink href={`/api/berkas-karya/${w.fileId}`} variant="secondary" className="mt-4" prefetch={false}>
+          {k.berkas.unduh}
+        </ButtonLink>
+      )}
       {/* Isi karya tidak bisa diunduh atau dicetak (SPEC §6.4 butir 6). */}
       <Card className="mt-6 print:hidden">
         {allowed ? (

@@ -1,4 +1,5 @@
 import "server-only";
+import { gabungKanalKelas } from "@/features/chat/kanal-kelas";
 import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import {
@@ -267,15 +268,10 @@ export async function markEnrollmentOpen(
   return result;
 }
 
-/** Forum umum kelas + grup mentor + DM ke mentor. */
+/** Forum umum kelas + Meja mentor + grup mentor + DM ke mentor. */
 export async function joinClassChannels(userId: string, classId: string, groupId: string | null, tx: Tx) {
-  const forum = await tx
-    .select()
-    .from(channels)
-    .where(and(eq(channels.classId, classId), eq(channels.kind, "forum")))
-    .limit(1);
+  await gabungKanalKelas(tx, classId, userId, "anggota");
   const rows: { channelId: string; userId: string; role: string }[] = [];
-  if (forum[0]) rows.push({ channelId: forum[0].id, userId, role: "anggota" });
   if (groupId) {
     const [gc] = await tx
       .select()

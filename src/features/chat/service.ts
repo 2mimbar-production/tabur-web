@@ -15,7 +15,7 @@ import {
   type User,
 } from "@/db/schema";
 import { program } from "@/config/program";
-import { FASE_FORUM_HANYA_BACA } from "@/config/fase";
+import { FASE_FORUM_HANYA_BACA, FASE_MEJA_MENTOR } from "@/config/fase";
 import { k } from "@/content/kamus";
 import { notify, notifyMany } from "@/features/notifikasi/notify";
 import { track } from "@/lib/analytics";
@@ -58,13 +58,33 @@ async function channelContext(user: User, channelId: string) {
     const [g] = await db.select().from(groups).where(eq(groups.id, ch.groupId)).limit(1);
     isGroupMentor = g?.mentorId === user.id;
   }
+  let isClassMentor = false;
+  if (ch.kind === "meja" && ch.classId && user.role === "mentor") {
+    const [g] = await db
+      .select({ id: groups.id })
+      .from(groups)
+      .where(and(eq(groups.classId, ch.classId), eq(groups.mentorId, user.id)))
+      .limit(1);
+    isClassMentor = !!g;
+  }
   const isMember = !!m && !(ch.kind === "dm" && m.role === "mentor" && user.role !== "mentor");
   let faseHanyaBaca: string | null = null;
   if (user.role === "petani" && ch.kind !== "dm" && ch.classId) {
     const [c] = await db.select({ phase: classes.phase }).from(classes).where(eq(classes.id, ch.classId)).limit(1);
-    if (c && FASE_FORUM_HANYA_BACA.includes(c.phase)) faseHanyaBaca = k.fase.nama[c.phase];
+    const tutup =
+      ch.kind === "meja"
+        ? !FASE_MEJA_MENTOR.includes(c?.phase ?? "persiapan")
+        : FASE_FORUM_HANYA_BACA.includes(c?.phase ?? "persiapan");
+    if (c && tutup) faseHanyaBaca = k.fase.nama[c.phase];
   }
-  const access = channelAccess({ kind: ch.kind, role: user.role, isMember, isGroupMentor, faseHanyaBaca });
+  const access = channelAccess({
+    kind: ch.kind,
+    role: user.role,
+    isMember,
+    isGroupMentor,
+    isClassMentor,
+    faseHanyaBaca,
+  });
   return { ch, member: m ?? null, access };
 }
 
@@ -80,6 +100,7 @@ export async function listChannels(user: User): Promise<ChannelSummary[]> {
   const conds = [];
   if (memberIds.length) conds.push(inArray(channels.id, memberIds));
   if (staff) conds.push(eq(channels.kind, "forum"));
+  if (user.role === "host" || user.role === "owner" || user.role === "pengampu") conds.push(eq(channels.kind, "meja"));
   if (user.role === "mentor") {
     const myGroups = await db.select({ id: groups.id }).from(groups).where(eq(groups.mentorId, user.id));
     if (myGroups.length)
@@ -234,6 +255,18 @@ export async function postMessage(
       { channelId, classId: ch.classId, messageId: m!.id, recipients: penerima },
       user.id,
     );
+  } else if (ch.kind === "meja") {
+    // Meja mentor: pertanyaan petani memanggil semua mentor kelas; jawaban memberi tahu penanya yang dibalas.
+    let tujuan: string[] = [];
+    if (user.role === "petani" && ch.classId) {
+      const ms = await db.select({ id: groups.mentorId }).from(groups).where(eq(groups.classId, ch.classId));
+      tujuan = [...new Set(ms.map((x) => x.id))];
+    } else if (replyTo) {
+      const [r] = await db.select({ u: messages.userId }).from(messages).where(eq(messages.id, replyTo)).limit(1);
+      if (r && r.u !== user.id) tujuan = [r.u];
+    }
+    if (tujuan.length)
+      await notifyMany(tujuan, { ...k.notif.pesanBaru(user.name, ch.name, text), url: `/chat?c=${channelId}` });
   } else if (ch.kind !== "forum") {
     // Notifikasi untuk grup & DM (SPEC §7.5). Pesan forum biasa tidak dikirimi push agar tidak bising.
     const others = await db

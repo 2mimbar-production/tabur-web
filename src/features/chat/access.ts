@@ -14,13 +14,19 @@ export type ChannelAccess = {
  * - Forum: semua peserta kelas & staf menulis; host/owner memoderasi.
  * - Grup mentor: anggota menulis; mentor pemilik menulis+moderasi; pengampu/owner baca; host baca+moderasi.
  * - DM: hanya petani ↔ mentornya (anggota kanal).
+ * - Meja mentor (keputusan #112): semua mentor kelas menjawab; petani kelas bertanya; host/owner memoderasi;
+ *   pengampu membaca. Petani hanya menulis selama fase menulis (diatur lewat `faseHanyaBaca`).
  * - Fase kelas: selama `faseHanyaBaca`, petani hanya membaca forum dan grup (DM tetap terbuka).
  */
+type Kind = "forum" | "group" | "dm" | "meja";
+
 export function channelAccess(input: {
-  kind: "forum" | "group" | "dm";
+  kind: Kind;
   role: Role;
   isMember: boolean;
   isGroupMentor: boolean;
+  /** Mentor yang memegang kelompok di kelas kanal ini (untuk Meja mentor). */
+  isClassMentor?: boolean;
   /** Nama fase bila kelas sedang di fase hanya-baca untuk petani. */
   faseHanyaBaca?: string | null;
 }): ChannelAccess {
@@ -30,9 +36,22 @@ export function channelAccess(input: {
   return a;
 }
 
-function aksesDasar(input: { kind: "forum" | "group" | "dm"; role: Role; isMember: boolean; isGroupMentor: boolean }) {
+function aksesDasar(input: {
+  kind: Kind;
+  role: Role;
+  isMember: boolean;
+  isGroupMentor: boolean;
+  isClassMentor?: boolean;
+}) {
   const { kind, role, isMember, isGroupMentor } = input;
   const none = { read: false, write: false, moderate: false, pin: false };
+  if (kind === "meja") {
+    if (role === "host" || role === "owner") return { read: true, write: true, moderate: true, pin: true };
+    if (role === "pengampu") return { read: true, write: false, moderate: false, pin: false };
+    if (role === "mentor") return input.isClassMentor ? { read: true, write: true, moderate: true, pin: true } : none;
+    if (role === "petani" && isMember) return { read: true, write: true, moderate: false, pin: false };
+    return none;
+  }
   if (kind === "forum") {
     const staff = role !== "petani";
     if (!isMember && !staff) return none;

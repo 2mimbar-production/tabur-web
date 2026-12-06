@@ -9,7 +9,7 @@ import { IconFlag, IconPin, IconReply, IconTrash } from "@/components/icons";
 type Access = { read: boolean; write: boolean; moderate: boolean; pin: boolean; hanyaBacaFase?: string | null };
 export type ChannelSummary = {
   id: string;
-  kind: "forum" | "group" | "dm";
+  kind: "forum" | "group" | "dm" | "meja";
   name: string;
   className: string | null;
   unread: number;
@@ -27,7 +27,7 @@ type Msg = {
   canDelete: boolean;
 };
 
-const prefix = { forum: "#", group: "#", dm: "@" } as const;
+const prefix = { forum: "#", group: "#", dm: "@", meja: "#" } as const;
 
 /**
  * Chat ala Discord. Realtime memakai polling ringan (lihat docs/keputusan.md):
@@ -199,6 +199,9 @@ function Room({ channel, meId, onRead }: { channel: ChannelSummary; meId: string
 
   return (
     <section className="relative flex min-h-0 flex-1 flex-col" aria-label={channel.name}>
+      {channel.kind === "meja" && (
+        <p className="border-b border-line bg-mint/60 px-4 py-2 text-xs text-green-700">{k.chat.mejaLede}</p>
+      )}
       {pinned.length > 0 && (
         <div className="border-b border-line bg-warn-bg/70 px-4 py-2 text-xs text-warn-ink">
           <IconPin size={12} className="mr-1 inline" />
@@ -365,7 +368,11 @@ function Room({ channel, meId, onRead }: { channel: ChannelSummary; meId: string
         </form>
       ) : (
         <p className="border-t border-line p-3 text-center text-xs text-ink-soft">
-          {channel.access.hanyaBacaFase ? k.chat.hanyaBacaFase(channel.access.hanyaBacaFase) : k.chat.hanyaBaca}
+          {channel.access.hanyaBacaFase
+            ? channel.kind === "meja"
+              ? k.chat.mejaTutup
+              : k.chat.hanyaBacaFase(channel.access.hanyaBacaFase)
+            : k.chat.hanyaBaca}
         </p>
       )}
     </section>

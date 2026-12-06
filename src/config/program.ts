@@ -8,7 +8,7 @@ export const program = {
   maxPengampuPicks: kebun.kurasi.maksPengampu,
   /** Petani per mentor (grup), dipakai bila classes.mentor_capacity kosong */
   defaultMentorCapacity: 50,
-  /** Lama program kelas dalam pekan */
+  /** Lama program kelas dalam pekan: patokan, host boleh menahan fase (keputusan #108) */
   weeks: 8,
   /** Nominal pilihan sedekah tiket (Rp) */
   sedekahOptions: [25_000, 50_000, 100_000, 250_000],
@@ -20,6 +20,8 @@ export const program = {
   pollIntervalMs: 3000,
   /** Amal Club: jeda polling progres program di halaman (ms), mendekati real-time setelah webhook Tarahum masuk */
   amalPollMs: 10_000,
+  /** Berkas karya (keputusan #111): Word dan txt diambil teksnya, PDF hanya lampiran */
+  berkasKarya: { maksMb: 5, ekstensi: ["docx", "txt", "pdf"] as const },
   /** Tiruan Kursi Hikmah: video dianggap sudah ditonton bila progresnya mencapai persen ini */
   khVideoSelesaiPersen: 90,
   /** Laman panitia (SPEC §6.1a) */

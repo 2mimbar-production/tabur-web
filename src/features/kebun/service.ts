@@ -1,4 +1,5 @@
 import "server-only";
+import { tautkanBerkas } from "./berkas";
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, type Tx } from "@/db";
@@ -283,7 +284,7 @@ export async function createWorkAndTree(input: NewWork, tx: Tx) {
 /** "Tulis karya" di kebun (di luar kelas). */
 export async function writeOutsideClass(
   user: User,
-  input: { title: string; body: string; ayatRef: string; bidang: string; methods: string[] },
+  input: { title: string; body: string; ayatRef: string; bidang: string; methods: string[]; fileId?: string | null },
 ) {
   if (!canWriteOutsideClass(await everEnrolled(user.id)))
     throw new GardenError(k.kebun.errors.belumKelas, "TIDAK_BOLEH");
@@ -295,12 +296,15 @@ export async function writeOutsideClass(
   if (isFull((await occupiedPlots(user.id, db)).length, g.cols, g.rows)) {
     throw new GardenError(k.kebun.penuhJudul, "LAHAN_PENUH");
   }
-  return db.transaction((tx) =>
-    createWorkAndTree(
-      { userId: user.id, source: "mandiri", enrollmentId: null, externalId: null, ...input, title },
+  const { fileId, ...isi } = input;
+  return db.transaction(async (tx) => {
+    const r = await createWorkAndTree(
+      { userId: user.id, source: "mandiri", enrollmentId: null, externalId: null, ...isi, title },
       tx,
-    ),
-  );
+    );
+    await tautkanBerkas(tx, r.work.id, fileId, user.id);
+    return r;
+  });
 }
 
 /** Perluas lahan: hanya bila semua petak terisi. Karya yang menunggu petak langsung tertanam. */

@@ -1,5 +1,7 @@
 "use client";
 
+import { UnggahBerkasKarya } from "@/components/unggah-berkas-karya";
+
 import { useActionState, useState } from "react";
 import { k } from "@/content/kamus";
 import { khAction } from "@/features/kelas/kh-demo-actions";
@@ -126,7 +128,8 @@ export function SesiItem({
 
 type Bidang = { bidang: string; name: string }[];
 
-function BidangOptions({ bidang, lainnya }: { bidang: Bidang; lainnya?: boolean }) {
+/** Satu sumber bidang ilmu untuk ide, karya kelas, dan karya di luar kelas (evaluasi A4, keputusan #110). */
+function BidangOptions({ bidang }: { bidang: Bidang }) {
   return (
     <>
       <option value="" disabled>
@@ -134,10 +137,9 @@ function BidangOptions({ bidang, lainnya }: { bidang: Bidang; lainnya?: boolean 
       </option>
       {bidang.map((b) => (
         <option key={b.bidang} value={b.bidang}>
-          {b.bidang}
+          {k.kebun.bidangOpsi(b.bidang, b.name)}
         </option>
       ))}
-      {lainnya && <option value="lainnya">{k.kh.lainnya}</option>}
     </>
   );
 }
@@ -153,7 +155,7 @@ export function IdeForm({ slug, bidang }: { slug: string; bidang: Bidang }) {
       </Field>
       <Field label={k.kh.bidang} htmlFor="bidang">
         <Select id="bidang" name="bidang" required defaultValue="">
-          <BidangOptions bidang={bidang} lainnya />
+          <BidangOptions bidang={bidang} />
         </Select>
       </Field>
       <Field label={k.kh.ideIsi} htmlFor="ide">
@@ -167,23 +169,52 @@ export function IdeForm({ slug, bidang }: { slug: string; bidang: Bidang }) {
   );
 }
 
-export function KaryaForm({ slug, bidang, methods }: { slug: string; bidang: Bidang; methods: string[] }) {
+export type IdeAkhir = { ayatRef: string; bidang: string; text: string } | null;
+
+export function KaryaForm({
+  slug,
+  bidang,
+  methods,
+  ide,
+}: {
+  slug: string;
+  bidang: Bidang;
+  methods: string[];
+  ide: IdeAkhir;
+}) {
   const [state, action, pending] = useKh();
+  const bidangIde = ide && bidang.some((b) => b.bidang === ide.bidang) ? ide.bidang : "";
   return (
     <form action={action} className="space-y-3">
       <Hidden slug={slug} kind="work" />
       <p className="text-[13px] text-kh-muted">{k.kh.karyaLede}</p>
+      {ide && (
+        <div className="rounded-[10px] bg-kh-band px-3 py-2 text-[13px] text-kh-ink">
+          <p className="font-semibold">{k.kh.dariIde}</p>
+          <p>
+            {ide.ayatRef} · {ide.bidang}
+          </p>
+          {ide.text && <p className="text-kh-muted">{ide.text}</p>}
+        </div>
+      )}
       <Field label={k.kh.judulKarya} htmlFor="judul">
         <Input id="judul" name="title" required maxLength={200} />
       </Field>
+      <UnggahBerkasKarya targetId="isi" />
       <Field label={k.kh.isiKarya} htmlFor="isi">
         <Textarea id="isi" name="body" className="min-h-40" />
       </Field>
       <Field label={k.kh.ayat} htmlFor="ayat-karya">
-        <Input id="ayat-karya" name="ayatRef" placeholder="QS Al-Insyirah: 5–6" required />
+        <Input
+          id="ayat-karya"
+          name="ayatRef"
+          placeholder="QS Al-Insyirah: 5–6"
+          required
+          defaultValue={ide?.ayatRef ?? ""}
+        />
       </Field>
       <Field label={k.kh.bidang} htmlFor="bidang-karya">
-        <Select id="bidang-karya" name="bidang" required defaultValue="">
+        <Select id="bidang-karya" name="bidang" required defaultValue={bidangIde}>
           <BidangOptions bidang={bidang} />
         </Select>
       </Field>

@@ -77,7 +77,7 @@ describe.skipIf(noDb)("kelompok mentor (basis data uji)", () => {
     let [e] = await db.select().from(s.enrollments).where(eq(s.enrollments.id, en!.id));
     expect(e?.groupId).toBeNull();
     let ch = await db.select().from(s.channelMembers).where(eq(s.channelMembers.userId, ahmad.id));
-    expect(ch).toHaveLength(1); // hanya forum
+    expect(ch).toHaveLength(2); // forum + Meja mentor
 
     const ringkas = (await kelasKelompok()).find((x) => x.id === c.id)!;
     expect(ringkas.belum).toBe(1);
@@ -97,7 +97,7 @@ describe.skipIf(noDb)("kelompok mentor (basis data uji)", () => {
     [e] = await db.select().from(s.enrollments).where(eq(s.enrollments.id, en!.id));
     expect(e?.groupId).toBe(k1.id);
     ch = await db.select().from(s.channelMembers).where(eq(s.channelMembers.userId, ahmad.id));
-    expect(ch).toHaveLength(3); // forum + grup + DM
+    expect(ch).toHaveLength(4); // forum + Meja mentor + grup + DM
     const notif = await db.select().from(s.notifications).where(eq(s.notifications.userId, ahmad.id));
     expect(notif.some((n) => n.title === "Kelompokmu sudah ada")).toBe(true);
     // Simpan ulang tanpa perubahan = 0
@@ -125,7 +125,7 @@ describe.skipIf(noDb)("kelompok mentor (basis data uji)", () => {
     expect(anggotaDm.map((m) => m.userId).sort()).toEqual([ahmad.id, zahra.id].sort());
     expect(anggotaDm.some((m) => m.userId === hasan.id)).toBe(false);
     const kanalAhmad = (await listChannels(ahmad)).map((x) => x.kind).sort();
-    expect(kanalAhmad).toEqual(["dm", "forum", "group"]);
+    expect(kanalAhmad).toEqual(["dm", "forum", "group", "meja"]);
   });
 
   it("kapasitas, kelas lain, dan kelompok yang sudah dikirim ke pengampu ditolak", async () => {

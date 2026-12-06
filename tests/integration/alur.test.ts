@@ -159,11 +159,11 @@ describe.skipIf(noDb)("alur utama (basis data uji)", () => {
     // Kelompok diatur manual oleh host (keputusan #87): terbuka dulu tanpa kelompok, lalu host menempatkan.
     expect(e?.groupId).toBeNull();
     const sebelum = await db.select().from(s.channelMembers).where(eq(s.channelMembers.userId, ahmad.id));
-    expect(sebelum.length).toBe(1); // forum
+    expect(sebelum.length).toBe(2); // forum + Meja mentor
     const [k1] = await db.select().from(s.groups).where(eq(s.groups.name, "Kelompok 1"));
     await terapkanPembagian(await user("host"), e!.classId, [{ enrollmentId: e!.id, groupId: k1!.id }]);
     const members = await db.select().from(s.channelMembers).where(eq(s.channelMembers.userId, ahmad.id));
-    expect(members.length).toBe(3); // forum + grup + DM
+    expect(members.length).toBe(4); // forum + Meja mentor + grup + DM
     const notes = await db.select().from(s.notifications).where(eq(s.notifications.userId, ahmad.id));
     expect(notes.some((n) => n.title === "Kelas sudah terbuka")).toBe(true);
     const consents = await db.select().from(s.consents).where(eq(s.consents.userId, ahmad.id));

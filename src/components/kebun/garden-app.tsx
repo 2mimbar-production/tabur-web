@@ -1,5 +1,6 @@
 "use client";
 
+import { UnggahBerkasKarya } from "@/components/unggah-berkas-karya";
 import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { Component, useActionState, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
@@ -446,8 +447,9 @@ export function GardenApp(p: Props) {
                 </label>
               ))}
             </fieldset>
+            <UnggahBerkasKarya targetId="kebun-isi" />
             <Field label={k.kebun.isiKarya}>
-              <textarea name="body" rows={6} className={inputCls} />
+              <textarea id="kebun-isi" name="body" rows={6} className={inputCls} />
             </Field>
             <p className="text-xs text-ink-soft">{k.kebun.tulisKonsultasi}</p>
             {writeState?.error && writeState.code !== "LAHAN_PENUH" && (

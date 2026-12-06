@@ -282,6 +282,25 @@ export const k = {
     },
     pendaftaranTutup: "Pendaftaran kelas ini sedang tidak dibuka.",
   },
+  berkas: {
+    label: "Unggah berkas (Word, txt, atau PDF)",
+    bantuan: (mb: number) => `Maks. ${mb} MB. Isi Word dan txt masuk ke kotak isi; PDF disimpan sebagai lampiran.`,
+    mengunggah: "Mengunggah…",
+    terisi: (nama: string) => `Isi "${nama}" sudah dimasukkan ke kotak isi. Periksa lagi sebelum mengirim.`,
+    pdf: (nama: string) =>
+      `"${nama}" disimpan sebagai lampiran untuk mentor. Salin juga isi tulisanmu ke kotak isi agar bisa dibaca di kebun.`,
+    lampiran: (nama: string) => `Lampiran: ${nama}`,
+    hapus: "Lepas berkas",
+    unduh: "Unduh berkas asli",
+    singkat: "Berkas asli",
+    errors: {
+      kosong: "Berkas kosong.",
+      besar: (mb: number) => `Berkas terlalu besar. Maks. ${mb} MB.`,
+      jenis: "Hanya berkas Word (.docx), teks (.txt), atau PDF.",
+      rusak: "Isi berkas Word tidak terbaca. Coba simpan ulang sebagai .docx, atau salin isinya ke kotak isi.",
+      gagal: "Berkas gagal diunggah. Coba lagi.",
+    },
+  },
   pertanyaanLive: {
     judul: "Pertanyaan Live",
     lede: "Kumpulkan pertanyaan untuk sesi live bersama Ustadz Budi Ashari. Tekan +1 bila kamu juga ingin menanyakannya; pertanyaan dengan +1 terbanyak tampil paling atas.",
@@ -376,7 +395,7 @@ export const k = {
       },
       menulis: {
         judul: "Tulis karyamu",
-        isi: "Tulis karya dari idemu dan kirim di Kursi Hikmah. Mentormu memandu dan memeriksa tulisanmu.",
+        isi: "Tulis karya dari idemu dan kirim di Kursi Hikmah (boleh unggah Word, txt, atau PDF). Mentormu memandu dan memeriksa tulisanmu; mentor lain bisa kamu tanya di Meja mentor.",
       },
       kurasi: {
         judul: "Karyamu sedang dikurasi",
@@ -393,6 +412,7 @@ export const k = {
       mentor: "Obrolan dengan mentor",
       kh: "Buka Kursi Hikmah",
       pertanyaan: "Pertanyaan Live",
+      meja: "Meja mentor",
       rapor: "Baca rapor",
       kebun: "Lihat kebunku",
     },
@@ -512,7 +532,7 @@ export const k = {
     belumTerdaftar: "Kamu belum terdaftar di kelas ini, atau kelasnya belum terbuka.",
     tahapList: ["Pekan 1: Menyimak", "Pekan 3: Memilih benih", "Pekan 5: Merawat", "Pekan 8: Panen"],
     saranList: ["Adab Penuntut Ilmu", "Sirah untuk Keluarga", "Tadabbur Juz Amma"],
-    lainnya: "lainnya",
+    dariIde: "Dari idemu (ayat dan bidang sudah terisi; boleh diubah):",
     // ── Tata letak ruang kelas (meniru laman kelas Kursi Hikmah) ──
     logo: "KursiHikmah",
     nav: ["Beranda", "Kelasku", "Jelajahi", "Wawasan"],
@@ -897,6 +917,9 @@ export const k = {
     }),
   },
   chat: {
+    namaForum: "forum-umum",
+    namaMeja: "meja-mentor",
+    mejaLede: "Meja mentor: tanyakan outline, ide, atau tulisanmu kepada mentor mana pun di kelas ini.",
     judul: "Obrolan",
     buka: "Buka chat",
     tutup: "Tutup chat",
@@ -907,6 +930,7 @@ export const k = {
     hanyaBaca: "Kamu hanya bisa membaca ruang ini.",
     hanyaBacaFase: (fase: string) =>
       `Selama ${fase}, ruang ini dipakai mentor untuk mengingatkan. Ada kendala? Tanya mentormu lewat obrolan pribadi.`,
+    mejaTutup: "Meja mentor dibuka untuk bertanya selama Fase 4 · Menulis. Sekarang kamu bisa membaca percakapannya.",
     kirim: "Kirim",
     balas: "Balas",
     membalas: (nama: string) => `Membalas ${nama}`,

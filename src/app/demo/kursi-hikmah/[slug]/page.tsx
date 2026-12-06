@@ -150,7 +150,7 @@ export default async function KhRuangKelas({ params }: { params: Promise<{ slug:
                         )}
                       </div>
                       {buka.karya ? (
-                        <KaryaForm slug={c.slug} bidang={types} methods={methods.map((m) => m.name)} />
+                        <KaryaForm slug={c.slug} bidang={types} methods={methods.map((m) => m.name)} ide={room.ide} />
                       ) : (
                         <Terkunci teks={fe.karyaTutup} />
                       )}

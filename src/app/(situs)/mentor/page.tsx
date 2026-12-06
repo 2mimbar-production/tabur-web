@@ -132,6 +132,14 @@ export default async function MentorDashboard() {
                             >
                               {w.title}
                             </Link>
+                            {w.fileId && (
+                              <a
+                                href={`/api/berkas-karya/${w.fileId}`}
+                                className="shrink-0 text-xs font-semibold text-green-700 underline"
+                              >
+                                {k.berkas.singkat}
+                              </a>
+                            )}
                             {w.reviewStatus === "menunggu" &&
                               (editable ? (
                                 <ActionForm action={reviewWorkAction}>

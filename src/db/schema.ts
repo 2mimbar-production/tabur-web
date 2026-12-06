@@ -55,7 +55,7 @@ export const plantShapeEnum = pgEnum("plant_shape", ["round", "palm", "ground", 
 export const tasteStatusEnum = pgEnum("taste_status", ["menunggu", "diizinkan", "ditolak"]);
 export const groupCurationStatusEnum = pgEnum("group_curation_status", ["berjalan", "dikirim_mentor"]);
 export const classCurationStatusEnum = pgEnum("class_curation_status", ["berjalan", "ditetapkan"]);
-export const channelKindEnum = pgEnum("channel_kind", ["forum", "group", "dm"]);
+export const channelKindEnum = pgEnum("channel_kind", ["forum", "group", "dm", "meja"]);
 export const productStatusEnum = pgEnum("product_status", ["draf", "preorder", "habis"]);
 export const preorderStatusEnum = pgEnum("preorder_status", ["dipesan", "dibatalkan", "dikirim"]);
 
@@ -392,6 +392,21 @@ export const workSourceEnum = pgEnum("work_source", ["kelas", "mandiri"]);
 export const reviewStatusEnum = pgEnum("review_status", ["menunggu", "diperiksa"]);
 export const awardEnum = pgEnum("award", ["none", "perak", "emas"]);
 
+/**
+ * Berkas asli karya (Word, txt, PDF) yang diunggah penulis (keputusan #111). Isi karya tetap teks;
+ * berkas hanya bisa diunduh penulis, mentor, pengampu, host, owner, dan tidak tampil di kebun.
+ */
+export const workFiles = pgTable("work_files", {
+  ...base,
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  mime: text("mime").notNull(),
+  bytes: integer("bytes").notNull(),
+  data: bytea("data").notNull(),
+});
+
 /** Satu karya = satu pohon yang berbuah (SPEC §9.1). */
 export const works = pgTable(
   "works",
@@ -423,6 +438,7 @@ export const works = pgTable(
     award: awardEnum("award").notNull().default("none"),
     plotIndex: integer("plot_index"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull(),
+    fileId: uuid("file_id").references(() => workFiles.id, { onDelete: "set null" }),
   },
   (t) => [index("works_user_idx").on(t.userId), uniqueIndex("works_user_plot_uq").on(t.userId, t.plotIndex)],
 );

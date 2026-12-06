@@ -96,6 +96,7 @@ export async function khAction(_prev: KhState, fd: FormData): Promise<KhState> {
             ayatRef,
             bidang,
             methods: fd.getAll("methods").map(String),
+            ...(s(fd.get("fileId")) ? { fileId: s(fd.get("fileId")) } : {}),
           },
         });
         break;
