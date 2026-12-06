@@ -79,14 +79,14 @@ export async function truncateAll(db: DB) {
     events, jobs, app_settings, preorders, products, amal_transactions, amal_programs, notifications, push_subscriptions,
     message_reports, messages, channel_members, channels, publications, report_notes, class_curation,
     group_curation, curation, taste_requests, works, gardens, methods, seed_types, class_activity, integration_events,
-    class_phase_log, enrollments, groups, orders, classes, donations, checkin_scans, seminar_staff, tickets, seminars, consents, users
+    live_question_votes, live_questions, class_phase_log, enrollments, groups, orders, classes, donations, checkin_scans, seminar_staff, tickets, seminars, consents, users
     RESTART IDENTITY CASCADE`);
 }
 
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-05-fase";
+export const DEMO_SEED_VERSION = "2026-12-06-pertanyaan-live";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
@@ -538,6 +538,48 @@ export async function seedDemo(db: DB) {
         .insert(s.events)
         .values({ name: "work.mentor_picked", userId: g.mentorId, props: { workId: w.id, groupId: g.id } });
     }
+  }
+
+  // ── Pertanyaan Live (keputusan #109): sesi live sudah lewat → ruang ditutup, sebagian dibahas ──
+  await db
+    .update(s.classes)
+    .set({ liveQuestionsClosedAt: daysAgo(14) })
+    .where(eq(s.classes.id, cls!.id));
+  const liveContoh = [
+    {
+      by: 1,
+      teks: "Bagaimana menjaga tadabbur tetap hidup saat sedang sibuk bekerja? (contoh)",
+      ikut: 7,
+      dibahas: true,
+    },
+    { by: 2, teks: "Apakah boleh mentadabburi ayat tanpa membaca tafsir lebih dulu? (contoh)", ikut: 5, dibahas: true },
+    {
+      by: 3,
+      teks: "Bagaimana sikap kita kepada orang yang pernah menyakiti, menurut ayat-ayat sabar? (contoh)",
+      ikut: 4,
+      dibahas: true,
+    },
+    { by: 4, teks: "Bagaimana mengajak anak ikut mentadabburi Al-Qur'an? (contoh)", ikut: 2, dibahas: false },
+  ];
+  for (const q of liveContoh) {
+    const penanya = U(petani[q.by]!.username);
+    const [row] = await db
+      .insert(s.liveQuestions)
+      .values({
+        classId: cls!.id,
+        userId: penanya.id,
+        body: q.teks,
+        status: q.dibahas ? "dibahas" : "aktif",
+        handledBy: q.dibahas ? host.id : null,
+        handledAt: q.dibahas ? daysAgo(14) : null,
+        createdAt: daysAgo(15),
+      })
+      .returning();
+    const pemberi = petani.filter((_, i) => i !== q.by).slice(0, q.ikut);
+    if (pemberi.length)
+      await db
+        .insert(s.liveQuestionVotes)
+        .values(pemberi.map((a) => ({ questionId: row!.id, userId: U(a.username).id })));
   }
 
   // ── Siklus Perintis (contoh, sudah ditetapkan) → buah emas/perak & Papan Siklus ──

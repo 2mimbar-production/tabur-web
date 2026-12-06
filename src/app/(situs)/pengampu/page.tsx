@@ -1,5 +1,6 @@
 import Link from "@/components/link";
 import { requireCapability } from "@/lib/auth/session";
+import { AjakanPertanyaanLive } from "@/components/ajakan-pertanyaan-live";
 import { can } from "@/lib/auth/permissions";
 import { k } from "@/content/kamus";
 import { program } from "@/config/program";
@@ -18,6 +19,7 @@ export default async function PengampuDashboard() {
   return (
     <div className="space-y-8">
       <PageTitle title={k.kurasi.pengampuJudul} lede={k.kurasi.pengampuLede(program.maxPengampuPicks)} />
+      <AjakanPertanyaanLive user={user} />
       {!editable && <Notice>{k.kurasi.hanyaBaca}</Notice>}
       {view.map((v) => {
         const picks = v.picks.filter((p) => p.pengampuPick).length;

@@ -282,6 +282,53 @@ export const k = {
     },
     pendaftaranTutup: "Pendaftaran kelas ini sedang tidak dibuka.",
   },
+  pertanyaanLive: {
+    judul: "Pertanyaan Live",
+    lede: "Kumpulkan pertanyaan untuk sesi live bersama Ustadz Budi Ashari. Tekan +1 bila kamu juga ingin menanyakannya; pertanyaan dengan +1 terbanyak tampil paling atas.",
+    ledeStaf:
+      "Pertanyaan peserta untuk sesi live, urut dari +1 terbanyak. Tutup ruang saat live dimulai, lalu tandai yang sudah dibahas.",
+    tulis: "Tulis pertanyaanmu",
+    placeholder: "Satu pertanyaan yang jelas dan singkat…",
+    kirim: "Kirim pertanyaan",
+    terkirim: "Pertanyaan terkirim.",
+    sisa: (n: number, maks: number) => `Kamu bisa mengirim ${n} pertanyaan lagi (maks. ${maks}).`,
+    ikut: "+1 Saya juga",
+    ikutAktif: "+1 Kamu ikut bertanya",
+    jumlahIkut: (n: number) => `${n} orang ingin bertanya`,
+    tarik: "Tarik",
+    tarikKonfirmasi: "Tarik pertanyaan ini?",
+    milikmu: "Pertanyaanmu",
+    oleh: (nama: string) => `oleh ${nama}`,
+    kosong: "Belum ada pertanyaan. Jadilah yang pertama bertanya.",
+    kosongStaf: "Belum ada pertanyaan dari peserta.",
+    bagian: { aktif: "Menunggu dibahas", dibahas: "Sudah dibahas", disembunyikan: "Disembunyikan" },
+    status: { aktif: "Menunggu", dibahas: "Dibahas", disembunyikan: "Disembunyikan" },
+    kolomStaf: ["+1", "Pertanyaan", "Penanya", "Aksi"],
+    ajakanStaf: (kelas: string, n: number) => `${kelas} sedang di Sesi live: ${n} pertanyaan menunggu.`,
+    lihat: "Buka Pertanyaan Live",
+    tandaiDibahas: "Tandai dibahas",
+    batalDibahas: "Batal dibahas",
+    sembunyikan: "Sembunyikan",
+    tampilkan: "Tampilkan lagi",
+    tutup: "Live dimulai: tutup pertanyaan",
+    tutupKonfirmasi: "Tutup ruang pertanyaan? Peserta tidak bisa lagi mengirim pertanyaan atau +1.",
+    buka: "Buka lagi pertanyaan",
+    ditutup: "Pertanyaan sudah ditutup karena sesi live dimulai. Terima kasih atas pertanyaanmu.",
+    ditutupStaf: (waktu: string) => `Ruang ditutup ${waktu}.`,
+    belumBuka: "Ruang Pertanyaan Live dibuka saat kelas masuk Fase 3 · Sesi live.",
+    lewatFase: "Fase Sesi live sudah lewat. Pertanyaan tetap bisa dibaca.",
+    ringkasan: (aktif: number, dibahas: number) => `${aktif} menunggu · ${dibahas} dibahas`,
+    errors: {
+      tidakBoleh: "Ruang Pertanyaan Live hanya untuk peserta, mentor, dan pengelola kelas ini.",
+      tutup: "Ruang pertanyaan sedang tidak menerima pertanyaan.",
+      kosong: "Pertanyaan belum diisi.",
+      panjang: (n: number) => `Pertanyaan maksimal ${n} karakter.`,
+      kuota: (n: number) => `Kamu sudah mengirim ${n} pertanyaan. Beri +1 pada pertanyaan teman bila serupa.`,
+      milikSendiri: "Tidak bisa memberi +1 pada pertanyaanmu sendiri.",
+      tidakAda: "Pertanyaan tidak ditemukan.",
+      sudahDitangani: "Pertanyaan ini sudah dibahas atau disembunyikan.",
+    },
+  },
   fase: {
     nama: {
       persiapan: "Persiapan",
@@ -321,7 +368,7 @@ export const k = {
       },
       live: {
         judul: "Sesi live bersama Ustadz Budi Ashari",
-        isi: "Jadwal dan tautan live diumumkan host di forum kelas. Siapkan pertanyaanmu sebelum sesi dimulai.",
+        isi: "Jadwal dan tautan live diumumkan host di forum kelas. Kirim pertanyaanmu di ruang Pertanyaan Live sebelum sesi dimulai, dan beri +1 pada pertanyaan teman yang ingin kamu tanyakan juga.",
       },
       ide: {
         judul: "Rangkai idemu",
@@ -345,6 +392,7 @@ export const k = {
       kelompok: "Buka grup kelompok",
       mentor: "Obrolan dengan mentor",
       kh: "Buka Kursi Hikmah",
+      pertanyaan: "Pertanyaan Live",
       rapor: "Baca rapor",
       kebun: "Lihat kebunku",
     },
@@ -361,7 +409,7 @@ export const k = {
       materi: (kelas: string) =>
         `Fase 2 · Mendengarkan materi dimulai. Simak video kajian ${kelas} di Kursi Hikmah. Forum dan grup dipakai mentor untuk mengingatkan.`,
       live: (kelas: string) =>
-        `Fase 3 · Sesi live bersama Ustadz Budi Ashari. Jadwal dan tautan live ${kelas} menyusul di forum ini.`,
+        `Fase 3 · Sesi live bersama Ustadz Budi Ashari. Kirim pertanyaanmu untuk sesi live ${kelas} di ruang Pertanyaan Live (bukan di forum ini), dan beri +1 pada pertanyaan teman yang ingin kamu tanyakan juga.`,
       ide: (kelas: string) => `Fase 4a · Merangkai ide dimulai. Pilih ayat benihmu dan rangkai ide tulisan ${kelas}.`,
       menulis: (kelas: string) => `Fase 4b · Menulis karya ${kelas} dimulai. Tulis karyamu dan kirim di Kursi Hikmah.`,
       kurasi: (kelas: string) =>
@@ -797,6 +845,10 @@ export const k = {
     pengumuman: (kelas: string, isi: string) => ({
       title: `Pengumuman ${kelas}`,
       body: isi.slice(0, 160),
+    }),
+    pertanyaanDibahas: (kelas: string, isi: string) => ({
+      title: "Pertanyaanmu dibahas",
+      body: `Di sesi live ${kelas}: "${isi.slice(0, 120)}"`,
     }),
     masukKelompok: (kelompok: string, mentor: string) => ({
       title: "Kelompokmu sudah ada",

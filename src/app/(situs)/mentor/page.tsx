@@ -1,5 +1,6 @@
 import Link from "@/components/link";
 import { requireCapability } from "@/lib/auth/session";
+import { AjakanPertanyaanLive } from "@/components/ajakan-pertanyaan-live";
 import { can } from "@/lib/auth/permissions";
 import { k } from "@/content/kamus";
 import { program } from "@/config/program";
@@ -25,6 +26,7 @@ export default async function MentorDashboard() {
   return (
     <div className="space-y-6">
       <PageTitle title={k.kurasi.mentorJudul} lede={k.kurasi.mentorLede(program.maxMentorPicks)} />
+      <AjakanPertanyaanLive user={user} />
       {editable && (
         <section aria-labelledby="antrean" className="space-y-3">
           <h2 id="antrean" className="font-display text-2xl font-black">

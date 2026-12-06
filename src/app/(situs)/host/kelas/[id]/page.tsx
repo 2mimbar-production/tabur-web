@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireCapability } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
-import { SARAN_TAHAN_DI_BAWAH_PERSEN, URUTAN_FASE, indeksFase } from "@/config/fase";
+import { SARAN_TAHAN_DI_BAWAH_PERSEN, URUTAN_FASE, faseTerbuka, indeksFase } from "@/config/fase";
+import { ringkasanPertanyaan } from "@/features/kelas/pertanyaan-live";
 import { persen } from "@/features/kelas/fase";
 import { panelFase, namaFase } from "@/features/kelas/fase";
 import { lanjutFaseAction, mundurFaseAction } from "@/features/kelas/fase-actions";
@@ -28,6 +29,7 @@ export default async function FaseKelasHost({
   if (!d) notFound();
   const c = d.kelas;
   const kini = indeksFase(c.phase);
+  const pl = faseTerbuka(c.phase, "live") ? await ringkasanPertanyaan(c.id) : null;
   const siap = !d.cek.some((x) => x.wajib && !x.ok);
 
   return (
@@ -80,6 +82,14 @@ export default async function FaseKelasHost({
             <p className="text-sm text-ink-soft">{f.pekanKe(d.pekan.pekan, d.pekan.patokan)}</p>
           )}
           <p className="text-sm text-ink-soft">{k.fase.peserta[c.phase].isi}</p>
+          {pl && (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <ButtonLink href={`/kelas/${c.slug}/pertanyaan`} variant={c.phase === "live" ? "primary" : "secondary"}>
+                {k.pertanyaanLive.lihat}
+              </ButtonLink>
+              <span className="text-ink-soft">{k.pertanyaanLive.ringkasan(pl.aktif, pl.dibahas)}</span>
+            </p>
+          )}
           {d.sebelum && c.phase !== "panen" && (
             <form action={mundurFaseAction} className="pt-2">
               <input type="hidden" name="classId" value={c.id} />

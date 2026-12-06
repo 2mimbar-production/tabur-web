@@ -59,3 +59,9 @@ export const faseTerbuka = (kini: ClassPhase, f: ClassPhase) => indeksFase(f) <=
  * masih di bawah persen ini. Hanya saran; keputusan tetap di host (keputusan #108).
  */
 export const SARAN_TAHAN_DI_BAWAH_PERSEN = 50;
+
+/** Ruang Pertanyaan Live (keputusan #109): peserta bertanya dan memberi +1 selama fase ini, sampai ruang ditutup. */
+export const FASE_PERTANYAAN_LIVE: readonly ClassPhase[] = ["live"];
+/** Batas pertanyaan aktif per peserta, supaya ruang tidak didominasi satu orang. */
+export const MAKS_PERTANYAAN_LIVE_PER_PESERTA = 3;
+export const PANJANG_PERTANYAAN_LIVE = 500;

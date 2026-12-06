@@ -226,6 +226,8 @@ export const classes = pgTable("classes", {
   startsAt: timestamp("starts_at", { withTimezone: true }),
   mentorCapacity: integer("mentor_capacity").notNull().default(50),
   imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
+  /** Ruang Pertanyaan Live ditutup (sesi live dimulai). Null = masih menerima pertanyaan. */
+  liveQuestionsClosedAt: timestamp("live_questions_closed_at", { withTimezone: true }),
 });
 
 export const orders = pgTable("orders", {
@@ -254,6 +256,42 @@ export const classPhaseLog = pgTable("class_phase_log", {
   backward: boolean("backward").notNull().default(false),
   actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
 });
+
+export const liveQuestionStatusEnum = pgEnum("live_question_status", ["aktif", "dibahas", "disembunyikan"]);
+
+/** Ruang Pertanyaan Live (keputusan #109): satu per kelas, terpisah dari forum umum. */
+export const liveQuestions = pgTable(
+  "live_questions",
+  {
+    ...base,
+    classId: uuid("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    status: liveQuestionStatusEnum("status").notNull().default("aktif"),
+    handledBy: uuid("handled_by").references(() => users.id, { onDelete: "set null" }),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+  },
+  (t) => [index("live_questions_class_idx").on(t.classId)],
+);
+
+/** "Saya juga ingin bertanya" (+1): satu suara per orang per pertanyaan. */
+export const liveQuestionVotes = pgTable(
+  "live_question_votes",
+  {
+    ...base,
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => liveQuestions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("live_question_votes_uq").on(t.questionId, t.userId)],
+);
 
 export const groups = pgTable("groups", {
   ...base,

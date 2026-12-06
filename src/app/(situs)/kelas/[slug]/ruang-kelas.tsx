@@ -46,7 +46,8 @@ export function RuangKelas({
       ...(r.kanal.dm ? [{ label: a.mentor, href: chat(r.kanal.dm) }] : []),
     ],
     live: [
-      { label: a.kh, href: kh, utama: true },
+      { label: a.pertanyaan, href: `/kelas/${c.slug}/pertanyaan`, utama: true },
+      { label: a.kh, href: kh },
       { label: a.forum, href: chat(r.kanal.forum) },
     ],
     ide: [{ label: a.kh, href: kh, utama: true }, ...(r.kanal.dm ? [{ label: a.mentor, href: chat(r.kanal.dm) }] : [])],
