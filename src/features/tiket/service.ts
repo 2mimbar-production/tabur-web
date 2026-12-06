@@ -1,7 +1,17 @@
 import "server-only";
 import { and, count, eq, inArray, ne } from "drizzle-orm";
 import { db, type Tx } from "@/db";
-import { donations, seminars, tickets, type Seminar, type TicketField, type User } from "@/db/schema";
+import {
+  classes,
+  donations,
+  enrollments,
+  seminars,
+  tickets,
+  type Seminar,
+  type TicketField,
+  type User,
+} from "@/db/schema";
+import { notifyMany } from "@/features/notifikasi/notify";
 import { payments } from "@/integrations/payments";
 import { track } from "@/lib/analytics";
 import { orderId as makeOrderId, randomCode } from "@/lib/format";
@@ -200,8 +210,36 @@ export async function closeSeminar(seminarId: string) {
       .where(and(eq(tickets.seminarId, seminarId), eq(tickets.status, "aktif")))
       .returning({ id: tickets.id, userId: tickets.userId });
     for (const t of expired) await track("ticket.expired", { seminarId }, t.userId, tx);
+    await beritahuPenutupan(tx, seminarId, expired.map((t) => t.userId));
     return expired.length;
   });
+}
+
+/**
+ * Setelah seminar ditutup (temuan simulasi S7, S9): yang hadir diajak ke kelas lanjutan bila pendaftarannya dibuka
+ * dan belum terdaftar; yang tiketnya hangus diberi tahu.
+ */
+async function beritahuPenutupan(tx: Tx, seminarId: string, hangus: string[]) {
+  const [s] = await tx.select().from(seminars).where(eq(seminars.id, seminarId)).limit(1);
+  if (!s) return;
+  await notifyMany(hangus, { ...k.notif.tiketHangus(s.title), url: `/seminar/${s.slug}` }, tx);
+  if (!s.classId) return;
+  const [c] = await tx.select().from(classes).where(eq(classes.id, s.classId)).limit(1);
+  if (!c || c.status !== "buka") return;
+  const hadir = await tx
+    .select({ userId: tickets.userId })
+    .from(tickets)
+    .where(and(eq(tickets.seminarId, seminarId), eq(tickets.status, "hadir")));
+  const sudah = new Set(
+    (await tx.select({ userId: enrollments.userId }).from(enrollments).where(eq(enrollments.classId, c.id))).map(
+      (e) => e.userId,
+    ),
+  );
+  await notifyMany(
+    [...new Set(hadir.map((h) => h.userId))].filter((id) => !sudah.has(id)),
+    { ...k.notif.ajakanKelas(s.title, c.title), url: `/kelas/${c.slug}` },
+    tx,
+  );
 }
 
 /** Undangan khusus: pemberi sedekah yang lunas untuk seminar ini. */

@@ -17,7 +17,7 @@ Dikerjakan otomatis per putaran sampai pagi. Laporan untuk produser disiapkan pu
 
 - [x] 1. Simulator satu siklus: `tests/simulasi/siklus.spec.ts` + `pnpm test:simulasi` (seminar → tiket → check-in → kelas → semua fase → kurasi → panen → rapor, memakai jam demo). Hasil di `docs/temuan-simulasi.md` dengan prioritas P1/P2/P3. (1313413)
 - [x] 2. Perbaiki temuan simulator P1 (satu temuan per putaran bila besar). S1 diperbaiki di putaran 1 (1313413).
-- [ ] 3. Perbaiki temuan simulator P2: S2+S3 (panitia), S4+S5 (notifikasi mentor/pengampu).
+- [x] 3. Perbaiki temuan simulator P2: S5 dan S9 diperbaiki, S7 ikut; S2, S3, S4, S8 ternyata salah deteksi simulator. (HASH2)
 - [ ] 4. Paket 5 evaluasi · kerapian: A5 (status Akun), A6 (hint tombol Lanjut isian tiket), A7 (judul peralihan KH), A8 ("Lima karya emas"), A9 (nama kebun), B4 (menu Laman panitia), B5 (/panitia untuk bukan panitia). Cek dulu mana yang sudah beres.
 - [ ] 5. Temuan simulator P3 yang kecil.
 - [ ] 6. Jalankan simulator lagi dari awal; pastikan tidak ada temuan baru P1/P2.

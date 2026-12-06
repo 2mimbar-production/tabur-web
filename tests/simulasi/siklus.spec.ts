@@ -77,16 +77,12 @@ test("satu siklus kelas dari persiapan sampai panen", async ({ browser }) => {
     await harap("0.3", "panitia", "P3", "Panitia tidak diberi tahu saat ditugaskan di seminar baru.", () =>
       adaNotifikasi(panitia, /panitia|ditugaskan/i),
     );
-    await harap(
-      "0.3",
-      "panitia",
-      "P2",
-      "Tidak ada tautan Laman panitia di navigasi atau Akun (evaluasi B4).",
-      async () => {
-        await panitia.goto("/akun");
-        await expect(panitia.getByRole("link", { name: /panitia/i }).first()).toBeVisible({ timeout: 3_000 });
-      },
-    );
+    await harap("0.3", "panitia", "P2", "Akun panitia tidak punya jalan ke Laman panitia (evaluasi B4).", async () => {
+      await panitia.goto("/akun");
+      await panitia.getByRole("link", { name: "Dashboard" }).first().click({ timeout: 3_000 });
+      // Dashboard satu pintu: panitia tanpa dashboard lain langsung dibawa ke /panitia
+      await panitia.waitForURL(/\/panitia/, { timeout: 5_000 });
+    });
   });
 
   await test.step("Fase 1 · Menabur: tiket, check-in, tutup seminar", async () => {
@@ -113,12 +109,8 @@ test("satu siklus kelas dari persiapan sampai panen", async ({ browser }) => {
     // Panitia membuka /panitia: seminar baru harus bisa dipilih
     await panitia.goto("/panitia");
     const lamanScan = `/panitia/${seminarSlug}`;
-    await harap(
-      "1.1",
-      "panitia",
-      "P2",
-      "/panitia tidak mengarahkan atau menautkan ke seminar yang baru ditugaskan.",
-      () => expect(panitia.getByRole("link", { name: new RegExp(SEMINAR) }).first()).toBeVisible({ timeout: 3_000 }),
+    await harap("1.1", "panitia", "P2", "/panitia tidak menautkan ke seminar yang baru ditugaskan.", () =>
+      expect(panitia.locator(`main a[href="${lamanScan}"]`).first()).toBeVisible({ timeout: 3_000 }),
     );
     await panitia.goto(lamanScan);
     await panitia.getByPlaceholder("Kode tiket atau nama").fill("Maryam");

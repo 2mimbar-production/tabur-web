@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import * as s from "@/db/schema";
 import { resetDemo } from "@/features/demo/seed";
-import { pengampuView } from "@/features/kurasi/service";
+import { pengampuView, saveReportNote, sendToPengampu } from "@/features/kurasi/service";
 
 const noDb = process.env.TABUR_NO_TEST_DB === "1";
 
@@ -48,5 +48,34 @@ describe.skipIf(noDb)("kurasi yang lebih nyaman (keputusan #113)", () => {
     expect(terkirim.every((g) => g.sentAt instanceof Date)).toBe(true);
     expect(belum.every((g) => g.sentAt === null)).toBe(true);
     expect(kelas.groups.some((g) => g.pilihanMentor > 0)).toBe(true);
+  });
+
+  it("mentor mengirim kelompok → pengampu diberi tahu berapa kelompok lagi (temuan simulasi S5)", async () => {
+    const [hasan] = await db.select().from(s.users).where(eq(s.users.username, "mentor-hasan"));
+    const [pengampu] = await db.select().from(s.users).where(eq(s.users.username, "pengampu"));
+    const [g] = await db
+      .select()
+      .from(s.groups)
+      .where(and(eq(s.groups.mentorId, hasan!.id), eq(s.groups.name, "Kelompok 1")));
+    const es = await db.select().from(s.enrollments).where(eq(s.enrollments.groupId, g!.id));
+    await db
+      .update(s.works)
+      .set({ reviewStatus: "diperiksa" })
+      .where(
+        inArray(
+          s.works.enrollmentId,
+          es.map((e) => e.id),
+        ),
+      );
+    for (const e of es) await saveReportNote(hasan!, e.id, "Catatan uji.");
+    await sendToPengampu(hasan!, g!.id);
+    const n = await db
+      .select()
+      .from(s.notifications)
+      .where(and(eq(s.notifications.userId, pengampu!.id), eq(s.notifications.title, "Pilihan mentor masuk")));
+    expect(n).toHaveLength(1);
+    expect(n[0]!.body).toMatch(/Kelompok 1/);
+    expect(n[0]!.body).toMatch(/Semua kelompok sudah dikirim/);
+    expect(n[0]!.url).toBe("/pengampu");
   });
 });

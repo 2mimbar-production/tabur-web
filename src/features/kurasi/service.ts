@@ -186,6 +186,19 @@ export async function sendToPengampu(mentor: User, groupId: string) {
     .update(groupCuration)
     .set({ status: "dikirim_mentor", sentAt: new Date() })
     .where(eq(groupCuration.groupId, groupId));
+  // Pengampu diberi tahu tiap kelompok masuk, dan kapan semua sudah siap ditetapkan (temuan simulasi S5).
+  const [c] = await db.select({ title: classes.title }).from(classes).where(eq(classes.id, g.classId)).limit(1);
+  const semua = await db
+    .select({ status: groupCuration.status })
+    .from(groups)
+    .leftJoin(groupCuration, eq(groupCuration.groupId, groups.id))
+    .where(eq(groups.classId, g.classId));
+  const sisa = semua.filter((x) => x.status !== "dikirim_mentor").length;
+  const pengampu = await db.select({ id: users.id }).from(users).where(eq(users.role, "pengampu"));
+  await notifyMany(
+    pengampu.map((p) => p.id),
+    { ...k.notif.kelompokDikirim(g.name, mentor.name, c?.title ?? "", sisa), url: "/pengampu" },
+  );
 }
 
 // ── Pengampu ─────────────────────────────────────────

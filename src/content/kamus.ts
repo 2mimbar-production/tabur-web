@@ -882,11 +882,25 @@ export const k = {
       title: "Kamu menjadi mentor",
       body: `Kamu memegang ${kelompok} di ${kelas}. Lihat anggotanya di Dashboard mentor.`,
     }),
+    tiketHangus: (seminar: string) => ({
+      title: "Tiketmu hangus",
+      body: `${seminar} sudah selesai dan tiketmu tidak tercatat hadir. Sampai jumpa di seminar berikutnya.`,
+    }),
+    ajakanKelas: (seminar: string, kelas: string) => ({
+      title: `Lanjutkan ke kelas ${kelas}`,
+      body: `Terima kasih sudah hadir di ${seminar}. Pendaftaran ${kelas} sedang dibuka.`,
+    }),
     kelasTerbuka: (kelas: string) => ({
       title: "Kelas sudah terbuka",
       body: `Selamat datang di ${kelas}. Masuk ke Kursi Hikmah untuk mulai belajar.`,
     }),
     raporTerbit: (kelas: string) => ({ title: "Rapor terbit", body: `Rapor ${kelas} sudah bisa dibaca.` }),
+    kelompokDikirim: (kelompok: string, mentor: string, kelas: string, sisa: number) => ({
+      title: "Pilihan mentor masuk",
+      body:
+        `${mentor} mengirim ${kelompok} (${kelas}). ` +
+        (sisa > 0 ? `Menunggu ${sisa} kelompok lagi.` : "Semua kelompok sudah dikirim; kamu bisa menetapkan."),
+    }),
     mintaCicip: (nama: string, judul: string) => ({
       title: "Permintaan mencicipi",
       body: `${nama} ingin mencicipi buah "${judul}".`,

@@ -53,7 +53,7 @@ export async function peran(browser: Browser, username: string) {
 /** Ada notifikasi dengan judul ini di /notifikasi. */
 export async function adaNotifikasi(page: Page, judul: string | RegExp) {
   await page.goto("/notifikasi");
-  await expect(page.getByText(judul).first()).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator("main").getByText(judul).first()).toBeVisible({ timeout: 5_000 });
 }
 
 export async function fotoSemua() {
