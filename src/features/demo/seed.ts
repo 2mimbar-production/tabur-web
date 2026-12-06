@@ -86,7 +86,7 @@ export async function truncateAll(db: DB) {
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400_000 - h * 3600_000);
 
 /** Naikkan bila isi seed berubah: staging otomatis diisi ulang saat build (src/db/prepare.ts). */
-export const DEMO_SEED_VERSION = "2026-12-06-menulis";
+export const DEMO_SEED_VERSION = "2026-12-06-kurasi";
 export const DEMO_SEED_SETTING = "demo_seed_version";
 
 /** Kebun Faiz (SPEC §14): 12 pohon dari 6 jenis, 1 emas, 2 perak, 1 menunggu → lahan penuh. */
@@ -108,6 +108,13 @@ const FAIZ_TREES: {
   { bidang: "geografi", title: "Cahaya yang Tidak di Timur", from: "mandiri" },
   { bidang: "sejarah", title: "Bangkit Setelah Jatuh", from: "mandiri" },
   { bidang: "psikologi", title: "Naungan Setelah Gelap", from: "mandiri" },
+];
+
+/** Catatan rapor contoh untuk Siklus Perintis (bergiliran). */
+const CATATAN_PERINTIS = [
+  "Ayat dihubungkan dengan pengalaman sendiri secara jujur. Lanjutkan kebiasaan menulis pekanan. (contoh catatan)",
+  "Pemahaman ayat sudah kuat. Bagian penutup bisa lebih tegas mengajak pembaca beramal. (contoh catatan)",
+  "Tulisan runtut dan mudah diikuti. Coba tambahkan rujukan tafsir di karya berikutnya. (contoh catatan)",
 ];
 
 /** Emas lain di Siklus Perintis supaya Papan Siklus berisi 5 karya. */
@@ -627,6 +634,12 @@ export async function seedDemo(db: DB) {
         .returning();
       id = e!.id;
       perintisEnrollment.set(userId, id);
+      // Rapor Perintis sudah terbit, jadi catatan mentor wajib ada (evaluasi B6).
+      await db.insert(s.reportNotes).values({
+        enrollmentId: id,
+        mentorId: mentors[0]!.id,
+        note: CATATAN_PERINTIS[perintisEnrollment.size % CATATAN_PERINTIS.length]!,
+      });
     }
     return id;
   };

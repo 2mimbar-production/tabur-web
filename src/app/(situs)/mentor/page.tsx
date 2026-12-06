@@ -13,14 +13,19 @@ import { reviewWorkAction, takeWorkAction } from "@/features/kebun/actions";
 import { kebun } from "@/config/kebun";
 import { mentorReviewQueue } from "@/features/kebun/service";
 import { tanggal } from "@/lib/format";
-import { Button, Card, Chip, Empty, Notice, PageTitle, Textarea } from "@/components/ui";
+import { Button, Chip, Empty, Notice, PageTitle, Textarea } from "@/components/ui";
+import { Tabel } from "@/components/tabel";
+import { DaftarSyarat } from "@/components/daftar-syarat";
 
 export const metadata = { title: k.kurasi.mentorJudul };
 
 export default async function MentorDashboard() {
   const user = await requireCapability("dashboard.mentor.read", "/mentor");
   const editable = can(user.role, "dashboard.mentor");
-  const groups = await mentorGroups(user);
+  // Kelompok yang masih berjalan di atas; yang sudah terkirim atau rapornya terbit di bawah.
+  const urut = (g: Awaited<ReturnType<typeof mentorGroups>>[number]) =>
+    g.classDecided ? 2 : g.status !== "berjalan" ? 1 : 0;
+  const groups = (await mentorGroups(user)).sort((a, b) => urut(a) - urut(b));
   const queue = editable ? await mentorReviewQueue(user) : { untukku: [], bersama: [] };
 
   return (
@@ -110,25 +115,43 @@ export default async function MentorDashboard() {
               </span>
             </div>
             {locked && <Notice tone="mint">{k.kurasi.terkirim}</Notice>}
-            <ul className="grid gap-3 md:grid-cols-2">
+            {!locked && (
+              <DaftarSyarat
+                judul={k.kurasi.syaratKirim}
+                butir={[
+                  { ok: !bukanKurasi, teks: k.kurasi.syarat.fase },
+                  { ok: belumDiperiksa === 0, teks: k.kurasi.syarat.diperiksa(belumDiperiksa) },
+                  {
+                    ok: missing === 0,
+                    teks: k.kurasi.syarat.catatan(g.members.length - missing, g.members.length),
+                  },
+                  { ok: null, teks: k.kurasi.syarat.pilihanMentor(g.pickCount, program.maxMentorPicks) },
+                ]}
+              />
+            )}
+            <Tabel
+              label={g.group.name}
+              kolom={k.kurasi.kolomMentor}
+              kosong={g.members.length ? undefined : k.kurasi.belumAdaGrup}
+            >
               {g.members.map((m) => (
-                <li key={m.enrollmentId}>
-                  <Card className="space-y-3 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <Link href={`/kebun/${m.user.username}`} className="font-bold hover:underline">
-                        {m.user.name}
-                      </Link>
-                      {m.stage && <span className="text-xs text-ink-soft">{m.stage}</span>}
-                    </div>
+                <tr key={m.enrollmentId}>
+                  <td>
+                    <Link href={`/kebun/${m.user.username}`} className="font-bold hover:underline">
+                      {m.user.name}
+                    </Link>
+                    {m.stage && <p className="text-xs text-ink-soft">{m.stage}</p>}
+                  </td>
+                  <td className="min-w-72">
                     {m.works.length === 0 ? (
-                      <p className="text-sm text-ink-soft">{k.kurasi.belumKarya}</p>
+                      <p className="text-ink-soft">{k.kurasi.belumKarya}</p>
                     ) : (
                       <ul className="space-y-2">
                         {m.works.map((w) => (
-                          <li key={w.id} className="flex items-center gap-2 rounded-xl bg-cream p-2">
+                          <li key={w.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-cream p-2">
                             <Link
                               href={`/karya/${w.id}`}
-                              className="min-w-0 flex-1 truncate text-sm font-semibold hover:underline"
+                              className="min-w-0 flex-1 basis-40 font-semibold break-words hover:underline"
                             >
                               {w.title}
                             </Link>
@@ -170,11 +193,13 @@ export default async function MentorDashboard() {
                         ))}
                       </ul>
                     )}
+                  </td>
+                  <td className="min-w-64">
                     {editable && !locked ? (
                       <ActionForm action={noteAction} className="space-y-2" okText={k.app.berhasil}>
                         <input type="hidden" name="enrollmentId" value={m.enrollmentId} />
-                        <label className="text-xs font-semibold" htmlFor={`note-${m.enrollmentId}`}>
-                          {k.kurasi.catatan} *
+                        <label className="sr-only" htmlFor={`note-${m.enrollmentId}`}>
+                          {k.kurasi.catatan} {m.user.name}
                         </label>
                         <Textarea
                           id={`note-${m.enrollmentId}`}
@@ -183,19 +208,22 @@ export default async function MentorDashboard() {
                           placeholder={k.kurasi.catatanPlaceholder}
                           className="min-h-20 text-sm"
                         />
-                        <Button variant="secondary" className="min-h-9 px-4">
-                          {k.kurasi.simpanCatatan}
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button variant="secondary" className="min-h-9 px-4">
+                            {k.kurasi.simpanCatatan}
+                          </Button>
+                          <Chip tone={m.note.trim() ? "mint" : "warn"}>
+                            {m.note.trim() ? k.kurasi.catatanAda : k.kurasi.catatanBelum}
+                          </Chip>
+                        </div>
                       </ActionForm>
                     ) : (
-                      <p className="rounded-xl bg-cream p-2 text-sm">
-                        <b>{k.kurasi.catatan}:</b> {m.note || "–"}
-                      </p>
+                      <p className="max-w-sm whitespace-pre-line">{m.note || "–"}</p>
                     )}
-                  </Card>
-                </li>
+                  </td>
+                </tr>
               ))}
-            </ul>
+            </Tabel>
             {editable && !locked && (
               <ActionForm action={sendToPengampuAction} className="flex flex-wrap items-center gap-3">
                 <input type="hidden" name="groupId" value={g.group.id} />

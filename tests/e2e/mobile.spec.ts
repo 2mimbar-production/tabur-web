@@ -48,6 +48,8 @@ test("editor acara dan kelompok host di 360 px", async ({ page }) => {
     atur!,
     fase!,
     "/kelas/indahkan-lukamu/pertanyaan",
+    "/mentor",
+    "/pengampu",
   ]) {
     await page.goto(p);
     if (p === "/host/acara/seminar/baru") {

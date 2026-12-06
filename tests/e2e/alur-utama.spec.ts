@@ -128,6 +128,7 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   ).toHaveAttribute("href", /\/api\/berkas-karya\//);
   const kirim = page.getByRole("button", { name: "Kirim ke pengampu" });
   await expect(kirim).toBeDisabled();
+  await expect(page.getByText("Sebelum kirim ke pengampu")).toBeVisible();
   await expect(page.getByText(/karya kelompok ini belum diperiksa/)).toBeVisible();
   while ((await page.getByRole("button", { name: "Tandai diperiksa" }).count()) > 0) {
     const n = await page.getByRole("button", { name: "Tandai diperiksa" }).count();
@@ -153,11 +154,12 @@ test("alur utama petani sampai rapor terbit", async ({ page }) => {
   // 6. Pengampu: pilih & tetapkan
   await login(page, "pengampu");
   await page.goto("/pengampu");
-  const pick = page.locator("li", { hasText: "Kemudahan Setelah Kesulitan" }).getByRole("button", { name: "Pilih" });
-  await pick.click();
-  await expect(
-    page.locator("li", { hasText: "Kemudahan Setelah Kesulitan" }).getByRole("button", { name: /Dipilih/ }),
-  ).toBeVisible();
+  const baris = page.getByRole("row", { name: /Kemudahan Setelah Kesulitan/ });
+  await baris.getByRole("button", { name: "Pilih" }).click();
+  await expect(baris.getByRole("button", { name: /Dipilih/ })).toBeVisible();
+  // Daftar syarat Tetapkan: semua kelompok terkirim → tombol aktif dengan konfirmasi (evaluasi B3)
+  await expect(page.getByText(/Semua kelompok sudah dikirim/)).toBeVisible();
+  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Tetapkan" }).click();
   await expect(page.getByText("Sudah ditetapkan")).toBeVisible();
 

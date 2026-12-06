@@ -990,6 +990,28 @@ export const k = {
     tetapkan: "Tetapkan",
     ditetapkan: "Sudah ditetapkan. Rapor terbit.",
     belumKarya: "Belum mengumpulkan karya.",
+    // Fase D: dashboard kurasi bertabel + daftar syarat (keputusan #113)
+    kolomMentor: ["Petani", "Karya", "Catatan rapor"],
+    kolomKelompok: ["Kelompok", "Mentor", "Status", "Pilihan mentor", "Dikirim"],
+    kolomPilihan: ["Karya", "Penulis", "Kelompok", "Pilihan"],
+    syaratKirim: "Sebelum kirim ke pengampu",
+    syaratTetapkan: "Sebelum menetapkan",
+    syarat: {
+      fase: "Kelas di Fase 5 · Kurasi",
+      diperiksa: (sisa: number) => (sisa ? `Semua karya diperiksa (${sisa} belum)` : "Semua karya diperiksa"),
+      catatan: (ada: number, total: number) => `Catatan rapor ${ada}/${total} petani`,
+      pilihanMentor: (n: number, max: number) => `Karya pilihan ${n}/${max} (boleh kurang)`,
+      kelompokTerkirim: (n: number, total: number) => `Kelompok terkirim ${n}/${total}`,
+      pilihanPengampu: (n: number, max: number) => `Pilihanmu ${n}/${max} (boleh kurang)`,
+    },
+    menunggu: (daftar: string) => `Menunggu ${daftar} mengirim ke pengampu.`,
+    siapTetapkan: "Semua kelompok sudah dikirim. Tetapkan bila pilihanmu sudah final.",
+    tetapkanKonfirmasi: (n: number) =>
+      `Tetapkan ${n} karya pilihan? Rapor semua petani langsung terbit, kelas pindah ke Panen, dan pilihan tidak bisa diubah lagi.`,
+    catatanAda: "Catatan ada",
+    catatanBelum: "Catatan belum ada",
+    belumDikirim: "Belum",
+    kelasTanpaKelompok: "Belum ada kelompok di kelas ini.",
     kelompok: "Kelompok",
     mentor: "Mentor",
     statusGrup: {

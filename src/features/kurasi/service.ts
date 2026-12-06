@@ -196,7 +196,7 @@ export async function pengampuView() {
   for (const c of cs) {
     const cc = await ensureClassCuration(c.id);
     const gs = await db
-      .select({ g: groups, mentor: users.name, status: groupCuration.status })
+      .select({ g: groups, mentor: users.name, status: groupCuration.status, sentAt: groupCuration.sentAt })
       .from(groups)
       .innerJoin(users, eq(users.id, groups.mentorId))
       .leftJoin(groupCuration, eq(groupCuration.groupId, groups.id))
@@ -213,11 +213,27 @@ export async function pengampuView() {
         and(eq(enrollments.classId, c.id), eq(curation.mentorPick, true), eq(groupCuration.status, "dikirim_mentor")),
       )
       .orderBy(desc(works.submittedAt));
+    // Jumlah pilihan mentor per kelompok (termasuk yang belum dikirim) untuk tabel kelompok.
+    const pilihanPerKelompok = gs.length
+      ? await db
+          .select({ groupId: enrollments.groupId, n: count() })
+          .from(curation)
+          .innerJoin(works, eq(works.id, curation.workId))
+          .innerJoin(enrollments, eq(enrollments.id, works.enrollmentId))
+          .where(and(eq(enrollments.classId, c.id), eq(curation.mentorPick, true)))
+          .groupBy(enrollments.groupId)
+      : [];
     out.push({
       cls: c,
       decided: cc.status === "ditetapkan",
       decidedAt: cc.decidedAt,
-      groups: gs.map((x) => ({ ...x.g, mentorName: x.mentor, status: x.status ?? "berjalan" })),
+      groups: gs.map((x) => ({
+        ...x.g,
+        mentorName: x.mentor,
+        status: x.status ?? "berjalan",
+        sentAt: x.sentAt,
+        pilihanMentor: Number(pilihanPerKelompok.find((p) => p.groupId === x.g.id)?.n ?? 0),
+      })),
       picks: picks.map((p) => ({
         id: p.w.id,
         title: p.w.title,
