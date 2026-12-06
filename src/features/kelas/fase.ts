@@ -2,6 +2,8 @@ import "server-only";
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import {
+  classActivity,
+  messages,
   channels,
   classPhaseLog,
   classes,
@@ -13,7 +15,9 @@ import {
   type User,
 } from "@/db/schema";
 import { k } from "@/content/kamus";
-import { TARGET_HARI_FASE, faseBerikut, faseSebelum } from "@/config/fase";
+import { PATOKAN_PEKAN_KELAS, TARGET_HARI_FASE, faseBerikut, faseSebelum } from "@/config/fase";
+import { program } from "@/config/program";
+import { khVideoIds } from "./kh-demo-progress";
 import { track } from "@/lib/analytics";
 import { postMessage } from "@/features/chat/service";
 
@@ -69,13 +73,96 @@ export async function daftarPeriksa(classId: string, ke: ClassPhase | null): Pro
   return out;
 }
 
+/**
+ * Berapa peserta yang sudah menyelesaikan tugas fase `fase`, total dan per kelompok (keputusan #108).
+ * Dasar host memutuskan lanjut atau menahan fase. Null untuk fase tanpa tugas peserta.
+ */
+export async function penyelesaianFase(classId: string, fase: ClassPhase) {
+  if (fase === "persiapan" || fase === "panen") return null;
+  const peserta = await db
+    .select({ id: enrollments.id, userId: enrollments.userId, groupId: enrollments.groupId })
+    .from(enrollments)
+    .where(and(eq(enrollments.classId, classId), eq(enrollments.status, "terbuka")));
+  const ids = peserta.map((p) => p.id);
+  const selesai = new Set<string>(); // enrollment id
+  if (ids.length) {
+    if (fase === "perkenalan") {
+      const rows = await db
+        .selectDistinct({ userId: messages.userId })
+        .from(messages)
+        .innerJoin(channels, eq(channels.id, messages.channelId))
+        .where(and(eq(channels.classId, classId), eq(channels.kind, "forum"), isNull(messages.deletedAt)));
+      const users = new Set(rows.map((r) => r.userId));
+      for (const p of peserta) if (users.has(p.userId)) selesai.add(p.id);
+    } else if (fase === "menulis" || fase === "kurasi") {
+      const ws = await db
+        .select({ e: works.enrollmentId, r: works.reviewStatus })
+        .from(works)
+        .where(and(inArray(works.enrollmentId, ids), eq(works.source, "kelas")));
+      for (const p of peserta) {
+        const milik = ws.filter((w) => w.e === p.id);
+        if (milik.length && (fase === "menulis" || milik.every((w) => w.r === "diperiksa"))) selesai.add(p.id);
+      }
+    } else {
+      const jenis = { materi: "video.progress", live: "live.attended", ide: "idea.submitted" } as const;
+      const akt = await db
+        .select({ e: classActivity.enrollmentId, data: classActivity.data })
+        .from(classActivity)
+        .where(and(inArray(classActivity.enrollmentId, ids), eq(classActivity.type, jenis[fase])));
+      if (fase === "materi") {
+        const video = khVideoIds();
+        const persen = new Map<string, Map<string, number>>();
+        for (const a of akt) {
+          const d = a.data as { videoId?: string; percent?: number };
+          if (!d.videoId) continue;
+          const m = persen.get(a.e) ?? new Map<string, number>();
+          m.set(d.videoId, Math.max(m.get(d.videoId) ?? 0, Number(d.percent ?? 0)));
+          persen.set(a.e, m);
+        }
+        for (const p of peserta) {
+          const m = persen.get(p.id);
+          if (m && video.every((v) => (m.get(v) ?? 0) >= program.khVideoSelesaiPersen)) selesai.add(p.id);
+        }
+      } else for (const a of akt) selesai.add(a.e);
+    }
+  }
+  const gs = await db
+    .select({ id: groups.id, name: groups.name, mentor: users.name })
+    .from(groups)
+    .innerJoin(users, eq(users.id, groups.mentorId))
+    .where(eq(groups.classId, classId))
+    .orderBy(asc(groups.name));
+  const baris = [...gs, { id: null, name: k.fase.host.tanpaKelompok, mentor: "" }]
+    .map((g) => {
+      const anggota = peserta.filter((p) => p.groupId === g.id);
+      return { ...g, total: anggota.length, selesai: anggota.filter((p) => selesai.has(p.id)).length };
+    })
+    .filter((g) => g.id !== null || g.total > 0);
+  const n = peserta.filter((p) => selesai.has(p.id)).length;
+  return { total: peserta.length, selesai: n, persen: persen(n, peserta.length), kelompok: baris };
+}
+
+export const persen = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
+
+/** Pekan ke berapa kelas berjalan sejak Perkenalan pertama kali dibuka (patokan 8 pekan). */
+export async function pekanKelas(classId: string, now = Date.now()) {
+  const [mulai] = await db
+    .select({ at: classPhaseLog.createdAt })
+    .from(classPhaseLog)
+    .where(and(eq(classPhaseLog.classId, classId), eq(classPhaseLog.to, "perkenalan")))
+    .orderBy(asc(classPhaseLog.createdAt))
+    .limit(1);
+  if (!mulai) return null;
+  return { pekan: Math.floor((now - mulai.at.getTime()) / (7 * HARI)) + 1, patokan: PATOKAN_PEKAN_KELAS };
+}
+
 /** Data panel Fase kelas untuk host. */
 export async function panelFase(classId: string) {
   if (!UUID.test(classId)) return null;
   const [c] = await db.select().from(classes).where(eq(classes.id, classId)).limit(1);
   if (!c) return null;
   const ke = faseBerikut(c.phase);
-  const [cek, riwayat] = await Promise.all([
+  const [cek, riwayat, penyelesaian, pekan] = await Promise.all([
     daftarPeriksa(c.id, ke),
     db
       .select({
@@ -91,8 +178,10 @@ export async function panelFase(classId: string) {
       .where(eq(classPhaseLog.classId, c.id))
       .orderBy(desc(classPhaseLog.createdAt))
       .limit(50),
+    penyelesaianFase(c.id, c.phase),
+    pekanKelas(c.id),
   ]);
-  return { kelas: c, ke, sebelum: faseSebelum(c.phase), cek, riwayat, ...hariFase(c) };
+  return { kelas: c, ke, sebelum: faseSebelum(c.phase), cek, riwayat, penyelesaian, pekan, ...hariFase(c) };
 }
 
 /** Ubah fase di dalam transaksi + catat riwayat. Dipakai host (lanjut/mundur) dan pengampu (panen). */

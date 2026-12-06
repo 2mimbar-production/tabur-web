@@ -6,7 +6,7 @@ import { resetDemo } from "@/features/demo/seed";
 import { k } from "@/content/kamus";
 import { listMessages, postMessage } from "@/features/chat/service";
 import { getClassBySlug } from "@/features/kelas/service";
-import { lanjutFase, mundurFase, panelFase } from "@/features/kelas/fase";
+import { lanjutFase, mundurFase, panelFase, penyelesaianFase } from "@/features/kelas/fase";
 import { decideClass, sendToPengampu } from "@/features/kurasi/service";
 
 const noDb = process.env.TABUR_NO_TEST_DB === "1";
@@ -43,6 +43,25 @@ describe.skipIf(noDb)("fase kelas (keputusan #104)", () => {
     expect(panel.ke).toBe("panen");
     expect(panel.riwayat.length).toBeGreaterThanOrEqual(6);
     expect((await getClassBySlug("siklus-perintis"))!.phase).toBe("panen");
+    // Patokan 8 pekan dihitung sejak Perkenalan dibuka (seed: 30 hari lalu → pekan ke-5)
+    expect(panel.pekan).toEqual({ pekan: 5, patokan: 8 });
+  });
+
+  it("penyelesaian fase per kelompok sebagai dasar host lanjut atau menahan (keputusan #108)", async () => {
+    const c = await kelas();
+    // Kurasi: selesai = semua karya kelasnya sudah diperiksa. Kelompok 2 & 3 sudah, Kelompok 1 belum.
+    const p = (await penyelesaianFase(c.id, "kurasi"))!;
+    expect(p.total).toBe(p.kelompok.reduce((a, g) => a + g.total, 0));
+    const k1 = p.kelompok.find((g) => g.name === "Kelompok 1")!;
+    expect(k1.selesai).toBeLessThan(k1.total);
+    expect(p.persen).toBe(Math.round((p.selesai / p.total) * 100));
+    // Menulis: selesai = sudah mengirim karya (lebih banyak dari kurasi)
+    const m = (await penyelesaianFase(c.id, "menulis"))!;
+    expect(m.selesai).toBeGreaterThanOrEqual(p.selesai);
+    // Ide: semua peserta seed sudah mengirim ide
+    const ide = (await penyelesaianFase(c.id, "ide"))!;
+    expect(ide.selesai).toBe(ide.total);
+    expect(await penyelesaianFase(c.id, "panen")).toBeNull();
   });
 
   it("host mundur satu fase (tercatat, tanpa pengumuman) lalu lanjut lagi (dengan pengumuman otomatis)", async () => {

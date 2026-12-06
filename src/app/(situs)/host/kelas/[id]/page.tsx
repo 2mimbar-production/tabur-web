@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireCapability } from "@/lib/auth/session";
 import { k } from "@/content/kamus";
-import { URUTAN_FASE, indeksFase } from "@/config/fase";
+import { SARAN_TAHAN_DI_BAWAH_PERSEN, URUTAN_FASE, indeksFase } from "@/config/fase";
+import { persen } from "@/features/kelas/fase";
 import { panelFase, namaFase } from "@/features/kelas/fase";
 import { lanjutFaseAction, mundurFaseAction } from "@/features/kelas/fase-actions";
 import { Tabel } from "@/components/tabel";
@@ -75,6 +76,9 @@ export default async function FaseKelasHost({
           <p className="text-sm">
             {k.fase.hariKe(d.hari, d.target)} {d.lewat && <Chip tone="warn">{k.fase.lewatTarget}</Chip>}
           </p>
+          {d.pekan && c.phase !== "panen" && (
+            <p className="text-sm text-ink-soft">{f.pekanKe(d.pekan.pekan, d.pekan.patokan)}</p>
+          )}
           <p className="text-sm text-ink-soft">{k.fase.peserta[c.phase].isi}</p>
           {d.sebelum && c.phase !== "panen" && (
             <form action={mundurFaseAction} className="pt-2">
@@ -140,6 +144,34 @@ export default async function FaseKelasHost({
           )}
         </Card>
       </div>
+
+      {d.penyelesaian && (
+        <section className="space-y-3" aria-labelledby="penyelesaian">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 id="penyelesaian" className="font-display text-xl font-black">
+              {f.penyelesaian}
+            </h2>
+            <span className="text-sm font-semibold">
+              {f.tugas[c.phase]} · {f.selesaiDari(d.penyelesaian.selesai, d.penyelesaian.total)} (
+              {f.persen(d.penyelesaian.persen)})
+            </span>
+          </div>
+          <p className="text-sm text-ink-soft">{f.penyelesaianLede}</p>
+          {d.lewat && d.penyelesaian.persen < SARAN_TAHAN_DI_BAWAH_PERSEN && <Notice>{f.tahanSaran}</Notice>}
+          <Tabel label={f.penyelesaian} kolom={f.kolomPenyelesaian}>
+            {d.penyelesaian.kelompok.map((g) => (
+              <tr key={g.id ?? "tanpa"}>
+                <td className="whitespace-nowrap">{g.name}</td>
+                <td className="whitespace-nowrap">{g.mentor}</td>
+                <td className="whitespace-nowrap">
+                  {g.selesai} / {g.total}
+                </td>
+                <td className="whitespace-nowrap">{f.persen(persen(g.selesai, g.total))}</td>
+              </tr>
+            ))}
+          </Tabel>
+        </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="font-display text-xl font-black">{f.riwayat}</h2>

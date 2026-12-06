@@ -7,6 +7,7 @@
  * TODO(tarahum): nama "Amal Club" masih sementara.
  */
 import { rupiah } from "@/lib/format";
+import { PATOKAN_PEKAN_KELAS } from "@/config/fase";
 
 /** Istilah metafora (Kamus Metafora Tabur, SPEC §2). */
 export const istilah = {
@@ -126,8 +127,7 @@ export const k = {
   },
   beranda: {
     heroKicker: (n: number) => `${istilah.siklus} ${n}`,
-    heroLede:
-      "Seminar offline bersama Ustadz Budi Ashari, lalu kelas tadabbur bertahap sampai kamu memanen karyamu sendiri.",
+    heroLede: `Seminar offline bersama Ustadz Budi Ashari, lalu kelas tadabbur ${PATOKAN_PEKAN_KELAS} pekan sampai kamu memanen karyamu sendiri.`,
     daftarTiket: "Daftar tiket gratis",
     lihatKelas: "Lihat kelas",
     lihatTiket: "Lihat e-tiket",
@@ -135,7 +135,11 @@ export const k = {
     lihatSeminar: "Lihat seminar",
     langkah: [
       { n: 1, judul: "Menabur", isi: "Seminar offline gratis bersama Ustadz Budi." },
-      { n: 2, judul: "Memupuk", isi: "Kelas tadabbur bertahap. Ayat yang kamu pilih menjadi benih di kebunmu." },
+      {
+        n: 2,
+        judul: "Memupuk",
+        isi: `Kelas ${PATOKAN_PEKAN_KELAS} pekan. Ayat yang kamu pilih menjadi benih di kebunmu.`,
+      },
       { n: 3, judul: "Membesarkan", isi: "Rawat dengan terus menulis. Setiap karya menjadi buah." },
     ],
     kebunJudul: "Kebunmu",
@@ -235,11 +239,11 @@ export const k = {
   },
   kelas: {
     judul: "Kelas Tabur",
-    katalogLede: "Kelas tadabbur tematik dalam lima fase. Hanya dijual di tabur.id.",
+    katalogLede: `Kelas tadabbur tematik sekitar ${PATOKAN_PEKAN_KELAS} pekan dalam lima fase. Hanya dijual di tabur.id.`,
     hargaMenyusul: "Harga menyusul",
     hargaContoh: "harga contoh",
-    // TODO(produser): durasi total kelas belum ditetapkan; teks menyebut fase tanpa jumlah pekan.
-    alurJudul: "Alur kelas",
+    // Patokan, bukan jadwal pasti: host menggerakkan fase dan boleh menahannya (keputusan #108).
+    alurJudul: `Alur kelas · sekitar ${PATOKAN_PEKAN_KELAS} pekan`,
     alur: [
       { fase: "Fase 1", judul: "Perkenalan", isi: "Saling menyapa di forum kelas dan kenali mentor kelompokmu." },
       { fase: "Fase 2", judul: "Mendengarkan materi", isi: "Simak video kajian Ustadz Budi di Kursi Hikmah." },
@@ -366,7 +370,7 @@ export const k = {
     },
     host: {
       judul: "Fase kelas",
-      lede: "Fase digerakkan host. Peserta tidak bisa mendahului fase, tetapi bisa membuka lagi fase yang sudah lewat. Lanjut fase mengirim pengumuman otomatis ke forum kelas.",
+      lede: `Fase digerakkan host dengan patokan sekitar ${PATOKAN_PEKAN_KELAS} pekan; tahan fase bila rata-rata peserta belum selesai. Peserta tidak bisa mendahului fase, tetapi bisa membuka lagi fase yang sudah lewat. Lanjut fase mengirim pengumuman otomatis ke forum kelas.`,
       kini: "Fase sekarang",
       berikutnya: "Fase berikutnya",
       periksa: "Sebelum lanjut",
@@ -394,6 +398,26 @@ export const k = {
       },
       aturKelompok: "Atur kelompok",
       peserta: "Peserta",
+      pekanKe: (n: number, patokan: number) => `Pekan ke-${n} dari patokan ${patokan} pekan`,
+      penyelesaian: "Penyelesaian fase",
+      penyelesaianLede:
+        "Target hari hanya patokan. Lanjutkan bila sebagian besar peserta sudah menyelesaikan tugas fase ini; bila belum, tahan dulu dan ingatkan lewat pengumuman.",
+      tugas: {
+        persiapan: "",
+        perkenalan: "Menyapa di forum kelas",
+        materi: "Menyimak semua video",
+        live: "Hadir di sesi live",
+        ide: "Mengirim ide",
+        menulis: "Mengirim karya",
+        kurasi: "Karyanya sudah diperiksa mentor",
+        panen: "",
+      },
+      selesaiDari: (n: number, total: number) => `${n} dari ${total} peserta selesai`,
+      persen: (p: number) => `${p}%`,
+      kolomPenyelesaian: ["Kelompok", "Mentor", "Selesai", "Persen"],
+      tanpaKelompok: "Belum berkelompok",
+      tahanSaran:
+        "Fase ini sudah melewati target, tetapi kurang dari separuh peserta selesai. Pertimbangkan menahan fase.",
     },
     errors: {
       tidakAda: "Kelas tidak ditemukan.",

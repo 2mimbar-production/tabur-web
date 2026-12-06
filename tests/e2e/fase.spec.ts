@@ -36,6 +36,13 @@ test("host: panel Fase kelas menampilkan fase, daftar periksa, dan riwayat", asy
     .getByRole("link", { name: "Fase kelas" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: /Fase kelas · Indahkan Lukamu/ })).toBeVisible();
+  // Alur utama bisa sudah menetapkan kelas (Panen); patokan pekan dan penyelesaian hanya tampil sebelum Panen.
+  const kini = await page.locator('main ol li[aria-current="step"]').innerText();
+  if (kini !== "Panen") {
+    await expect(page.getByText(/Pekan ke-\d+ dari patokan 8 pekan/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Penyelesaian fase" })).toBeVisible();
+    await expect(page.getByRole("row", { name: /Kelompok 1 Mentor Hasan \d+ \/ \d+/ })).toBeVisible();
+  }
   await expect(page.getByRole("heading", { name: "Riwayat fase" })).toBeVisible();
   await expect(
     page

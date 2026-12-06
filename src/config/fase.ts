@@ -16,7 +16,17 @@ export const URUTAN_FASE: readonly ClassPhase[] = [
   "panen",
 ] as const;
 
-/** Target lama fase dalam hari (null = tanpa target). */
+/**
+ * Patokan lama satu kelas (keputusan #108). Hanya patokan: host menggerakkan fase berdasarkan
+ * patokan ini dan boleh menahan fase bila rata-rata peserta belum selesai.
+ */
+export const PATOKAN_PEKAN_KELAS = 8;
+
+/**
+ * Target lama fase dalam hari (null = tanpa target). Jumlahnya ±38 hari (±5,5 pekan);
+ * sisa patokan 8 pekan menjadi ruang bagi host untuk menahan fase.
+ * TODO(produser): bila pembagian per fase perlu diubah agar pas 8 pekan, ubah di sini.
+ */
 export const TARGET_HARI_FASE: Record<ClassPhase, number | null> = {
   persiapan: null,
   perkenalan: 2,
@@ -43,3 +53,9 @@ export const faseBerikut = (f: ClassPhase): ClassPhase | null => URUTAN_FASE[ind
 export const faseSebelum = (f: ClassPhase): ClassPhase | null => URUTAN_FASE[indeksFase(f) - 1] ?? null;
 /** Fase `f` sudah dibuka (sedang berjalan atau sudah lewat) bila kelas berada di `kini`. */
 export const faseTerbuka = (kini: ClassPhase, f: ClassPhase) => indeksFase(f) <= indeksFase(kini);
+
+/**
+ * Panel host menyarankan menahan fase bila target hari terlewati dan peserta yang selesai
+ * masih di bawah persen ini. Hanya saran; keputusan tetap di host (keputusan #108).
+ */
+export const SARAN_TAHAN_DI_BAWAH_PERSEN = 50;

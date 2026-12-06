@@ -184,7 +184,7 @@ export async function seedDemo(db: DB) {
       cycleNo: 1,
       theme: "Siklus Panen 1",
       description:
-        "Kelas tadabbur tematik dalam lima fase. Simak kajian, pilih ayat yang menjadi benih, lalu rawat dengan menulis sampai berbuah karya.",
+        "Kelas tadabbur tematik sekitar 8 pekan. Simak kajian, pilih ayat yang menjadi benih, lalu rawat dengan menulis sampai berbuah karya.",
       price: 350_000,
       priceIsExample: true,
       khCourseRef: "tabur-siklus-1",
