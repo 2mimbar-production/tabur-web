@@ -8,6 +8,7 @@ import { activeAssignments } from "@/features/panitia/service";
 import { env } from "@/lib/env";
 import { k, peran } from "@/content/kamus";
 import { tanggal } from "@/lib/format";
+import { namaFase } from "@/features/kelas/fase";
 import { activeEnrollmentsOf } from "@/features/kelas/service";
 import { logout } from "@/features/akun/actions";
 import { Button, ButtonLink, Card, Chip, Empty, PageTitle } from "@/components/ui";
@@ -80,8 +81,14 @@ export default async function AkunPage() {
                   <Link href={`/rapor/${cls.slug}`} className="font-semibold underline">
                     {cls.title}
                   </Link>
-                  <Chip tone={e.status === "terbuka" ? "mint" : "warn"}>{k.akun.status[e.status]}</Chip>
-                  {e.stage && <Chip tone="navy">{e.stage}</Chip>}
+                  {/* Status mengikuti fase kelas: setelah Panen rapor sudah terbit (evaluasi A5). */}
+                  {cls.phase === "panen" ? (
+                    <Chip tone="mint">{k.akun.raporTerbit}</Chip>
+                  ) : e.status === "terbuka" ? (
+                    <Chip tone="mint">{namaFase(cls.phase)}</Chip>
+                  ) : (
+                    <Chip tone="warn">{k.akun.status[e.status]}</Chip>
+                  )}
                 </li>
               ))}
             </ul>
@@ -99,7 +106,13 @@ export default async function AkunPage() {
           </dl>
           <h3 className="mt-4 text-sm font-semibold text-ink-soft">{k.akun.duaGedung}</h3>
           <p className="text-sm">
-            {k.akun.gedungTabur}: {myTickets.length ? k.akun.tiketAktif : k.akun.belumTiket} · {k.akun.gedungKh}:{" "}
+            {k.akun.gedungTabur}:{" "}
+            {enrollments.length
+              ? k.akun.pesertaKelas(enrollments.length)
+              : myTickets.length
+                ? k.akun.tiketAktif
+                : k.akun.belumTiket}{" "}
+            · {k.akun.gedungKh}:{" "}
             {enrollments.length ? k.akun.status[enrollments[0]!.enrollment.status] : k.akun.belumKelas}
           </p>
         </Card>

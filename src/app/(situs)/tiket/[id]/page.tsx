@@ -6,7 +6,7 @@ import { seminars, tickets } from "@/db/schema";
 import { requireUser } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { k } from "@/content/kamus";
-import { tanggal } from "@/lib/format";
+import { tanggal, namaPanggilan } from "@/lib/format";
 import { inviteEligible } from "@/features/tiket/service";
 import { surveyAction } from "@/features/tiket/actions";
 import { ButtonLink, Card, Chip, Notice } from "@/components/ui";
@@ -42,7 +42,7 @@ export default async function TiketPage({
   return (
     <div className="mx-auto max-w-md space-y-4">
       {sp.baru && (
-        <h1 className="font-display text-center text-3xl font-black">{k.tiket.selamat(user.name.split(" ")[0]!)}</h1>
+        <h1 className="font-display text-center text-3xl font-black">{k.tiket.selamat(namaPanggilan(user.name))}</h1>
       )}
       <Card className="overflow-hidden p-0">
         <div className="bg-hero p-6 text-white">

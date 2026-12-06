@@ -1,5 +1,6 @@
 "use client";
 
+import { namaPanggilan } from "@/lib/format";
 import { UnggahBerkasKarya } from "@/components/unggah-berkas-karya";
 import Link from "@/components/link";
 import { useRouter } from "next/navigation";
@@ -90,7 +91,7 @@ export function GardenApp(p: Props) {
   const [growId, setGrowId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [writeState, writeAction, writing] = useActionState(writeWorkAction, null);
-  const firstName = v.owner.name.split(" ")[0]!;
+  const firstName = namaPanggilan(v.owner.name);
   const tree = v.trees.find((t) => t.id === selected) ?? null;
   const pendingReq = (p.requests ?? []).filter((r) => r.status === "menunggu").length;
 
@@ -498,7 +499,7 @@ export function GardenApp(p: Props) {
                     href={`/kebun/${f.username}`}
                     className="flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-mint"
                   >
-                    <span className="font-semibold">{k.kebun.judul(f.name.split(" ")[0]!)}</span>
+                    <span className="font-semibold">{k.kebun.judul(namaPanggilan(f.name))}</span>
                     <span className="text-xs text-ink-soft">{k.kebun.hitung.pohon(f.pohon)}</span>
                   </Link>
                 </li>

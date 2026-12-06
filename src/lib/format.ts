@@ -1,3 +1,4 @@
+import { program } from "@/config/program";
 export const rupiah = (n: number) => "Rp" + Number(n).toLocaleString("id-ID");
 
 export function tanggal(d: Date | string | null | undefined, withTime = false): string | null {
@@ -46,4 +47,11 @@ export function dariInputWaktu(v: FormDataEntryValue | null | undefined): Date |
   const s = String(v ?? "").trim();
   if (!s) return null;
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? new Date(`${s}:00+07:00`) : new Date(NaN);
+}
+
+/** Nama panggilan: kata pertama nama, melewati sapaan peran seperti "Mentor" atau "Ustadz" (config program.sapaanDilewati). */
+export function namaPanggilan(name: string): string {
+  const kata = name.trim().split(/\s+/);
+  while (kata.length > 1 && program.sapaanDilewati.includes(kata[0]!.toLowerCase())) kata.shift();
+  return kata[0] ?? name;
 }

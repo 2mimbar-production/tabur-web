@@ -163,10 +163,23 @@ export function TicketWizard({
               <Button type="button" variant="secondary" onClick={() => setStep(0)}>
                 {k.app.kembali}
               </Button>
-              <Button type="button" disabled={!step2Valid} onClick={() => setStep(2)}>
+              <Button
+                type="button"
+                disabled={!step2Valid}
+                aria-describedby={step2Valid ? undefined : "isian-kurang"}
+                onClick={() => setStep(2)}
+              >
                 {k.app.lanjut}
               </Button>
             </div>
+            {!step2Valid && (
+              <p id="isian-kurang" className="text-sm text-warn-ink" aria-live="polite">
+                {k.tiket.belumLengkap(
+                  missing.map((f) => f.label),
+                  agree,
+                )}
+              </p>
+            )}
           </div>
         )}
 

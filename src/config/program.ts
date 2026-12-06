@@ -24,6 +24,8 @@ export const program = {
   berkasKarya: { maksMb: 5, ekstensi: ["docx", "txt", "pdf"] as const },
   /** Tiruan Kursi Hikmah: video dianggap sudah ditonton bila progresnya mencapai persen ini */
   khVideoSelesaiPersen: 90,
+  /** Sapaan di depan nama yang dilewati saat memanggil nama depan (judul kebun, salam). Evaluasi A9. */
+  sapaanDilewati: ["ustadz", "ustadzah", "mentor", "host", "owner", "panitia", "pengampu"] as readonly string[],
   /** Laman panitia (SPEC §6.1a) */
   panitia: {
     /** Panitia yang sama boleh membatalkan check-in dalam jangka ini (host kapan saja) */

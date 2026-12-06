@@ -14,7 +14,7 @@ export default async function PanenTerbaik() {
       <PageTitle
         kicker={data ? <Chip tone="warn">{k.papan.siklus(data.cls.cycleNo, data.cls.title)}</Chip> : undefined}
         title={k.papan.judul}
-        lede={k.papan.lede}
+        lede={k.papan.lede(data?.golds.length ?? 0)}
       />
       {!data || data.golds.length === 0 ? (
         <Empty>{k.papan.kosong}</Empty>

@@ -179,6 +179,9 @@ export const k = {
     profilHint: "Data ini diambil dari akun Thālib dan tidak perlu diisi ulang.",
     isianJudul: "Isian tiket",
     hangusLabel: "Saya paham tiket hangus jika tidak hadir di hari H",
+    /** Petunjuk saat tombol Lanjut belum aktif (evaluasi A6). */
+    belumLengkap: (isian: string[], setuju: boolean) =>
+      "Lengkapi dulu: " + [...isian, ...(setuju ? [] : ["centang pernyataan tiket hangus"])].join(", ") + ".",
     lainnyaPlaceholder: "Tulis di sini",
     konfirmasiJudul: "Periksa lagi",
     ambilTiket: "Ambil tiket",
@@ -274,6 +277,10 @@ export const k = {
     peralihanLede: "Video, sesi live, pengumpulan ide, dan karya ada di Kursi Hikmah. Akunmu sama: Thālib.",
     peralihanTombol: "Lanjut ke Kursi Hikmah",
     peralihanBelum: "Kelasmu belum terbuka. Tunggu sebentar atau hubungi host.",
+    /** Judul peralihan bila belum terdaftar / belum terbuka (evaluasi A7). */
+    peralihanJudulBelumDaftar: "Kamu belum terdaftar di kelas ini",
+    peralihanJudulBelumBuka: "Kelasmu belum terbuka",
+    peralihanLihatKelas: "Lihat halaman kelas",
     errors: {
       tidakAda: "Kelas tidak ditemukan.",
       persetujuan: "Centang kedua persetujuan terlebih dahulu.",
@@ -728,7 +735,8 @@ export const k = {
   },
   papan: {
     judul: istilah.panenTerbaik,
-    lede: "Lima karya emas pilihan Ustadz Budi dari siklus kelas terakhir. Tanpa skor dan tanpa peringkat.",
+    lede: (n: number) =>
+      `${n > 0 ? `${n} karya emas` : "Karya emas"} pilihan Ustadz Budi dari siklus kelas terakhir. Tanpa skor dan tanpa peringkat.`,
     kosong: "Panen Terbaik terisi setelah pengampu menetapkan karya terbaik siklus.",
     siklus: (n: number, judul: string) => `${istilah.siklus} ${n} · ${judul}`,
     kunjungi: "Kunjungi kebunnya",
@@ -838,6 +846,8 @@ export const k = {
     gedungTabur: "Gedung Tabur",
     gedungKh: "Gedung Kursi Hikmah",
     tiketAktif: "Tiket seminar",
+    pesertaKelas: (n: number) => (n > 1 ? `Peserta ${n} kelas` : "Peserta kelas"),
+    raporTerbit: "Rapor terbit",
     belumTiket: "Belum punya tiket",
     belumKelas: "Belum ikut kelas",
     status: { menunggu_kh: "Menunggu Kursi Hikmah", terbuka: "Kelas terbuka" },
@@ -1377,6 +1387,9 @@ export const k = {
     judul: "Laman panitia",
     daftarLede: "Seminar tempat kamu bertugas sebagai panitia.",
     kosong: "Kamu belum ditugaskan sebagai panitia seminar mana pun.",
+    kosongPetunjuk:
+      "Penugasan panitia dibuat host untuk tiap seminar. Setelah ditugaskan, laman scan muncul di sini dan di menu.",
+    keBeranda: "Kembali ke beranda",
     buka: "Buka laman scan",
     ditolak: "Kamu bukan panitia seminar ini.",
     hadirDari: (h: number, t: number) => `${h} / ${t} hadir`,

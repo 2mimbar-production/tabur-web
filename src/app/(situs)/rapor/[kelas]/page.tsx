@@ -1,7 +1,7 @@
 import Link from "@/components/link";
 import { requireUser } from "@/lib/auth/session";
 import { k, istilah, statusPohon } from "@/content/kamus";
-import { tanggal } from "@/lib/format";
+import { tanggal, namaPanggilan } from "@/lib/format";
 import { reportFor } from "@/features/kurasi/service";
 import { ButtonLink, Card, Chip, Notice, Stat } from "@/components/ui";
 
@@ -19,7 +19,7 @@ export default async function RaporPage({ params }: { params: Promise<{ kelas: s
       </div>
     );
   }
-  const first = user.name.split(" ")[0]!;
+  const first = namaPanggilan(user.name);
   return (
     <div className="space-y-5">
       <div>

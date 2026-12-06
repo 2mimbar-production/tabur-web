@@ -210,7 +210,11 @@ export async function closeSeminar(seminarId: string) {
       .where(and(eq(tickets.seminarId, seminarId), eq(tickets.status, "aktif")))
       .returning({ id: tickets.id, userId: tickets.userId });
     for (const t of expired) await track("ticket.expired", { seminarId }, t.userId, tx);
-    await beritahuPenutupan(tx, seminarId, expired.map((t) => t.userId));
+    await beritahuPenutupan(
+      tx,
+      seminarId,
+      expired.map((t) => t.userId),
+    );
     return expired.length;
   });
 }
