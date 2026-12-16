@@ -15,7 +15,7 @@ function hasDashboard(user: User, panitia: boolean) {
 }
 
 const menuCls =
-  "absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-white p-2 shadow-xl";
+  "absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-white p-2 text-ink shadow-xl";
 const itemCls = "block w-full rounded-xl px-3 py-2.5 text-left text-sm hover:bg-mint";
 
 export function SiteHeader({
@@ -30,7 +30,7 @@ export function SiteHeader({
   panitia?: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-cream/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-sage/10 bg-arang text-sage">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
         <Link href="/" className="shrink-0" aria-label={k.app.name}>
           <Image
@@ -38,7 +38,7 @@ export function SiteHeader({
             alt={k.app.name}
             width={604}
             height={170}
-            className="h-8 w-auto brightness-0"
+            className="h-8 w-auto brightness-0 invert"
             priority
           />
         </Link>
@@ -49,7 +49,7 @@ export function SiteHeader({
             <>
               <Link
                 href="/toko#pesanan"
-                className="relative hidden size-10 items-center justify-center rounded-full border border-line bg-white sm:inline-flex"
+                className="relative hidden size-10 items-center justify-center rounded-full border border-sage/20 text-sage hover:bg-sage/10 sm:inline-flex"
                 aria-label={`${k.nav.keranjang} (${cart})`}
               >
                 <IconCart size={18} />
@@ -57,7 +57,7 @@ export function SiteHeader({
               </Link>
               <Link
                 href="/notifikasi"
-                className="relative inline-flex size-10 items-center justify-center rounded-full border border-line bg-white"
+                className="relative inline-flex size-10 items-center justify-center rounded-full border border-sage/20 text-sage hover:bg-sage/10"
                 aria-label={`${k.nav.notifikasi} (${notifUnread})`}
               >
                 <IconBell size={18} />
@@ -103,7 +103,7 @@ export function SiteHeader({
           ) : (
             <Link
               href="/masuk"
-              className="inline-flex min-h-10 items-center rounded-md bg-green-700 px-4 text-sm font-semibold text-white"
+              className="font-display inline-flex min-h-10 items-center rounded-md bg-limau px-4 text-sm font-semibold text-arang hover:bg-limau-terang"
             >
               {k.nav.masuk}
             </Link>

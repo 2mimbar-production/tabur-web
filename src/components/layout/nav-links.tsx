@@ -35,8 +35,8 @@ export function DesktopNav() {
           href={l.href}
           aria-current={isActive(path, l) ? "page" : undefined}
           className={cx(
-            "rounded-full px-3 py-2 text-sm font-semibold transition-colors",
-            isActive(path, l) ? "bg-mint text-green-700" : "text-ink hover:bg-mint/60",
+            "font-display rounded-md px-3 py-2 text-sm font-medium transition-colors",
+            isActive(path, l) ? "bg-sage/10 text-limau" : "text-sage hover:bg-sage/10",
           )}
         >
           {l.label}
@@ -53,7 +53,7 @@ export function BottomNav({ chatUnread }: { chatUnread: number }) {
   return (
     <nav
       aria-label={k.nav.menu}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sage/10 bg-[#141a13] pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="grid grid-cols-5">
         {items.map((tab) => {
@@ -66,7 +66,7 @@ export function BottomNav({ chatUnread }: { chatUnread: number }) {
                 aria-current={active ? "page" : undefined}
                 className={cx(
                   "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold",
-                  active ? "text-green-700" : "text-ink-soft",
+                  active ? "text-limau" : "text-kabut",
                 )}
               >
                 <Icon size={22} />

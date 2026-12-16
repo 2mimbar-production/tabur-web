@@ -178,7 +178,17 @@ export function Stat({
   );
 }
 
-export function Progress({ value, max = 1, label }: { value: number; max?: number; label: string }) {
+export function Progress({
+  value,
+  max = 1,
+  label,
+  tone = "terang",
+}: {
+  value: number;
+  max?: number;
+  label: string;
+  tone?: "terang" | "gelap";
+}) {
   const pct = Math.max(0, Math.min(100, (value / (max || 1)) * 100));
   return (
     <div
@@ -187,9 +197,12 @@ export function Progress({ value, max = 1, label }: { value: number; max?: numbe
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="h-2.5 w-full overflow-hidden rounded-full bg-mint"
+      className={cx("h-2.5 w-full overflow-hidden rounded-full", tone === "gelap" ? "bg-sage/15" : "bg-mint")}
     >
-      <div className="h-full rounded-full bg-green-600" style={{ width: `${pct}%` }} />
+      <div
+        className={cx("h-full rounded-full", tone === "gelap" ? "bg-limau" : "bg-green-600")}
+        style={{ width: `${pct}%` }}
+      />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "@/components/link";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -48,11 +49,22 @@ export default async function SitusLayout({ children }: { children: React.ReactN
       <main id="isi" className="pb-safe mx-auto w-full max-w-6xl px-4 pt-6">
         {children}
       </main>
-      <footer className="mx-auto hidden max-w-6xl px-4 py-8 text-center text-xs text-ink-soft md:block">
-        {k.app.footer} ·{" "}
-        <Link href="/kebijakan-privasi" className="underline">
-          {k.app.kebijakan}
-        </Link>
+      <footer className="hidden border-t border-sage/10 bg-[#141a13] md:block">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-8 py-10">
+          <Image
+            src="/logo-tabur.png"
+            alt={k.app.name}
+            width={604}
+            height={170}
+            className="h-6 w-auto opacity-85 brightness-0 invert"
+          />
+          <p className="text-sm text-[#9fa99c]">
+            {k.app.tagline} · {k.app.footer} ·{" "}
+            <Link href="/kebijakan-privasi" className="text-sorot underline">
+              {k.app.kebijakan}
+            </Link>
+          </p>
+        </div>
       </footer>
       <LiveLayer loggedIn={!!user} initialChatUnread={chatUnread} />
     </>

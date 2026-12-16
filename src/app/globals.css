@@ -5,6 +5,7 @@
 @import "@fontsource/lexend/600.css";
 @import "@fontsource/lexend/700.css";
 @import "@fontsource-variable/inter/index.css";
+@import "@fontsource/amiri/400.css";
 
 /* Token desain (SPEC §13) · panduan merek Desember 2026.
    Nama token lama (green-700, mint, cream, …) dipertahankan agar semua halaman ikut berganti;
@@ -49,6 +50,7 @@
   --color-danger: #b3261e;
 
   --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-arab: Amiri, "Times New Roman", serif;
   --font-display: Lexend, "Inter Variable", system-ui, sans-serif;
 
   --radius-card: 12px;
@@ -82,6 +84,46 @@ body {
     100% 100%,
     110px auto;
   background-repeat: no-repeat, repeat;
+}
+
+/* Tekstur huruf Arab untuk bagian terang (dibalik jadi gelap tipis) dan gelap. */
+.bg-pola-terang::before,
+.bg-pola-gelap::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 45%;
+  pointer-events: none;
+  background-image: url("/gambar/merek/pola-arab.png");
+  background-size: 110px auto;
+  mask-image: linear-gradient(to right, transparent, #000 45%);
+}
+.bg-pola-terang::before {
+  filter: invert(1);
+  opacity: 0.2;
+}
+.bg-pola-gelap::before {
+  width: 100%;
+  opacity: 0.3;
+  mask-image: linear-gradient(to right, transparent 20%, #000);
+}
+
+/* Tepi potongan kaligrafi dilembutkan (berkas sementara, keputusan #120). */
+.kaligrafi-lembut {
+  mask-image: radial-gradient(ellipse 75% 75% at 45% 40%, #000 55%, transparent 100%);
+}
+
+/* Laman bentang penuh (beranda): bagian-bagiannya mengatur lebar sendiri. */
+main:has(> .halaman-penuh) {
+  max-width: none;
+  padding-top: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+@media (min-width: 768px) {
+  main:has(> .halaman-penuh) {
+    padding-bottom: 0;
+  }
 }
 
 .bg-mint-card {

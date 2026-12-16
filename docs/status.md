@@ -8,7 +8,7 @@ Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujun
 
 ## Tampilan merek baru (16 Desember 2026)
 
-Seluruh web memakai panduan merek baru: latar sage terang, hero arang bertekstur huruf Arab dengan kaligrafi kuas, tombol limau di latar gelap, label sorot kuning ("Gratis" di laman seminar), huruf judul Lexend. Kaligrafi dan pola masih potongan sementara dari gambar panduan.
+Seluruh web memakai panduan merek baru (keputusan #119–#120). Beranda berbentuk bagian-bagian bentang penuh seperti preview artifact; header, menu bawah, dan footer gelap. latar sage terang, hero arang bertekstur huruf Arab dengan kaligrafi kuas, tombol limau di latar gelap, label sorot kuning ("Gratis" di laman seminar), huruf judul Lexend. Kaligrafi dan pola masih potongan sementara dari gambar panduan.
 
 ## Cara mencoba
 

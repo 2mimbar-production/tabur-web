@@ -152,6 +152,32 @@ export const k = {
     tokoLede: "Produk Tabur dengan sistem pre-order.",
     lihatToko: "Lihat toko",
     ikutWakaf: "Lihat program wakaf",
+    // Panduan merek (keputusan #119): judul campur tebal-miring, kata kunci di bagian kedua.
+    heroJudul: "Tadabbur yang tumbuh jadi",
+    heroJudulTekan: "karya.",
+    seminarKicker: "Seminar · Menabur",
+    tanggal: "Tanggal",
+    tempat: "Tempat",
+    pendaftaran: "Pendaftaran",
+    gratisSorot: "Gratis.",
+    langkahJudul: "Satu siklus, tiga",
+    langkahJudulTekan: "langkah.",
+    langkahLede: "Dari seminar sampai panen karya. Setiap ayat yang kamu pilih di kelas menjadi benih di kebunmu.",
+    ayatKicker: "Ayat untuk direnungkan",
+    ayatJudul: "Satu ayat,",
+    ayatJudulTekan: "pelan‑pelan.", // tanda hubung tak terputus
+    ayatLede:
+      "Direnungkan dengan tenang, lalu ditulis ulang dengan bahasamu sendiri. Begitu cara benih ditanam di kelas Tabur.",
+    // TODO(produser): ayat pilihan beranda nanti dikelola host; sementara satu ayat tetap.
+    ayat: {
+      arab: "وَلَا تَمْشِ فِي الْأَرْضِ مَرَحًا",
+      arti: "“Dan janganlah engkau berjalan di bumi ini dengan sombong.”",
+      sumber: "(QS. Al-Isra’: 37)",
+    },
+    kebunJudulPernyataan: "Setiap karya menjadi",
+    kebunJudulTekan: "buah.",
+    kebunSorot: "Tidak ada kata cukup.",
+    tokoJudulTekan: "pre-order.",
   },
   seminar: {
     judul: "Seminar",
