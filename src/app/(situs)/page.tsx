@@ -43,7 +43,7 @@ export default async function Beranda() {
 
   return (
     <div className="space-y-6">
-      <section className="bg-hero relative overflow-hidden rounded-[28px] px-6 py-10 text-white sm:px-12 sm:py-14">
+      <section className="bg-hero relative overflow-hidden rounded-[14px] px-6 py-10 text-white sm:px-12 sm:py-14">
         <div className="relative z-10 max-w-xl">
           {active && <Chip tone="dark">{k.beranda.heroKicker(active.cycleNo)}</Chip>}
           <h1 className="font-display mt-3 text-5xl leading-[0.95] font-black sm:text-7xl">
@@ -65,20 +65,16 @@ export default async function Beranda() {
             {seminar?.venue ?? k.app.lokasiMenyusul}
           </p>
         </div>
-        <svg
-          viewBox="0 0 240 240"
+        {/* Kaligrafi kuas dari panduan merek. TODO(produser): ganti dengan berkas vektor asli dari desainer. */}
+        <Image
+          src="/gambar/merek/kaligrafi-putih.png"
+          alt=""
           aria-hidden
-          className="absolute top-1/2 right-6 hidden w-72 -translate-y-1/2 md:block"
-        >
-          <circle cx="120" cy="120" r="110" fill="rgba(255,255,255,.12)" />
-          <ellipse cx="78" cy="56" rx="9" ry="12" transform="rotate(-20 78 56)" fill="#e3eed8" />
-          <ellipse cx="102" cy="94" rx="9" ry="12" transform="rotate(-20 102 94)" fill="#e3eed8" />
-          <ellipse cx="128" cy="138" rx="9" ry="12" transform="rotate(-20 128 138)" fill="#e3eed8" />
-          <path d="M20 200 Q120 170 230 200" stroke="#b9ea9a" strokeWidth="6" fill="none" strokeLinecap="round" />
-          <path d="M180 190 V140" stroke="#e3eed8" strokeWidth="5" strokeLinecap="round" />
-          <path d="M180 150 C160 150 150 130 150 120 C170 120 180 135 180 150 Z" fill="#b9ea9a" />
-          <path d="M180 140 C185 115 205 108 215 110 C210 130 195 140 180 140 Z" fill="#e3eed8" />
-        </svg>
+          width={328}
+          height={228}
+          priority
+          className="pointer-events-none absolute -right-10 bottom-0 w-64 opacity-30 select-none sm:w-[26rem] md:top-1/2 md:bottom-auto md:w-[30rem] md:-translate-y-1/2 md:opacity-90"
+        />
       </section>
 
       <section className="grid gap-3 sm:grid-cols-3" aria-label={k.app.tagline}>
@@ -98,7 +94,7 @@ export default async function Beranda() {
       <section className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.2fr)_1fr]">
         {/* Teaser kebun: gambar diam (ringan), kebun 3D hanya dimuat di /kebun. */}
         <Link href="/kebun" className="group block">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[24px] bg-[#93a8b1]">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-[#93a8b1]">
             <Image
               src="/gambar/kebun-teaser.webp"
               alt={k.beranda.kebunTeaserAlt}
@@ -118,7 +114,7 @@ export default async function Beranda() {
                 )}
               </div>
             )}
-            <span className="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-green-700 px-4 text-sm font-bold text-white shadow-[0_4px_0_#123a0b]">
+            <span className="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-green-700 px-4 text-sm font-bold text-white shadow-[0_4px_0_#0e130d]">
               {k.beranda.lihatKebunku} →
             </span>
           </div>

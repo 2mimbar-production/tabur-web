@@ -172,7 +172,7 @@ export function GardenApp(p: Props) {
       </div>
 
       {/* HUD kiri atas */}
-      <div className="absolute top-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-3 rounded-[20px] bg-white/95 py-2 pr-4 pl-2 shadow-[0_4px_0_rgba(0,0,0,.08)]">
+      <div className="absolute top-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-3 rounded-[10px] bg-white/95 py-2 pr-4 pl-2 shadow-[0_4px_0_rgba(0,0,0,.08)]">
         <span
           aria-hidden
           className="font-display grid size-11 flex-none place-items-center rounded-[13px] bg-green-700 text-lg font-black text-white"
@@ -264,7 +264,7 @@ export function GardenApp(p: Props) {
           )}
         </div>
         {v.isOwner && v.canExpand && (
-          <div className="pointer-events-auto flex items-center justify-between gap-3 rounded-[20px] border-2 border-[#e8c77a] bg-[#fffaf0] py-2.5 pr-2.5 pl-4 shadow-[0_5px_0_rgba(0,0,0,.08)]">
+          <div className="pointer-events-auto flex items-center justify-between gap-3 rounded-[10px] border-2 border-[#e8c77a] bg-[#fffaf0] py-2.5 pr-2.5 pl-4 shadow-[0_5px_0_rgba(0,0,0,.08)]">
             <div>
               <b className="font-display block text-sm text-[#4a2f10]">{k.kebun.penuhBanner}</b>
               <small className="text-xs text-[#6b5a3a]">
@@ -286,7 +286,7 @@ export function GardenApp(p: Props) {
             <button
               type="button"
               onClick={onTulis}
-              className="font-display pointer-events-auto inline-flex h-14 items-center justify-center gap-2.5 rounded-[18px] md:mr-20 bg-green-700 px-6 font-extrabold whitespace-nowrap text-white shadow-[0_5px_0_#123a0b]"
+              className="font-display pointer-events-auto inline-flex h-14 items-center justify-center gap-2.5 rounded-[18px] md:mr-20 bg-green-700 px-6 font-extrabold whitespace-nowrap text-white shadow-[0_5px_0_#0e130d]"
             >
               <PencilIcon /> {k.kebun.tulis}
             </button>

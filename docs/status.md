@@ -6,6 +6,10 @@ Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujun
 
 **Staging: https://tabur-web-production2mimbar.vercel.app** (Vercel tim `production2mimbar`, fungsi di Singapura; database Supabase `tabur-staging`, Singapura). Setiap push ke `main` otomatis ter-deploy. Migrasi berjalan otomatis saat build; data demo diisi otomatis bila database kosong.
 
+## Tampilan merek baru (16 Desember 2026)
+
+Seluruh web memakai panduan merek baru: latar sage terang, hero arang bertekstur huruf Arab dengan kaligrafi kuas, tombol limau di latar gelap, label sorot kuning ("Gratis" di laman seminar), huruf judul Lexend. Kaligrafi dan pola masih potongan sementara dari gambar panduan.
+
 ## Cara mencoba
 
 1. Buka `/masuk` lalu pilih akun demo, atau pakai tombol **Masuk sebagai…** di header untuk berganti peran kapan saja.

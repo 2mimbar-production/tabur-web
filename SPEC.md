@@ -512,25 +512,30 @@ events(name, user_id null, props jsonb, occurred_at)
 
 Ikuti tampilan simulasi di `reference/master-web-dan-simulasi.html` (bagian 15). Itu acuan visual sementara, tetapi kodenya **jangan disalin mentah**: bangun ulang sebagai komponen.
 
-Token:
+Panduan merek (Desember 2026, diadaptasi dari panduan postingan IG ke web; preview: kanvas "Preview branding Tabur untuk web"). Nama token lama dipertahankan di kode agar semua halaman ikut berganti.
 
-| Token | Nilai |
-| --- | --- |
-| `green-700` (utama, tombol) | `#1e5a14` |
-| `green-600` | `#2f7a1f` |
-| `green-gradient` (hero) | `#1e5a14 → #2b8a5e` |
-| `leaf` | `#b9ea9a` |
-| `mint` | `#e3eed8` (latar chip), gradien kartu `#d4e5b8 → #b2dfb0` |
-| `cream` (latar halaman) | `#f7f9f2` |
-| `ink` | `#1b2616` |
-| `ink-soft` | `#5c6b55` |
-| `line` | `#dfe5d5` |
-| `kh-navy` (tiruan Kursi Hikmah) | `#0f2a36` |
-| Kuning tugas / peringatan | `#f6c445`, latar `#fff3cd` |
+| Token | Nilai | Pakai untuk |
+| --- | --- | --- |
+| `arang` (= `green-700`, `ink`) | `#1b221a` | latar gelap (hero), teks utama, tombol utama di latar terang |
+| `hutan` | `#2a3329` | kartu di atas latar gelap |
+| `lumut` (= `green-600`) | `#343e33` | hover tombol gelap, bilah progres |
+| `sage` (= `cream`) | `#eef1ec` | latar halaman terang |
+| `perak` | `#dfe4dc` | bagian selang-seling, kartu kelas |
+| `mint` | `#e1e7dc` | latar chip |
+| `kertas` / `kertas-line` | `#ece3c8` / `#cec6aa` | kartu ayat, bingkai foto |
+| `limau` (= `leaf`) | `#a3c24a` | tombol utama di latar gelap (teks arang) |
+| `sorot` | `#f2c230` | label sorot (kelas `.sorot`), mis. "Gratis" |
+| `ink-soft` | `#4d574c` | teks sekunder di latar terang |
+| `kabut` | `#c9d1c6` | teks sekunder di latar gelap |
+| `line` | `#d8ddd5` | garis, batas kartu |
+| `kh-navy` (tiruan Kursi Hikmah) | `#0f2a36` | |
+| Kuning tugas / peringatan | `#f6c445`, latar `#fff3cd` | |
 
-- Huruf: **Archivo** (judul, 800–900, letter-spacing rapat) dan **Inter** (isi).
-- Sudut membulat besar (kartu 20–28 px, tombol pil).
-- Logo: `assets/logo-tabur.png` (hijau, transparan, 604×170).
+- Huruf: **Lexend** (judul, 500–700; berat 800–900 jatuh ke 700) dan **Inter** (isi, formulir, tabel). TODO(produser): konfirmasi nama font asli dari desainer.
+- Sudut: kartu 12 px, tombol 6 px (persegi membulat), chip tetap pil.
+- Hero: latar arang dengan tekstur huruf Arab (`public/gambar/merek/pola-arab.png`) dan kaligrafi kuas (`kaligrafi-putih.png`, `kaligrafi-hitam.png`). Berkas ini masih potongan dari gambar panduan; ganti dengan berkas asli desainer.
+- Judul boleh campur tebal-miring untuk kata kunci (gaya "…*stuck.*").
+- Logo: `assets/logo-tabur.png` (transparan, 604×170), ditampilkan hitam (`brightness-0`) di latar terang dan putih di latar gelap.
 - Mobile-first: semua halaman harus nyaman di lebar 360 px. Navigasi utama di HP: bilah bawah (Beranda, Kelas, Kebun, Chat, Akun).
 - Aksesibilitas: kontras minimal AA, semua aksi bisa dengan keyboard, label untuk ikon.
 - Bahasa Indonesia, kalimat pendek, tanpa jargon teknis di tampilan.

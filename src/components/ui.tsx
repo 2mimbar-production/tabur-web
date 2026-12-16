@@ -11,13 +11,13 @@ const variants: Record<Variant, string> = {
   primary: "bg-green-700 text-white hover:bg-green-600 disabled:bg-ink-soft/40",
   secondary: "bg-white text-green-700 border border-line hover:bg-mint disabled:text-ink-soft",
   ghost: "text-green-700 hover:bg-mint",
-  light: "bg-white text-green-700 hover:bg-mint",
+  light: "bg-limau text-arang hover:bg-limau-terang",
   "outline-light": "border border-white/70 text-white hover:bg-white/10",
   danger: "bg-white text-danger border border-danger/30 hover:bg-red-50",
   navy: "bg-kh-navy text-white hover:bg-[#173b4b]",
 };
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:cursor-not-allowed min-h-11 px-5 text-sm";
+  "inline-flex items-center justify-center gap-2 rounded-md font-display font-semibold tracking-normal transition-colors disabled:cursor-not-allowed min-h-11 px-5 text-sm";
 
 export function Button({ variant = "primary", className, ...p }: ComponentProps<"button"> & { variant?: Variant }) {
   return <button className={cx(base, variants[variant], className)} {...p} />;
@@ -32,7 +32,7 @@ export function ButtonLink({
 }
 
 export function Card({ className, ...p }: ComponentProps<"div">) {
-  return <div className={cx("rounded-[24px] border border-line bg-white p-5 sm:p-6", className)} {...p} />;
+  return <div className={cx("rounded-[12px] border border-line bg-white p-5 sm:p-6", className)} {...p} />;
 }
 
 export function Chip({
@@ -170,7 +170,7 @@ export function Stat({
   className?: string;
 }) {
   return (
-    <div className={cx("rounded-[20px] border border-line bg-white p-4", className)}>
+    <div className={cx("rounded-[10px] border border-line bg-white p-4", className)}>
       <div className="text-xs font-semibold text-ink-soft">{label}</div>
       <div className="font-display mt-1 text-2xl font-black">{value}</div>
       {sub && <div className="mt-1 text-xs text-ink-soft">{sub}</div>}
@@ -216,7 +216,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-[20px] border border-dashed border-line bg-white/60 p-6 text-center text-sm text-ink-soft">
+    <div className="rounded-[10px] border border-dashed border-line bg-white/60 p-6 text-center text-sm text-ink-soft">
       {children}
     </div>
   );

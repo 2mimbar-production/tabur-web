@@ -18,7 +18,7 @@ export function ChatFloating({ unread }: { unread: number }) {
         <div
           role="dialog"
           aria-label={k.chat.judul}
-          className="fixed inset-x-2 bottom-20 z-50 flex h-[70vh] flex-col overflow-hidden rounded-[24px] border border-line bg-white shadow-2xl sm:inset-x-auto sm:right-5 sm:bottom-24 sm:w-[400px]"
+          className="fixed inset-x-2 bottom-20 z-50 flex h-[70vh] flex-col overflow-hidden rounded-[12px] border border-line bg-white shadow-2xl sm:inset-x-auto sm:right-5 sm:bottom-24 sm:w-[400px]"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="font-display text-lg font-black">{k.chat.judul}</h2>

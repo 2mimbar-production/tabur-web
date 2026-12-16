@@ -40,11 +40,11 @@ export default async function SeminarPage({ params }: { params: Promise<{ slug: 
           <img
             src={`/api/gambar/${seminar.imageId}`}
             alt=""
-            className="mb-5 aspect-[16/9] w-full rounded-[24px] border border-line object-cover"
+            className="mb-5 aspect-[16/9] w-full rounded-[12px] border border-line object-cover"
           />
         )}
         <Chip>
-          {k.seminar.judul} · {k.seminar.gratis}
+          {k.seminar.judul} · <span className="sorot">{k.seminar.gratis}</span>
         </Chip>
         <h1 className="font-display mt-3 text-4xl font-black sm:text-5xl">{seminar.title}</h1>
         {seminar.theme && <p className="mt-2 text-lg text-ink-soft">{seminar.theme}</p>}

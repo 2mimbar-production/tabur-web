@@ -1,22 +1,38 @@
 @import "tailwindcss";
-@import "@fontsource/archivo/700.css";
-@import "@fontsource/archivo/800.css";
-@import "@fontsource/archivo/900.css";
+/* Lexend 400–700 saja: kelas font-extrabold/black jatuh ke 700, sesuai panduan merek (judul 500/700). */
+@import "@fontsource/lexend/400.css";
+@import "@fontsource/lexend/500.css";
+@import "@fontsource/lexend/600.css";
+@import "@fontsource/lexend/700.css";
 @import "@fontsource-variable/inter/index.css";
 
-/* Token desain (SPEC §13) */
+/* Token desain (SPEC §13) · panduan merek Desember 2026.
+   Nama token lama (green-700, mint, cream, …) dipertahankan agar semua halaman ikut berganti;
+   nilainya kini palet merek: arang, hutan, sage, kertas, limau, sorot. */
 @theme {
-  --color-green-700: #1e5a14;
-  --color-green-600: #2f7a1f;
-  --color-green-500: #3f8f3a;
-  --color-leaf: #b9ea9a;
-  --color-mint: #e3eed8;
-  --color-mint-a: #d4e5b8;
-  --color-mint-b: #b2dfb0;
-  --color-cream: #f7f9f2;
-  --color-ink: #1b2616;
-  --color-ink-soft: #5c6b55;
-  --color-line: #dfe5d5;
+  --color-arang: #1b221a;
+  --color-hutan: #2a3329;
+  --color-lumut: #343e33;
+  --color-sage: #eef1ec;
+  --color-perak: #dfe4dc;
+  --color-kertas: #ece3c8;
+  --color-kertas-line: #cec6aa;
+  --color-limau: #a3c24a;
+  --color-limau-terang: #b8d266;
+  --color-sorot: #f2c230;
+  --color-kabut: #c9d1c6;
+
+  --color-green-700: #1b221a;
+  --color-green-600: #343e33;
+  --color-green-500: #4d574c;
+  --color-leaf: #a3c24a;
+  --color-mint: #e1e7dc;
+  --color-mint-a: #dfe4dc;
+  --color-mint-b: #d3dacd;
+  --color-cream: #eef1ec;
+  --color-ink: #1b221a;
+  --color-ink-soft: #4d574c;
+  --color-line: #d8ddd5;
   --color-kh-navy: #0f2a36;
   /* Tiruan Kursi Hikmah (mode demo) */
   --color-kh-amber: #f2b33d;
@@ -33,9 +49,9 @@
   --color-danger: #b3261e;
 
   --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
-  --font-display: Archivo, "Inter Variable", system-ui, sans-serif;
+  --font-display: Lexend, "Inter Variable", system-ui, sans-serif;
 
-  --radius-card: 24px;
+  --radius-card: 12px;
 }
 
 :root {
@@ -54,20 +70,37 @@ body {
 
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
+/* Latar gelap merek: arang dengan tekstur huruf Arab di sisi kanan. */
 .bg-hero {
-  background: linear-gradient(135deg, #1e5a14 0%, #2b8a5e 100%);
+  background-color: var(--color-arang);
+  background-image:
+    linear-gradient(to right, var(--color-arang) 45%, rgb(27 34 26 / 0.55) 100%), url("/gambar/merek/pola-arab.png");
+  background-size:
+    100% 100%,
+    110px auto;
+  background-repeat: no-repeat, repeat;
 }
 
 .bg-mint-card {
-  background: linear-gradient(135deg, #d4e5b8 0%, #b2dfb0 100%);
+  background: var(--color-perak);
 }
 
-/* Fokus keyboard jelas (aksesibilitas) */
+/* Label sorot kuning (panduan merek), mis. "Gratis." */
+.sorot {
+  background: var(--color-sorot);
+  color: var(--color-arang);
+  padding: 0.1em 0.4em;
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Fokus keyboard jelas (aksesibilitas): limau tua terlihat di latar terang maupun gelap. */
 :focus-visible {
-  outline: 3px solid #2f7a1f;
+  outline: 3px solid #6f8f1f;
   outline-offset: 2px;
 }
 

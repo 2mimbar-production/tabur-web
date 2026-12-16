@@ -27,7 +27,13 @@ export default async function MasukPage({
       {sp.reset && <Notice tone="mint">{k.demo.resetSelesai}</Notice>}
       {sp.galat && <Notice tone="red">{k.masuk.gagal}</Notice>}
       <Card className="mx-auto max-w-md text-center">
-        <Image src="/logo-tabur.png" alt={k.app.name} width={604} height={170} className="mx-auto h-12 w-auto" />
+        <Image
+          src="/logo-tabur.png"
+          alt={k.app.name}
+          width={604}
+          height={170}
+          className="mx-auto h-12 w-auto brightness-0"
+        />
         <h1 className="font-display mt-3 text-2xl font-black">{k.masuk.judul}</h1>
         <p className="mt-2 text-sm text-ink-soft">{k.masuk.lede}</p>
         {thalibReady ? (

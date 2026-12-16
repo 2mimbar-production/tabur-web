@@ -45,7 +45,7 @@ export default async function KelasDetail({
           <img
             src={`/api/gambar/${c.imageId}`}
             alt=""
-            className="aspect-[16/9] w-full rounded-[24px] border border-line object-cover"
+            className="aspect-[16/9] w-full rounded-[12px] border border-line object-cover"
           />
         )}
         <div>

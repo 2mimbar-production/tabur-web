@@ -33,7 +33,14 @@ export function SiteHeader({
     <header className="sticky top-0 z-40 border-b border-line bg-cream/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
         <Link href="/" className="shrink-0" aria-label={k.app.name}>
-          <Image src="/logo-tabur.png" alt={k.app.name} width={604} height={170} className="h-8 w-auto" priority />
+          <Image
+            src="/logo-tabur.png"
+            alt={k.app.name}
+            width={604}
+            height={170}
+            className="h-8 w-auto brightness-0"
+            priority
+          />
         </Link>
         <DesktopNav />
         <div className="ml-auto flex items-center gap-2">
@@ -96,7 +103,7 @@ export function SiteHeader({
           ) : (
             <Link
               href="/masuk"
-              className="inline-flex min-h-10 items-center rounded-full bg-green-700 px-4 text-sm font-semibold text-white"
+              className="inline-flex min-h-10 items-center rounded-md bg-green-700 px-4 text-sm font-semibold text-white"
             >
               {k.nav.masuk}
             </Link>

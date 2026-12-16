@@ -12,8 +12,8 @@ export default function Memuat() {
       <div className="h-9 w-3/4 max-w-md rounded-2xl bg-mint" />
       <div className="h-4 w-full max-w-xl rounded-full bg-mint/70" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="h-40 rounded-[24px] border border-line bg-white" />
-        <div className="h-40 rounded-[24px] border border-line bg-white" />
+        <div className="h-40 rounded-[12px] border border-line bg-white" />
+        <div className="h-40 rounded-[12px] border border-line bg-white" />
       </div>
     </div>
   );
