@@ -1,6 +1,6 @@
 import { k } from "@/content/kamus";
 import { publicPrograms } from "@/features/amal/service";
-import { Chip, PageTitle } from "@/components/ui";
+import { Bagian, HalamanPenuh, HeroHalaman } from "@/components/layout/bagian";
 import { DaftarProgramLangsung } from "@/components/amal/kartu-program";
 
 export const metadata = { title: k.amal.kicker };
@@ -10,10 +10,12 @@ export const dynamic = "force-dynamic";
 export default async function AmalClub() {
   const programs = await publicPrograms();
   return (
-    <div>
-      <PageTitle kicker={<Chip>{k.amal.kicker}</Chip>} title={k.amal.judul} lede={k.amal.lede} />
-      <DaftarProgramLangsung initial={programs} />
-      <p className="mt-6 text-xs text-ink-soft">{k.amal.beramalHint}</p>
-    </div>
+    <HalamanPenuh>
+      <HeroHalaman label={k.amal.kicker} title={k.amal.judul} lede={k.amal.lede} />
+      <Bagian>
+        <DaftarProgramLangsung initial={programs} />
+        <p className="mt-6 text-xs text-ink-soft">{k.amal.beramalHint}</p>
+      </Bagian>
+    </HalamanPenuh>
   );
 }
