@@ -10,6 +10,8 @@ Semua tahap M0–M9 sudah punya implementasi yang bisa dicoba dari ujung ke ujun
 
 Seluruh web memakai panduan merek baru (keputusan #119–#120). Beranda berbentuk bagian-bagian bentang penuh seperti preview artifact; header, menu bawah, dan footer gelap. latar sage terang, hero arang bertekstur huruf Arab dengan kaligrafi kuas, tombol limau di latar gelap, label sorot kuning ("Gratis" di laman seminar), huruf judul Lexend. Kaligrafi dan pola masih potongan sementara dari gambar panduan.
 
+Sejak 19 Desember (keputusan #121) laman seminar, kelas, toko, dan Amal Club juga berbentuk bagian bentang penuh dengan hero arang.
+
 ## Cara mencoba
 
 1. Buka `/masuk` lalu pilih akun demo, atau pakai tombol **Masuk sebagai…** di header untuk berganti peran kapan saja.
